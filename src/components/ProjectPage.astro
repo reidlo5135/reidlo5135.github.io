@@ -30,7 +30,6 @@ const root: CollectionEntry<"projects"> = family[0] ?? project;
     description={data.summary}
     otherPath={translated ? projectPath(other, slugOf(project)) : homePath(other)}
 >
-    <div class="wrap">
     <Panel>
         <a class="back" href={`${homePath(lang)}#projects`}>{t.back}</a>
         <header>
@@ -75,7 +74,6 @@ const root: CollectionEntry<"projects"> = family[0] ?? project;
             <Content />
         </div>
     </Panel>
-    </div>
     <Mermaid />
 </Base>
 
@@ -92,17 +90,20 @@ const root: CollectionEntry<"projects"> = family[0] ?? project;
 
     .tabs {
         display: flex;
-        gap: 0 22px;
-        margin: 4px 0 22px;
-        padding: 0 0 10px;
+        gap: 4px;
+        margin: 4px 0 18px;
+        padding: 4px;
         overflow-x: auto;
-        border-bottom: 1px solid var(--hairline);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface-2);
         scrollbar-width: none;
     }
 
     .tabs a {
         flex: none;
-        padding: 6px 0;
+        padding: 6px 14px;
+        border-radius: 7px;
         color: var(--muted);
         font-size: 14px;
         text-decoration: none;
@@ -113,8 +114,9 @@ const root: CollectionEntry<"projects"> = family[0] ?? project;
     }
 
     .tabs a[aria-current="page"] {
+        background: var(--surface);
         color: var(--brand);
-        text-shadow: var(--glow);
+        box-shadow: 0 0 0 1px var(--border);
     }
 
     .summary {
@@ -128,9 +130,10 @@ const root: CollectionEntry<"projects"> = family[0] ?? project;
         grid-template-columns: max-content 1fr;
         gap: 8px 20px;
         margin: 0;
-        padding: 18px 0;
-        border-top: 1px solid var(--hairline);
-        border-bottom: 1px solid var(--hairline);
+        padding: 18px 20px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface-2);
     }
 
     dd {
