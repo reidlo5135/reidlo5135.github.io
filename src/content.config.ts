@@ -19,6 +19,8 @@ const projects = defineCollection({
         parent: z.string().optional(),
         /** The tab label when the project has sub-pages. */
         tab: z.string().optional(),
+        /** What a root project is, for the counts on the home page. Sub-pages leave it out. */
+        category: z.enum(["application", "ros-package"]).optional(),
     }),
 });
 

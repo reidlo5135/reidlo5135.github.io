@@ -9,8 +9,6 @@ import { STRINGS, homePath } from "../i18n";
 import type { Career, Education, Localized, SkillGroup, Strength } from "../profile";
 import { CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS, STRENGTHS } from "../profile";
 import { projectsIn } from "../projects";
-import type { Repo, RepoCategory } from "../repos";
-import { CATEGORIES, REPOS, describe, reposIn, rosSince } from "../repos";
 
 interface Props {
     readonly lang: Lang;
@@ -24,14 +22,21 @@ interface Stat {
 const { lang }: Props = Astro.props;
 const t = STRINGS[lang];
 const projects: CollectionEntry<"projects">[] = await projectsIn(lang);
-const rosCount: number = REPOS.filter(
-    (repo: Repo) => repo.category === "ros2-package" || repo.category === "ros-bridge-library",
+const ros: CollectionEntry<"projects">[] = projects.filter(
+    (project: CollectionEntry<"projects">) => project.data.category === "ros-package",
+);
+const apps: number = projects.filter(
+    (project: CollectionEntry<"projects">) => project.data.category === "application",
 ).length;
+// The year the oldest ROS project started: its period opens with "YYYY-MM".
+const rosSince: string = ros
+    .map((project: CollectionEntry<"projects">) => project.data.period.slice(0, 4))
+    .sort()[0] ?? "—";
 const stats: readonly Stat[] = [
-    { value: String(REPOS.length), label: t.statRepos },
-    { value: String(rosCount), label: t.statRos },
-    { value: String(projects.length), label: t.statFeatured },
-    { value: rosSince(), label: t.statSince },
+    { value: String(projects.length), label: t.statProjects },
+    { value: String(ros.length), label: t.statRos },
+    { value: String(apps), label: t.statApps },
+    { value: rosSince, label: t.statSince },
 ];
 ---
 
@@ -112,36 +117,6 @@ const stats: readonly Stat[] = [
             {projects.map((project: CollectionEntry<"projects">) => <ProjectCard lang={lang} project={project} />)}
         </ul>
     </Panel>
-
-    {
-        REPOS.length > 0 && (
-            <Panel id="repos" icon="layers" title={t.repos} aside={String(REPOS.length)}>
-                {CATEGORIES.filter((category: { key: RepoCategory }) => reposIn(category.key).length > 0).map(
-                    (category: { key: RepoCategory; title: Localized }) => (
-                        <details open={category.key !== "study"}>
-                            <summary>
-                                <span>{category.title[lang]}</span>
-                                <span class="label">{reposIn(category.key).length}</span>
-                            </summary>
-                            <ul class="repos">
-                                {reposIn(category.key).map((repo: Repo) => (
-                                    <li>
-                                        <a href={`https://github.com/reidlo5135/${repo.name}`}>
-                                            <span class="repo-name mono">{repo.name}</span>
-                                            <span class="repo-desc">{describe(repo, lang)}</span>
-                                            <span class="repo-meta label">
-                                                {repo.language} · {repo.created.slice(0, 4)}
-                                            </span>
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </details>
-                    ),
-                )}
-            </Panel>
-        )
-    }
 
     <Panel id="skills" icon="code" title={t.skills}>
         <div class="skills">
@@ -296,71 +271,6 @@ const stats: readonly Stat[] = [
         margin: 0;
         padding: 0;
         list-style: none;
-    }
-
-    details + details {
-        margin-top: 8px;
-    }
-
-    summary {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 10px 12px;
-        border-radius: var(--radius);
-        background: var(--surface-2);
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    .repos {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-        gap: 8px;
-        margin: 10px 0 4px;
-        padding: 0;
-        list-style: none;
-    }
-
-    .repos a {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        height: 100%;
-        padding: 12px 14px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        color: inherit;
-        text-decoration: none;
-        transition: border-color 0.15s;
-    }
-
-    .repos a:hover,
-    .repos a:focus-visible {
-        border-color: var(--brand);
-    }
-
-    .repo-name {
-        color: var(--text);
-        font-size: 14px;
-        font-weight: 600;
-    }
-
-    /* Three lines on the card; the whole sentence is on GitHub. */
-    .repo-desc {
-        display: -webkit-box;
-        overflow: hidden;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 3;
-        line-clamp: 3;
-        color: var(--muted);
-        font-size: 13px;
-        line-height: 1.55;
-    }
-
-    .repo-meta {
-        margin-top: auto;
-        font-size: 12px;
     }
 
     .skills {

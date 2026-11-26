@@ -6,6 +6,7 @@ role: 혼자 기획 · 설계, Claude Code 와 함께 구현 (GUI · 서버 · 3
 kind: personal
 stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor, ROS 2]
 order: 1
+category: application
 tab: 개요
 ---
 
