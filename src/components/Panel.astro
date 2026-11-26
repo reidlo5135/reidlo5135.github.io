@@ -34,7 +34,10 @@ const { id, icon, title, aside }: Props = Astro.props;
 
 <style>
     .panel {
-        padding: 48px 0 0;
+        padding: 28px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
         scroll-margin-top: 24px;
     }
 
@@ -57,16 +60,16 @@ const { id, icon, title, aside }: Props = Astro.props;
     .badge {
         display: grid;
         place-items: center;
-        width: 28px;
-        height: 28px;
-        border-radius: var(--radius);
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
         background: var(--brand-soft);
         color: var(--brand);
     }
 
     @media (max-width: 640px) {
         .panel {
-            padding-top: 32px;
+            padding: 20px;
         }
     }
 </style>

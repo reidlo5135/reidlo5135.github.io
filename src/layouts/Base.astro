@@ -1,9 +1,8 @@
 ---
 import "../styles/global.css";
+import Sidebar from "../components/Sidebar.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath } from "../i18n";
-import { LINKS, PROFILE } from "../profile";
-import type { Link } from "../profile";
+import { PROFILE } from "../profile";
 
 interface Props {
     readonly lang: Lang;
@@ -13,19 +12,7 @@ interface Props {
     readonly otherPath: string;
 }
 
-interface NavItem {
-    readonly id: string;
-    readonly label: string;
-}
-
 const { lang, title, description, otherPath }: Props = Astro.props;
-const t = STRINGS[lang];
-const home: string = homePath(lang);
-const nav: readonly NavItem[] = [
-    { id: "work", label: t.strengths },
-    { id: "projects", label: t.projects },
-    { id: "skills", label: t.skills },
-];
 ---
 
 <!doctype html>
@@ -38,135 +25,69 @@ const nav: readonly NavItem[] = [
         <meta name="description" content={description} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
+        <meta property="og:image" content={PROFILE.avatar} />
         <link rel="alternate" hreflang={lang === "ko" ? "en" : "ko"} href={otherPath} />
     </head>
     <body>
         <div class="sky" aria-hidden="true"><span class="s1"></span><span class="s2"></span></div>
-        <header class="wrap">
-            <nav class="nav" aria-label={t.menu}>
-                <a class="brand tap" href={home}>{PROFILE.name[lang]}</a>
-                <ul>
-                    <li><a class="tap" href={home}>{t.home}</a></li>
-                    {nav.map((item: NavItem) => <li><a class="tap" href={`${home}#${item.id}`}>{item.label}</a></li>)}
-                </ul>
-                <a class="lang tap" href={otherPath}>{t.otherLang}</a>
-            </nav>
-        </header>
-        <main>
-            <slot />
-        </main>
-        <footer class="wrap foot">
-            <p class="links">{LINKS.map((link: Link) => <a class="tap" href={link.href}>{link.label}</a>)}</p>
-            <p class="copy">© {new Date().getFullYear()} {PROFILE.name[lang]}</p>
-        </footer>
+        <div class="shell">
+            <div class="side">
+                <Sidebar lang={lang} otherPath={otherPath} />
+            </div>
+            <main>
+                <slot />
+                <footer class="label">
+                    <span>© {new Date().getFullYear()} {PROFILE.name[lang]}</span>
+                    <span>Astro · GitHub Pages</span>
+                </footer>
+            </main>
+        </div>
     </body>
 </html>
 
-<style is:global>
-    .wrap {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 0 var(--gutter);
-    }
-</style>
-
 <style>
-    .nav {
-        position: relative;
-        z-index: 2;
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 24px;
-        padding: 26px 0 22px;
-        border-bottom: 1px solid var(--hairline);
-    }
-
-    .brand {
-        color: var(--text);
-        font-weight: 600;
-        letter-spacing: 0.02em;
-    }
-
-    .brand:hover {
-        text-decoration: none;
-    }
-
-    .nav ul {
-        display: flex;
-        gap: 28px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        font-size: 13px;
-    }
-
-    .nav ul a {
-        color: var(--muted);
-    }
-
-    .nav ul a:hover {
-        color: var(--brand);
-        text-decoration: none;
-    }
-
-    .lang {
-        color: var(--muted);
-        font-size: 13px;
-        letter-spacing: 0.02em;
-    }
-
-    .foot {
+    .shell {
         display: grid;
-        grid-template-columns: var(--col-num) minmax(0, 1fr);
-        gap: 8px 0;
-        margin-top: 120px;
-        padding-top: 32px;
-        padding-bottom: 48px;
-        border-top: 1px solid var(--hairline);
-        font-size: 13px;
-        color: var(--muted);
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+        width: min(100% - 32px, 1520px);
+        margin-inline: auto;
+        padding-block: 16px 0;
     }
 
-    .foot p {
-        grid-column: 2;
-        margin: 0;
-        letter-spacing: 0.02em;
-    }
-
-    .links {
+    main {
         display: flex;
-        gap: 28px;
+        flex-direction: column;
+        gap: 24px;
+        min-width: 0;
     }
 
-    .links a {
-        color: var(--muted);
+    footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 24px 4px 40px;
     }
 
-    .links a:hover {
-        color: var(--brand);
-    }
-
-    @media (max-width: 640px) {
-        .nav {
-            flex-wrap: wrap;
-            gap: 12px 20px;
-            padding: 20px 0 16px;
+    @media (min-width: 1024px) {
+        .shell {
+            grid-template-columns: 300px minmax(0, 1fr);
+            gap: 32px;
+            width: min(100% - 64px, 1520px);
+            padding-block: 32px 0;
         }
 
-        .nav ul {
-            order: 3;
-            width: 100%;
-            gap: 18px;
+        /* The profile card stays in view while the page scrolls. */
+        .side {
+            position: sticky;
+            top: 32px;
+            align-self: start;
+            height: calc(100vh - 64px);
         }
 
-        .foot {
-            grid-template-columns: 1fr;
-            margin-top: 80px;
-        }
-
-        .foot p {
-            grid-column: 1;
+        .side :global(.sidebar) {
+            height: 100%;
+            overflow-y: auto;
         }
     }
 </style>

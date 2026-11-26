@@ -23,12 +23,6 @@ interface Strings {
     readonly statRos: string;
     readonly statApps: string;
     readonly statSince: string;
-    readonly home: string;
-    readonly decisions: string;
-    /** Small English tag after a Korean section heading; empty on the English page. */
-    readonly strengthsTag: string;
-    readonly projectsTag: string;
-    readonly skillsTag: string;
 }
 
 export const STRINGS: Record<Lang, Strings> = {
@@ -53,11 +47,6 @@ export const STRINGS: Record<Lang, Strings> = {
         statRos: "ROS 2 패키지",
         statApps: "데스크톱 · 웹 앱",
         statSince: "ROS 2 를 다룬 해부터",
-        home: "홈",
-        decisions: "결정 기록",
-        strengthsTag: "Work",
-        projectsTag: "Projects",
-        skillsTag: "Skills",
     },
     en: {
         title: "Junmo Kang — Robotics Product Engineer",
@@ -80,11 +69,6 @@ export const STRINGS: Record<Lang, Strings> = {
         statRos: "ROS 2 packages",
         statApps: "Desktop · web apps",
         statSince: "Working with ROS 2 since",
-        home: "Home",
-        decisions: "Decision record",
-        strengthsTag: "",
-        projectsTag: "",
-        skillsTag: "",
     },
 };
 
