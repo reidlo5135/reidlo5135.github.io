@@ -1,34 +1,47 @@
-@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
-@import url("https://fonts.googleapis.com/css2?family=Ubuntu+Sans+Mono:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Ubuntu+Sans+Mono:wght@400;500;600;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap");
 
+/*
+ * One dark sky. Every colour on the site is a token here: the page is a
+ * deep navy-black, cyan marks the one thing that is active or a link,
+ * violet marks a decision that was made. The older names (--brand,
+ * --surface-2, --radius) stay as aliases so the project pages keep working.
+ */
 :root {
-    --bg: #090c0e;
-    --surface: #101418;
-    --surface-2: #161b20;
-    --border: #212930;
-    --text: #e9eef1;
-    --muted: #93a0a9;
-    --brand: #04b8e1;
+    --bg: #080b12;
+    --bg-hero: #0a0e18;
+    --surface: #0e121b;
+    --surface-2: #141a25;
+    --border: #1f2734;
+    --hairline: #222b38;
+    --text: #e6ebf2;
+    --text-2: #c9d1dc;
+    --text-3: #b9c2cf;
+    --muted: #8e9aab;
+    --faint: #6f7b8b;
+    --brand: #33c9ec;
+    --brand-deep: #04b8e1;
     --brand-soft: rgba(4, 184, 225, 0.12);
-    --radius: 10px;
-    --radius-lg: 16px;
-    --sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
-    --mono: "Ubuntu Sans Mono", ui-monospace, monospace;
+    --violet: #a78bfa;
+    --violet-line: rgba(167, 139, 250, 0.45);
+    --selection: rgba(51, 201, 236, 0.25);
+    --glow: 0 0 18px rgba(4, 184, 225, 0.28);
+    --capture-shadow: 0 30px 80px -30px rgba(4, 184, 225, 0.28);
+    --nebula-a: rgba(53, 90, 170, 0.3);
+    --nebula-b: rgba(120, 80, 200, 0.22);
+    --nebula-c: rgba(4, 184, 225, 0.12);
+    --star: rgba(233, 238, 241, 0.9);
+    --star-dim: rgba(233, 238, 241, 0.55);
+    --star-cyan: rgba(4, 184, 225, 0.9);
+    --star-violet: rgba(167, 139, 250, 0.85);
+    --radius: 4px;
+    --radius-lg: 4px;
+    --mono: "Ubuntu Sans Mono", "Nanum Gothic Coding", ui-monospace, monospace;
+    --sans: var(--mono);
+    --track-label: 0.12em;
+    --track-eyebrow: 0.18em;
+    --gutter: 16px;
+    --col-num: 96px;
     color-scheme: dark;
-}
-
-@media (prefers-color-scheme: light) {
-    :root {
-        --bg: #f4f6f7;
-        --surface: #ffffff;
-        --surface-2: #f4f6f7;
-        --border: #dde2e5;
-        --text: #1d2327;
-        --muted: #5b666e;
-        --brand: #037b96;
-        --brand-soft: rgba(3, 123, 150, 0.1);
-        color-scheme: light;
-    }
 }
 
 *,
@@ -40,19 +53,32 @@
 html {
     background: var(--bg);
     color: var(--text);
-    font-family: var(--sans);
-    font-size: 16px;
-    line-height: 1.7;
+    font-family: var(--mono);
+    font-size: 15px;
+    line-height: 1.8;
+    font-feature-settings: "ss01", "zero";
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     -webkit-text-size-adjust: 100%;
 }
 
 body {
     margin: 0;
+    overflow-x: hidden;
+}
+
+::selection {
+    background: var(--selection);
 }
 
 a {
     color: var(--brand);
-    text-underline-offset: 3px;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
 }
 
 h1,
@@ -69,9 +95,16 @@ code,
 
 .label {
     font-family: var(--mono);
-    font-size: 13px;
+    font-size: 12px;
     color: var(--muted);
-    letter-spacing: 0.04em;
+    letter-spacing: var(--track-label);
+}
+
+/* A link's hit area reaches ~44px without changing the visual rhythm. */
+.tap {
+    display: inline-block;
+    padding: 10px 0;
+    margin: -10px 0;
 }
 
 .chips {
@@ -84,10 +117,86 @@ code,
 }
 
 .chips li {
-    padding: 2px 8px;
+    padding: 1px 8px;
     border: 1px solid var(--border);
-    border-radius: 999px;
-    font-family: var(--mono);
+    border-radius: var(--radius);
     font-size: 12px;
     color: var(--muted);
+}
+
+/* The sky: a nebula wash and two drifting star layers behind every page. */
+.sky {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse 70% 55% at 50% -10%, var(--nebula-a), transparent 70%),
+        radial-gradient(ellipse 50% 40% at 85% 25%, var(--nebula-c), transparent 70%),
+        radial-gradient(ellipse 60% 45% at 10% 70%, var(--nebula-b), transparent 70%),
+        var(--bg);
+}
+
+.sky span {
+    position: absolute;
+    inset: -600px -600px 0 0;
+    background-repeat: repeat;
+}
+
+.sky .s1 {
+    background-image:
+        radial-gradient(1px 1px at 12px 34px, var(--star) 50%, transparent 100%),
+        radial-gradient(1px 1px at 171px 92px, var(--star) 50%, transparent 100%),
+        radial-gradient(1px 1px at 230px 201px, var(--star-dim) 50%, transparent 100%),
+        radial-gradient(1px 1px at 57px 160px, var(--star-dim) 50%, transparent 100%),
+        radial-gradient(1px 1px at 300px 20px, var(--star) 50%, transparent 100%),
+        radial-gradient(1px 1px at 100px 290px, var(--star-dim) 50%, transparent 100%);
+    background-size: 340px 320px;
+    animation: drift1 140s linear infinite;
+}
+
+.sky .s2 {
+    background-image:
+        radial-gradient(1.5px 1.5px at 40px 60px, var(--star) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 390px 240px, var(--star-cyan) 50%, transparent 100%),
+        radial-gradient(1px 1px at 250px 140px, var(--star) 50%, transparent 100%),
+        radial-gradient(2px 2px at 470px 420px, var(--star-violet) 50%, transparent 100%),
+        radial-gradient(1px 1px at 140px 400px, var(--star-dim) 50%, transparent 100%);
+    background-size: 520px 480px;
+    animation: drift2 220s linear infinite;
+}
+
+@keyframes drift1 {
+    from {
+        transform: translate3d(0, 0, 0);
+    }
+    to {
+        transform: translate3d(-340px, -320px, 0);
+    }
+}
+
+@keyframes drift2 {
+    from {
+        transform: translate3d(0, 0, 0);
+    }
+    to {
+        transform: translate3d(-520px, -480px, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sky span {
+        animation: none;
+    }
+}
+
+@media (max-width: 640px) {
+    :root {
+        --col-num: 0px;
+    }
+
+    html {
+        font-size: 14px;
+    }
 }

@@ -28,6 +28,14 @@ export interface Strength {
     readonly body: Localized;
 }
 
+/** One decision the planning tab records, quoted on the home page. */
+export interface Decision {
+    readonly area: Localized;
+    readonly quote: Localized;
+    /** The project page (slug) where the decision is explained. */
+    readonly slug: string;
+}
+
 export interface SkillGroup {
     readonly title: Localized;
     readonly items: readonly string[];
@@ -99,6 +107,29 @@ export const STRENGTHS: readonly Strength[] = [
         },
     },
 ];
+
+export const DECISIONS: readonly Decision[] = [
+    {
+        area: { ko: "서버", en: "Server" },
+        quote: { ko: "로봇에는 명령하지 않는 관리 평면 서버", en: "A management-plane server that never commands a robot" },
+        slug: "res-server",
+    },
+    {
+        area: { ko: "원격 조종", en: "Teleoperation" },
+        quote: { ko: "기어가 곧 게이트 — P/R/N/D", en: "The gear is the gate — P/R/N/D" },
+        slug: "res-client",
+    },
+    {
+        area: { ko: "화면", en: "Screens" },
+        quote: { ko: "화면은 사실만 말한다", en: "A screen states facts" },
+        slug: "res-client",
+    },
+];
+
+/** Captures shown with the featured project on the home page, by slug. */
+export const CAPTURES: Readonly<Record<string, string>> = {
+    res: "/projects/res/dashboard-dark.webp",
+};
 
 /** Filled in from jmkang; an empty list hides the section. */
 export const CAREER: readonly Career[] = [];
