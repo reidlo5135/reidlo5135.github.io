@@ -27,8 +27,8 @@ interface Strings {
 
 export const STRINGS: Record<Lang, Strings> = {
     ko: {
-        title: "강준모 — 로보틱스 툴링 엔지니어",
-        greeting: "로봇 소프트웨어의 사용자 접점을 만듭니다",
+        title: "강준모 — 로보틱스 프로덕트 엔지니어",
+        greeting: "로봇 소프트웨어를 기획부터 화면까지 만듭니다",
         about: "소개",
         strengths: "하는 일",
         career: "경력",
@@ -49,8 +49,8 @@ export const STRINGS: Record<Lang, Strings> = {
         statSince: "ROS 2 를 다룬 해부터",
     },
     en: {
-        title: "Junmo Kang — Robotics Tooling Engineer",
-        greeting: "I build where people meet robot software",
+        title: "Junmo Kang — Robotics Product Engineer",
+        greeting: "I plan robot software and build it through to the screen",
         about: "About",
         strengths: "What I do",
         career: "Experience",

@@ -23,7 +23,7 @@ export interface Education {
 }
 
 export interface Strength {
-    readonly icon: "cpu" | "layout" | "server";
+    readonly icon: "compass" | "cpu" | "layout" | "server";
     readonly title: Localized;
     readonly body: Localized;
 }
@@ -37,12 +37,12 @@ export const PROFILE = {
     name: { ko: "강준모", en: "Junmo Kang" } satisfies Localized,
     handle: "reidlo5135",
     avatar: "https://avatars.githubusercontent.com/u/87562370?v=4",
-    role: { ko: "로보틱스 툴링 엔지니어", en: "Robotics Tooling Engineer" } satisfies Localized,
+    role: { ko: "로보틱스 프로덕트 엔지니어", en: "Robotics Product Engineer" } satisfies Localized,
     company: { ko: "MX On Co., Ltd.", en: "MX On Co., Ltd." } satisfies Localized,
     location: { ko: "경기 안양", en: "Anyang, Korea" } satisfies Localized,
     bio: {
-        ko: "ROS 2 로봇과 그 로봇을 다루는 사람 사이의 소프트웨어를 만듭니다.",
-        en: "I build the software between ROS 2 robots and the people who run them.",
+        ko: "로봇 소프트웨어를 기획하고, ROS 2 로봇부터 서버와 화면까지 만듭니다.",
+        en: "I plan robot software and build it from the ROS 2 robot to the server and the screen.",
     } satisfies Localized,
 };
 
@@ -54,16 +54,26 @@ export const LINKS: readonly Link[] = [
 
 export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
     ko: [
-        "ROS 2(rclcpp · rclpy)로 로봇 쪽을 다루고, 그 위에서 사람이 쓰는 엔지니어링 도구 · 관제 화면 · 원격 조종과 그 뒤의 서버를 설계하고 만듭니다.",
+        "무엇을 만들지 정하는 일에서 시작합니다. 화면 · 기능 · 인터페이스 · 상태와 예외를 ID 로 엮은 정의서를 쓰고, 결정과 그 이유를 문서와 커밋에 남깁니다.",
+        "그 위에서 ROS 2(rclcpp · rclpy)로 로봇 쪽을 다루고, 로봇 데이터를 맡는 서버와 사람이 쓰는 화면 — 엔지니어링 도구 · 관제 · 원격 조종 — 을 설계하고 만듭니다.",
         "화면은 사실만 말하고, 손이 가는 곳은 손이 기억하는 대로 움직여야 한다고 생각합니다. 설계 판단은 다이어그램과 문서로 남겨 같이 일하는 사람이 따라올 수 있게 합니다.",
     ],
     en: [
-        "I work on the robot side with ROS 2 (rclcpp · rclpy) and design and build what people use on top of it: engineering tools, fleet dashboards, teleoperation, and the servers behind them.",
+        "I start by deciding what to build: specifications that tie screens, features, interfaces, states and exceptions together by ID, and decisions with their reasons left in documents and commits.",
+        "On top of that I work on the robot side with ROS 2 (rclcpp · rclpy), and design and build the servers that keep robot data and the screens people use: engineering tools, fleet control and teleoperation.",
         "A screen should state facts, and a control should move the way the hand expects. I leave design decisions in diagrams and documents so the people I work with can follow them.",
     ],
 };
 
 export const STRENGTHS: readonly Strength[] = [
+    {
+        icon: "compass",
+        title: { ko: "기획", en: "Planning" },
+        body: {
+            ko: "문제 · 사용자 · 범위 정하기, 화면 → 기능 → API · ROS → 상태 · 예외를 ID 로 잇는 정의서, 결정 기록과 원칙",
+            en: "Problem, users and scope; specifications that trace screen → feature → API · ROS → state · exception by ID; decision records and principles",
+        },
+    },
     {
         icon: "cpu",
         title: { ko: "로봇 쪽", en: "Robot side" },
@@ -73,19 +83,19 @@ export const STRENGTHS: readonly Strength[] = [
         },
     },
     {
-        icon: "layout",
-        title: { ko: "화면", en: "Screens" },
-        body: {
-            ko: "IDE 형 엔지니어링 도구, 관제 · 원격 조종 화면, 2D 지도 · 3D 월드 렌더링, 웹 · 데스크톱 · 모바일 한 소스",
-            en: "IDE-style engineering tools, fleet and teleoperation screens, 2D maps and 3D worlds, one codebase for web, desktop and mobile",
-        },
-    },
-    {
         icon: "server",
         title: { ko: "서버", en: "Servers" },
         body: {
             ko: "NestJS · Spring Boot 도메인 설계, 오류 카탈로그 · 트랜잭션 · 계약(OpenAPI), 로봇 데이터 영속화",
             en: "Domain design in NestJS and Spring Boot, error catalogs, transactions and OpenAPI contracts, persisting robot data",
+        },
+    },
+    {
+        icon: "layout",
+        title: { ko: "화면", en: "Screens" },
+        body: {
+            ko: "IDE 형 엔지니어링 도구, 관제 · 원격 조종 화면, 2D 지도 · 3D 월드 렌더링, 웹 · 데스크톱 · 모바일 한 소스",
+            en: "IDE-style engineering tools, fleet and teleoperation screens, 2D maps and 3D worlds, one codebase for web, desktop and mobile",
         },
     },
 ];
