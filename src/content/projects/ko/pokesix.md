@@ -5,7 +5,8 @@ period: 2026-09 ~
 role: 혼자 설계 · 구현
 kind: personal
 stack: [TypeScript, React, Vite, Electron, Capacitor, Vitest, Qt 6, C++20]
-order: 2
+order: 11
+category: application
 links:
   - label: GitHub
     href: https://github.com/reidlo5135/PokeSix

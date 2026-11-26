@@ -6,6 +6,7 @@ role: Solo — planning and design, built with Claude Code (GUI, server, 3D worl
 kind: personal
 stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor, ROS 2]
 order: 1
+category: application
 tab: Overview
 ---
 

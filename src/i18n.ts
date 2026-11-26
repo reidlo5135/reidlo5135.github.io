@@ -10,7 +10,6 @@ interface Strings {
     readonly career: string;
     readonly education: string;
     readonly projects: string;
-    readonly repos: string;
     readonly skills: string;
     readonly personal: string;
     readonly work: string;
@@ -20,9 +19,9 @@ interface Strings {
     readonly back: string;
     readonly otherLang: string;
     readonly menu: string;
-    readonly statRepos: string;
+    readonly statProjects: string;
     readonly statRos: string;
-    readonly statFeatured: string;
+    readonly statApps: string;
     readonly statSince: string;
 }
 
@@ -35,7 +34,6 @@ export const STRINGS: Record<Lang, Strings> = {
         career: "경력",
         education: "학력",
         projects: "프로젝트",
-        repos: "저장소",
         skills: "기술",
         personal: "개인",
         work: "업무",
@@ -45,9 +43,9 @@ export const STRINGS: Record<Lang, Strings> = {
         back: "← 프로젝트",
         otherLang: "English",
         menu: "메뉴",
-        statRepos: "공개 저장소",
-        statRos: "ROS 2 패키지 · 라이브러리",
-        statFeatured: "대표 프로젝트",
+        statProjects: "프로젝트",
+        statRos: "ROS 2 패키지",
+        statApps: "데스크톱 · 웹 앱",
         statSince: "ROS 2 를 다룬 해부터",
     },
     en: {
@@ -58,7 +56,6 @@ export const STRINGS: Record<Lang, Strings> = {
         career: "Experience",
         education: "Education",
         projects: "Projects",
-        repos: "Repositories",
         skills: "Skills",
         personal: "Personal",
         work: "Work",
@@ -68,9 +65,9 @@ export const STRINGS: Record<Lang, Strings> = {
         back: "← Projects",
         otherLang: "한국어",
         menu: "Menu",
-        statRepos: "Public repositories",
-        statRos: "ROS 2 packages · libraries",
-        statFeatured: "Featured projects",
+        statProjects: "Projects",
+        statRos: "ROS 2 packages",
+        statApps: "Desktop · web apps",
         statSince: "Working with ROS 2 since",
     },
 };
