@@ -1,313 +1,682 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import Base from "../layouts/Base.astro";
-import Icon from "./Icon.astro";
-import Panel from "./Panel.astro";
-import ProjectCard from "./ProjectCard.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath } from "../i18n";
-import type { Career, Education, Localized, SkillGroup, Strength } from "../profile";
-import { CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS, STRENGTHS } from "../profile";
-import { projectsIn } from "../projects";
+import { STRINGS, homePath, projectPath } from "../i18n";
+import type { Decision, Link, SkillGroup, Strength } from "../profile";
+import { CAPTURES, DECISIONS, INTRO, LINKS, PROFILE, SKILL_GROUPS, STRENGTHS } from "../profile";
+import { familyOf, projectsIn, slugOf } from "../projects";
 
 interface Props {
     readonly lang: Lang;
 }
 
-interface Stat {
-    readonly value: string;
-    readonly label: string;
-}
+type Project = CollectionEntry<"projects">;
 
 const { lang }: Props = Astro.props;
 const t = STRINGS[lang];
-const projects: CollectionEntry<"projects">[] = await projectsIn(lang);
-const ros: CollectionEntry<"projects">[] = projects.filter(
-    (project: CollectionEntry<"projects">) => project.data.category === "ros-package",
-);
-const apps: number = projects.filter(
-    (project: CollectionEntry<"projects">) => project.data.category === "application",
-).length;
-// The year the oldest ROS project started: its period opens with "YYYY-MM".
-const rosSince: string = ros
-    .map((project: CollectionEntry<"projects">) => project.data.period.slice(0, 4))
-    .sort()[0] ?? "—";
-const stats: readonly Stat[] = [
-    { value: String(projects.length), label: t.statProjects },
-    { value: String(ros.length), label: t.statRos },
-    { value: String(apps), label: t.statApps },
-    { value: rosSince, label: t.statSince },
-];
+const projects: Project[] = await projectsIn(lang);
+// The first project (lowest order) leads the list with its capture and tabs.
+const featured: Project | undefined = projects[0];
+const rest: Project[] = projects.slice(1);
+const tabs: Project[] = featured ? await familyOf(featured, lang) : [];
+const capture: string | undefined = featured ? CAPTURES[slugOf(featured)] : undefined;
 ---
 
 <Base lang={lang} title={t.title} description={PROFILE.bio[lang]} otherPath={homePath(lang === "ko" ? "en" : "ko")}>
-    <Panel id="about">
-        <p class="label eyebrow">ROBOTICS PRODUCT ENGINEER · ROS 2 · FULL STACK</p>
-        <h1>{t.greeting}</h1>
-        {INTRO[lang].map((line: string) => <p class="intro">{line}</p>)}
-        <ul class="stats">
-            {
-                stats.map((stat: Stat) => (
-                    <li>
-                        <strong>{stat.value}</strong>
-                        <span>{stat.label}</span>
-                    </li>
-                ))
-            }
-        </ul>
-    </Panel>
+    <section class="hero" id="about">
+        <div class="wrap hero-grid">
+            <div class="who">
+                <p class="eyebrow"><b>Robotics Product Engineer</b> · ROS 2 · Full Stack</p>
+                <h1>{t.greeting}</h1>
+                <ul class="intro">
+                    {INTRO[lang].map((line: string) => <li>{line}</li>)}
+                </ul>
+                <p class="name">
+                    <strong>{PROFILE.name[lang]}</strong>
+                    <span class="sep">/</span>
+                    <span>{PROFILE.role[lang]}</span>
+                    <span class="links">{LINKS.map((link: Link) => <a class="tap" href={link.href}>{link.label}</a>)}</span>
+                </p>
+            </div>
+            <aside class="decide" aria-label={t.decisions}>
+                <div class="head"><span class="dot"></span><span>{t.decisions}</span></div>
+                <ul>
+                    {
+                        DECISIONS.map((decision: Decision) => (
+                            <li>
+                                <span class="area">{decision.area[lang]}</span>
+                                <a href={projectPath(lang, decision.slug)}>「 {decision.quote[lang]} 」</a>
+                            </li>
+                        ))
+                    }
+                </ul>
+            </aside>
+        </div>
+    </section>
 
-    <Panel icon="layers" title={t.strengths}>
-        <ul class="strengths">
-            {
-                STRENGTHS.map((strength: Strength) => (
-                    <li>
-                        <span class="badge">
-                            <Icon name={strength.icon} size={18} />
-                        </span>
-                        <h3>{strength.title[lang]}</h3>
-                        <p>{strength.body[lang]}</p>
-                    </li>
-                ))
-            }
-        </ul>
-    </Panel>
+    <section class="wrap section" id="work">
+        <div class="num">01</div>
+        <div>
+            <h2>{t.strengths} {t.strengthsTag && <span class="en">{t.strengthsTag}</span>}</h2>
+            <div class="work">
+                {
+                    STRENGTHS.map((strength: Strength) => (
+                        <article>
+                            <h3>
+                                {strength.title[lang]}
+                                {lang === "ko" && <small>{strength.title.en}</small>}
+                            </h3>
+                            <ul>
+                                {strength.body[lang].split(/[,;] /).map((point: string) => (
+                                    <li>{point}</li>
+                                ))}
+                            </ul>
+                        </article>
+                    ))
+                }
+            </div>
+        </div>
+    </section>
 
-    {
-        CAREER.length > 0 && (
-            <Panel id="career" icon="briefcase" title={t.career}>
-                <ol class="timeline">
-                    {CAREER.map((career: Career) => (
-                        <li>
-                            <div class="when label">{career.period}</div>
-                            <div>
-                                <h3>{career.company[lang]}</h3>
-                                <p class="sub">{career.role[lang]}</p>
-                                <ul class="points">
-                                    {career.points.map((point: Localized) => (
-                                        <li>{point[lang]}</li>
+    <section class="wrap section" id="projects">
+        <div class="num">02</div>
+        <div>
+            <h2>{t.projects} {t.projectsTag && <span class="en">{t.projectsTag}</span>}</h2>
+            {
+                featured && (
+                    <article class="featured">
+                        {capture && (
+                            <a class="capture" href={projectPath(lang, slugOf(featured))}>
+                                <img src={capture} alt="" width="2160" height="1350" loading="eager" decoding="async" />
+                            </a>
+                        )}
+                        <div class="meta">
+                            <p class="kicker">{featured.data.period}</p>
+                            <h3><a href={projectPath(lang, slugOf(featured))}>{featured.data.title}</a></h3>
+                            <p>{featured.data.summary}</p>
+                            <p class="stack">{featured.data.stack.map((item: string) => <span>{item}</span>)}</p>
+                            {tabs.length > 1 && (
+                                <ul class="tabs">
+                                    {tabs.map((page: Project) => (
+                                        <li><a class="tap" href={projectPath(lang, slugOf(page))}>{page.data.tab ?? page.data.title}</a></li>
                                     ))}
                                 </ul>
-                            </div>
-                        </li>
-                    ))}
-                </ol>
-                {EDUCATION.length > 0 && (
-                    <>
-                        <h3 class="label subhead">{t.education}</h3>
-                        <ol class="timeline">
-                            {EDUCATION.map((education: Education) => (
-                                <li>
-                                    <div class="when label">{education.period}</div>
-                                    <div>
-                                        <h3>{education.school[lang]}</h3>
-                                        <p class="sub">{education.degree[lang]}</p>
-                                    </div>
-                                </li>
-                            ))}
-                        </ol>
-                    </>
-                )}
-            </Panel>
-        )
-    }
-
-    <Panel id="projects" icon="folder" title={t.projects} aside={String(projects.length)}>
-        <ul class="grid">
-            {projects.map((project: CollectionEntry<"projects">) => <ProjectCard lang={lang} project={project} />)}
-        </ul>
-    </Panel>
-
-    <Panel id="skills" icon="code" title={t.skills}>
-        <div class="skills">
-            {
-                SKILL_GROUPS.map((group: SkillGroup) => (
-                    <div>
-                        <h3 class="label">{group.title[lang]}</h3>
-                        <ul class="chips">
-                            {group.items.map((item: string) => (
-                                <li>{item}</li>
-                            ))}
-                        </ul>
-                    </div>
-                ))
+                            )}
+                        </div>
+                    </article>
+                )
             }
+            <ul class="plist">
+                {
+                    rest.map((project: Project) => (
+                        <li>
+                            <span class="t"><a href={projectPath(lang, slugOf(project))}>{project.data.title}</a></span>
+                            <span class="s">
+                                {project.data.summary}
+                                {project.data.category === "application" && (
+                                    <span class="stack">{project.data.stack.map((item: string) => <span>{item}</span>)}</span>
+                                )}
+                            </span>
+                            <span class="d">
+                                {project.data.period}
+                                {project.data.kind === "work" && <em>{t.work}</em>}
+                            </span>
+                        </li>
+                    ))
+                }
+            </ul>
         </div>
-    </Panel>
+    </section>
+
+    <section class="wrap section" id="skills">
+        <div class="num">03</div>
+        <div>
+            <h2>{t.skills} {t.skillsTag && <span class="en">{t.skillsTag}</span>}</h2>
+            <div class="skills">
+                {
+                    SKILL_GROUPS.map((group: SkillGroup) => (
+                        <div>
+                            <h3>{group.title[lang]}</h3>
+                            <ul>
+                                {group.items.map((item: string) => (
+                                    <li>{item}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))
+                }
+            </div>
+        </div>
+    </section>
 </Base>
 
 <style>
+    /* ---------- hero ---------- */
+    .hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+    }
+
+    .hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            radial-gradient(60% 55% at 78% 28%, var(--nebula-a) 0%, transparent 70%),
+            radial-gradient(45% 45% at 22% 80%, var(--nebula-b) 0%, transparent 70%),
+            linear-gradient(180deg, transparent 60%, var(--bg) 100%);
+    }
+
+    .hero-grid {
+        display: grid;
+        grid-template-columns: var(--col-num) minmax(0, 1fr) 360px;
+        gap: 0 48px;
+        padding-top: 88px;
+        padding-bottom: 64px;
+        border-bottom: 1px solid var(--hairline);
+    }
+
+    .who {
+        grid-column: 2;
+    }
+
     .eyebrow {
-        margin: 0;
+        margin: 0 0 28px;
+        font-size: 12px;
+        letter-spacing: var(--track-eyebrow);
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+    .eyebrow b {
         color: var(--brand);
+        font-weight: 600;
     }
 
     h1 {
-        margin: 10px 0 18px;
-        font-size: clamp(28px, 4vw, 40px);
-        letter-spacing: -0.02em;
+        max-width: 30ch;
+        margin: 0 0 36px;
+        font-size: clamp(30px, 3.6vw, 44px);
+        line-height: 1.22;
+        font-weight: 700;
+        letter-spacing: -0.015em;
     }
 
     .intro {
-        max-width: 720px;
-        margin: 0 0 12px;
-        color: var(--muted);
-        font-size: 16px;
-    }
-
-    .stats {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 12px;
-        margin: 24px 0 0;
+        max-width: 56ch;
+        margin: 0;
         padding: 0;
         list-style: none;
     }
 
-    .stats li {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 16px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        background: var(--surface-2);
+    .intro li {
+        margin: 0 0 18px;
+        color: var(--text-2);
+        line-height: 1.7;
     }
 
-    .stats strong {
-        font-family: var(--mono);
-        font-size: 26px;
+    .intro li::before {
+        content: "—";
+        margin-right: 0.9em;
+        color: var(--faint);
+    }
+
+    .name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 18px;
+        margin: 40px 0 0;
+        font-size: 13px;
+        letter-spacing: 0.02em;
+        color: var(--muted);
+    }
+
+    .name strong {
+        color: var(--text);
+        font-size: 15px;
+    }
+
+    .name .sep {
+        color: var(--faint);
+    }
+
+    .name .links {
+        display: flex;
+        gap: 18px;
+        white-space: nowrap;
+    }
+
+    /* The decision panel: a console panel about what was decided. */
+    .decide {
+        grid-column: 3;
+        align-self: start;
+        margin-top: 4px;
+        border: 1px solid var(--border);
+        border-radius: 2px;
+        background: rgba(14, 18, 27, 0.72);
+        backdrop-filter: blur(2px);
+    }
+
+    .decide .head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--hairline);
+        font-size: 12px;
+        letter-spacing: var(--track-label);
+        color: var(--muted);
+    }
+
+    .decide .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--brand-deep);
+        box-shadow: var(--glow);
+    }
+
+    .decide ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .decide li {
+        display: grid;
+        gap: 4px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--hairline);
+    }
+
+    .decide li:last-child {
+        border-bottom: 0;
+    }
+
+    .decide .area {
+        font-size: 12px;
+        letter-spacing: var(--track-label);
+        color: var(--muted);
+    }
+
+    .decide a {
+        color: var(--violet);
+        font-size: 14px;
         font-weight: 600;
+        line-height: 1.6;
+    }
+
+    .decide a:hover {
+        color: var(--text);
+        text-decoration: none;
+    }
+
+    /* ---------- sections ---------- */
+    .section {
+        display: grid;
+        grid-template-columns: var(--col-num) minmax(0, 1fr);
+        padding-top: 88px;
+        scroll-margin-top: 24px;
+    }
+
+    .num {
+        padding-top: 6px;
+        font-size: 13px;
+        letter-spacing: var(--track-label);
+        color: var(--faint);
+    }
+
+    .num::after {
+        content: "";
+        display: block;
+        width: 28px;
+        height: 1px;
+        margin-top: 14px;
+        background: var(--hairline);
+    }
+
+    h2 {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        margin: 0 0 40px;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0;
+    }
+
+    h2 .en {
+        font-size: 12px;
+        font-weight: 400;
+        letter-spacing: var(--track-eyebrow);
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+    /* 하는 일 */
+    .work {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 40px 56px;
+        max-width: 880px;
+    }
+
+    .work article {
+        padding-top: 18px;
+        border-top: 1px solid var(--hairline);
+    }
+
+    .work h3 {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        margin: 0 0 12px;
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+    .work h3 small {
+        font-size: 12px;
+        font-weight: 400;
+        letter-spacing: var(--track-label);
+        text-transform: uppercase;
+        color: var(--faint);
+    }
+
+    .work ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+        color: var(--text-3);
+    }
+
+    .work li {
+        margin: 0 0 4px;
+        padding-left: 1.4em;
+        text-indent: -1.4em;
+    }
+
+    .work li::before {
+        content: "·";
+        margin-right: 0.9em;
+        color: var(--faint);
+    }
+
+    /* 프로젝트 */
+    .featured {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 48px;
+        align-items: start;
+        padding-bottom: 56px;
+        border-bottom: 1px solid var(--hairline);
+    }
+
+    .capture {
+        display: block;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--capture-shadow);
+    }
+
+    .capture img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .meta {
+        padding-top: 6px;
+    }
+
+    .kicker {
+        margin: 0 0 14px;
+        font-size: 12px;
+        letter-spacing: var(--track-label);
+        color: var(--muted);
+    }
+
+    .featured h3 {
+        margin: 0 0 14px;
+        font-size: 26px;
+        line-height: 1.25;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+    }
+
+    .featured h3 a {
         color: var(--text);
     }
 
-    .stats span {
+    .featured h3 a:hover,
+    .plist .t a:hover {
+        color: var(--brand);
+        text-decoration: none;
+    }
+
+    .featured p {
+        margin: 0 0 14px;
+        color: var(--text-2);
+    }
+
+    .stack {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.7;
         color: var(--muted);
+    }
+
+    .stack span {
+        display: inline-block;
+    }
+
+    .stack span:not(:last-child)::after {
+        content: "·";
+        margin: 0 0.5em;
+        color: var(--faint);
+    }
+
+    .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 18px;
+        margin: 20px 0 0;
+        padding: 0;
+        list-style: none;
         font-size: 13px;
     }
 
-    .strengths {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 12px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .strengths li {
-        padding: 18px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        background: var(--surface-2);
-    }
-
-    .badge {
-        display: grid;
-        place-items: center;
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        background: var(--brand-soft);
-        color: var(--brand);
-    }
-
-    .strengths h3 {
-        margin: 14px 0 6px;
-        font-size: 16px;
-    }
-
-    .strengths p {
-        margin: 0;
+    .tabs a {
         color: var(--muted);
-        font-size: 14px;
-        line-height: 1.65;
     }
 
-    .timeline {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
+    .plist {
         margin: 0;
         padding: 0;
         list-style: none;
     }
 
-    .timeline > li {
+    .plist li {
         display: grid;
-        grid-template-columns: 150px minmax(0, 1fr);
-        gap: 16px;
-        padding-left: 16px;
-        border-left: 2px solid var(--border);
+        grid-template-columns: 24ch minmax(0, 1fr) 220px;
+        gap: 0 32px;
+        align-items: start;
+        padding: 22px 0;
+        border-bottom: 1px solid var(--hairline);
     }
 
-    .timeline h3 {
-        margin: 0;
-        font-size: 16px;
+    .plist .t {
+        font-weight: 700;
+        letter-spacing: -0.01em;
     }
 
-    .sub {
-        margin: 2px 0 6px;
-        color: var(--brand);
+    .plist .t a {
+        color: var(--text);
+        white-space: nowrap;
+    }
+
+    .plist .s {
         font-size: 14px;
+        color: var(--text-3);
     }
 
-    .points {
-        margin: 0;
-        padding-left: 18px;
+    .plist .s .stack {
+        display: block;
+        margin-top: 4px;
+    }
+
+    .plist .d {
+        font-size: 13px;
+        letter-spacing: 0.02em;
+        text-align: right;
+        white-space: nowrap;
         color: var(--muted);
-        font-size: 14px;
     }
 
-    .subhead {
-        margin: 28px 0 14px;
-        font-weight: 500;
+    .plist .d em {
+        margin-left: 0.6em;
+        font-style: normal;
+        font-size: 11px;
+        letter-spacing: var(--track-label);
+        text-transform: uppercase;
+        color: var(--faint);
     }
 
-    .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-        gap: 14px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
+    /* 기술 */
     .skills {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 32px;
+        max-width: 960px;
+    }
+
+    .skills div {
+        padding-top: 14px;
+        border-top: 1px solid var(--hairline);
     }
 
     .skills h3 {
         margin: 0 0 10px;
-        font-weight: 500;
+        font-size: 13px;
+        font-weight: 400;
+        letter-spacing: var(--track-label);
+        color: var(--muted);
+    }
+
+    .skills ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+        color: var(--text-2);
+    }
+
+    .skills li {
+        line-height: 1.9;
+    }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 1000px) {
+        .hero-grid {
+            grid-template-columns: var(--col-num) minmax(0, 1fr);
+            gap: 40px 0;
+        }
+
+        .decide {
+            grid-column: 2;
+            max-width: 560px;
+        }
     }
 
     @media (max-width: 900px) {
-        .stats {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .strengths {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-
-    @media (max-width: 640px) {
-        .strengths {
-            grid-template-columns: minmax(0, 1fr);
-        }
-    }
-
-    @media (max-width: 640px) {
-        .timeline > li {
-            grid-template-columns: minmax(0, 1fr);
-            gap: 4px;
+        .featured {
+            grid-template-columns: 1fr;
+            gap: 28px;
         }
 
         .skills {
-            grid-template-columns: minmax(0, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 640px) {
+        .hero-grid {
+            grid-template-columns: 1fr;
+            padding-top: 56px;
+            padding-bottom: 40px;
+        }
+
+        .who,
+        .decide {
+            grid-column: 1;
+        }
+
+        h1 {
+            margin-bottom: 28px;
+            font-size: 28px;
+            text-wrap: auto;
+        }
+
+        .eyebrow {
+            margin-bottom: 22px;
+            font-size: 11px;
+            letter-spacing: var(--track-label);
+        }
+
+        .name {
+            gap: 12px 14px;
+        }
+
+        .name .links {
+            flex-basis: 100%;
+            gap: 22px;
+        }
+
+        .section {
+            grid-template-columns: 1fr;
+            padding-top: 64px;
+        }
+
+        .num {
+            padding: 0 0 10px;
+        }
+
+        .num::after {
+            display: none;
+        }
+
+        h2 {
+            margin-bottom: 28px;
+        }
+
+        .work {
+            grid-template-columns: 1fr;
+            gap: 28px;
+        }
+
+        .plist li {
+            grid-template-columns: 1fr;
+            gap: 4px;
+            padding: 18px 0;
+        }
+
+        .plist .d {
+            text-align: left;
+        }
+
+        .skills {
+            grid-template-columns: 1fr;
+            gap: 20px;
         }
     }
 </style>
