@@ -74,7 +74,7 @@ export interface Showcase {
     readonly slug?: string;
 }
 
-/** The two screens beside the intro: the dashboard in back, the project board in front. */
+/** The screens that turn beside the intro, the two tools in turn; `slug` links one to its project page. */
 export const SHOWCASE: readonly Showcase[] = [
     {
         src: "/projects/res/dashboard-dark.webp",
@@ -82,11 +82,24 @@ export const SHOWCASE: readonly Showcase[] = [
         slug: "res",
     },
     {
-        src: "/home/project-board.webp",
-        caption: {
-            ko: "지금 만들고 있는 엔지니어링 도구 · 프로젝트 보드(예시 데이터)",
-            en: "The engineering tool I am building now · project board (sample data)",
-        },
+    },
+    {
+        src: "/projects/res/teleop.webp",
+        caption: { ko: "Robot Engineering Studio · 원격 운전", en: "Robot Engineering Studio · teleoperation" },
+        slug: "res",
+    },
+    {
+    },
+    {
+        src: "/projects/res/world-editor.webp",
+        caption: { ko: "Robot Engineering Studio · 월드 편집기", en: "Robot Engineering Studio · world editor" },
+        slug: "res",
+    },
+    {
+    },
+    {
+    },
+    {
     },
 ];
 
@@ -102,15 +115,12 @@ const TECH_ICON: string = "https://raw.githubusercontent.com/marwin1991/profile-
 export const TECH: readonly Tech[] = [
     { src: `${TECH_ICON}c.png`, label: "C" },
     { src: `${TECH_ICON}c++.png`, label: "C++" },
-    { src: `${SKILL}cmake`, label: "CMake" },
     { src: `${SKILL}ros`, label: "ROS" },
+    { src: `${TECH_ICON}qt.png`, label: "Qt" },
     { src: `${SKILL}nodejs`, label: "Node.js" },
     { src: `${SKILL}typescript`, label: "TypeScript" },
     { src: `${SKILL}react`, label: "React" },
     { src: `${SKILL}nest`, label: "NestJS" },
-    { src: `${TECH_ICON}linux.png`, label: "Linux" },
-    { src: `${TECH_ICON}raspberri_pi.png`, label: "Raspberry Pi" },
-    { src: `${TECH_ICON}qt.png`, label: "Qt" },
 ];
 
 export const STRENGTHS: readonly Strength[] = [

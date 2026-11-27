@@ -2,12 +2,13 @@
 import type { CollectionEntry } from "astro:content";
 import Base from "../layouts/Base.astro";
 import Icon from "./Icon.astro";
+import Showcase from "./Showcase.astro";
 import Panel from "./Panel.astro";
 import ProjectCard from "./ProjectCard.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath, projectPath } from "../i18n";
-import type { Career, Education, Localized, Showcase, SkillGroup, Strength } from "../profile";
-import { CAREER, EDUCATION, INTRO, PROFILE, SHOWCASE, SKILL_GROUPS, STRENGTHS } from "../profile";
+import { STRINGS, homePath } from "../i18n";
+import type { Career, Education, Localized, SkillGroup, Strength } from "../profile";
+import { CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS, STRENGTHS } from "../profile";
 import { projectsIn } from "../projects";
 
 interface Props {
@@ -49,25 +50,7 @@ const stats: readonly Stat[] = [
                 <h1>{t.greeting.split(", ").map((part: string, index: number, all: readonly string[]) => <span class="line">{index < all.length - 1 ? `${part},` : part}</span>)}</h1>
                 {INTRO[lang].map((line: string) => <p class="intro">{line}</p>)}
             </div>
-            <div class="showcase">
-                {
-                    SHOWCASE.map((shot: Showcase, index: number) => {
-                        const image = (
-                            <>
-                                <img src={shot.src} alt={shot.caption[lang]} width="2160" height="1350" loading="eager" decoding="async" />
-                                <span class="caption">{shot.caption[lang]}</span>
-                            </>
-                        );
-                        return shot.slug === undefined ? (
-                            <figure class={`shot shot-${index}`}>{image}</figure>
-                        ) : (
-                            <a class={`shot shot-${index}`} href={projectPath(lang, shot.slug)}>
-                                {image}
-                            </a>
-                        );
-                    })
-                }
-            </div>
+            <Showcase lang={lang} />
         </div>
         <ul class="stats">
             {
@@ -161,10 +144,10 @@ const stats: readonly Stat[] = [
 </Base>
 
 <style>
-    /* The intro on the left, two screens on the right; under 1200px the screens go below. */
+    /* The intro on the left, the turning screens on the right; under 1200px the screens go below. */
     .hero {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
         gap: 32px;
         align-items: center;
     }
@@ -176,71 +159,6 @@ const stats: readonly Stat[] = [
 
     h1 .line {
         display: block;
-    }
-
-    /* The dashboard in back, the project board in front and lower, as two windows on a desk. */
-    .showcase {
-        position: relative;
-        aspect-ratio: 16 / 12.5;
-    }
-
-    .shot {
-        position: absolute;
-        display: block;
-        width: 82%;
-        margin: 0;
-        overflow: hidden;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        background: var(--bg);
-        box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(4, 184, 225, 0.08);
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .shot img {
-        display: block;
-        width: 100%;
-        height: auto;
-    }
-
-    .shot-0 {
-        top: 0;
-        left: 0;
-    }
-
-    /* The front window covers the back one's lower edge: its caption sits at the top. */
-    .shot-0 .caption {
-        top: 10px;
-        bottom: auto;
-    }
-
-    .shot-1 {
-        right: 0;
-        bottom: 0;
-        box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9), 0 0 24px -6px rgba(4, 184, 225, 0.35);
-    }
-
-    a.shot:hover,
-    a.shot:focus-visible {
-        z-index: 2;
-        transform: translateY(-4px);
-    }
-
-    .caption {
-        position: absolute;
-        left: 10px;
-        bottom: 10px;
-        max-width: calc(100% - 20px);
-        padding: 2px 10px;
-        overflow: hidden;
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        background: rgba(8, 11, 18, 0.82);
-        color: var(--text);
-        font-family: var(--mono);
-        font-size: 12px;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     @media (max-width: 1200px) {
