@@ -3,8 +3,8 @@ import Icon from "./Icon.astro";
 import type { IconName } from "./Icon.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath } from "../i18n";
-import type { Link } from "../profile";
-import { CAREER, LINKS, PROFILE } from "../profile";
+import type { Link, Tech } from "../profile";
+import { CAREER, LINKS, PROFILE, TECH } from "../profile";
 
 interface Props {
     readonly lang: Lang;
@@ -41,6 +41,16 @@ const nav: readonly NavItem[] = [
     <ul class="facts">
         <li><Icon name="building" /> {PROFILE.company[lang]}</li>
         <li><Icon name="pin" /> {PROFILE.location[lang]}</li>
+    </ul>
+
+    <ul class="tech" aria-label={t.stack}>
+        {
+            TECH.map((tech: Tech) => (
+                <li>
+                    <img src={tech.src} alt={tech.label} width="48" height="48" loading="eager" decoding="async" />
+                </li>
+            ))
+        }
     </ul>
 
     <nav aria-label={t.menu}>
@@ -145,6 +155,29 @@ const nav: readonly NavItem[] = [
         align-items: center;
         gap: 10px;
         color: var(--muted);
+    }
+
+    /* The tools as tiles, four to a row - the GitHub profile's skill icons. */
+    .tech {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+    }
+
+    .tech li {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 1;
+    }
+
+    .tech img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: 12px;
     }
 
     nav {

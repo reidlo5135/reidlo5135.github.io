@@ -40,9 +40,11 @@ export const PROFILE = {
     role: { ko: "로보틱스 프로덕트 엔지니어", en: "Robotics Product Engineer" } satisfies Localized,
     company: { ko: "MX On Co., Ltd.", en: "MX On Co., Ltd." } satisfies Localized,
     location: { ko: "경기 안양", en: "Anyang, Korea" } satisfies Localized,
-    bio: {
-        ko: "로봇 소프트웨어를 기획하고, ROS 2 로봇부터 서버와 화면까지 만듭니다.",
-        en: "I plan robot software and build it from the ROS 2 robot to the server and the screen.",
+    bio: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" } satisfies Localized,
+    /** The home page's meta description. */
+    description: {
+        ko: "로봇 소프트웨어를 기획하고, ROS 2 로봇부터 서버와 화면까지 설계하고 구현합니다.",
+        en: "I plan robot software and design and build it from the ROS 2 robot to the server and the screen.",
     } satisfies Localized,
 };
 
@@ -54,16 +56,62 @@ export const LINKS: readonly Link[] = [
 
 export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
     ko: [
-        "무엇을 만들지 정하는 일에서 시작합니다. 화면 · 기능 · 인터페이스 · 상태와 예외를 ID 로 엮은 정의서를 쓰고, 결정과 그 이유를 문서와 커밋에 남깁니다.",
-        "그 위에서 ROS 2(rclcpp · rclpy)로 로봇 쪽을 다루고, 로봇 데이터를 맡는 서버와 사람이 쓰는 화면 — 엔지니어링 도구 · 관제 · 원격 조종 — 을 설계하고 만듭니다.",
-        "화면은 사실만 말하고, 손이 가는 곳은 손이 기억하는 대로 움직여야 한다고 생각합니다. 설계 판단은 다이어그램과 문서로 남겨 같이 일하는 사람이 따라올 수 있게 합니다.",
+        "무엇을 만들지부터 정합니다. 화면과 기능, 인터페이스, 상태와 예외를 하나의 ID 체계로 잇는 명세를 쓰고, 결정과 근거는 문서와 커밋에 남깁니다.",
+        "ROS 2(rclcpp · rclpy)로 로봇 소프트웨어를 다루고, 로봇 데이터를 관리하는 서버와 엔지니어링 도구 · 관제 · 원격 조종 화면을 설계하고 구현합니다.",
+        "화면은 사실만 보여 주고, 조작은 손에 익은 대로 움직여야 한다고 봅니다. 설계 판단은 다이어그램과 문서로 남겨 함께 일하는 사람이 같은 그림을 보게 합니다.",
     ],
     en: [
-        "I start by deciding what to build: specifications that tie screens, features, interfaces, states and exceptions together by ID, and decisions with their reasons left in documents and commits.",
-        "On top of that I work on the robot side with ROS 2 (rclcpp · rclpy), and design and build the servers that keep robot data and the screens people use: engineering tools, fleet control and teleoperation.",
-        "A screen should state facts, and a control should move the way the hand expects. I leave design decisions in diagrams and documents so the people I work with can follow them.",
+        "I start by deciding what to build: specifications that tie screens, features, interfaces, states and exceptions into one ID scheme, with every decision and its reason kept in documents and commits.",
+        "I work on the robot side in ROS 2 (rclcpp · rclpy), and design and build the servers that manage robot data and the screens people use: engineering tools, fleet control and teleoperation.",
+        "A screen should show facts, and a control should move the way the hand expects. I keep design decisions in diagrams and documents so the people I work with see the same picture.",
     ],
 };
+
+/** One screen in the home page's showcase; `slug` links it to its project page. */
+export interface Showcase {
+    readonly src: string;
+    readonly caption: Localized;
+    readonly slug?: string;
+}
+
+/** The two screens beside the intro: the dashboard in back, the project board in front. */
+export const SHOWCASE: readonly Showcase[] = [
+    {
+        src: "/projects/res/dashboard-dark.webp",
+        caption: { ko: "Robot Engineering Studio · 관제 대시보드", en: "Robot Engineering Studio · dashboard" },
+        slug: "res",
+    },
+    {
+        src: "/home/project-board.webp",
+        caption: {
+            ko: "지금 만들고 있는 엔지니어링 도구 · 프로젝트 보드(예시 데이터)",
+            en: "The engineering tool I am building now · project board (sample data)",
+        },
+    },
+];
+
+/** The tools I use, with the same icons as the GitHub profile README (two icon sets, as there). */
+export interface Tech {
+    readonly src: string;
+    readonly label: string;
+}
+
+const SKILL: string = "https://skillicons.dev/icons?i=";
+const TECH_ICON: string = "https://raw.githubusercontent.com/marwin1991/profile-technology-icons/refs/heads/main/icons/";
+
+export const TECH: readonly Tech[] = [
+    { src: `${TECH_ICON}c.png`, label: "C" },
+    { src: `${TECH_ICON}c++.png`, label: "C++" },
+    { src: `${SKILL}cmake`, label: "CMake" },
+    { src: `${SKILL}ros`, label: "ROS" },
+    { src: `${SKILL}nodejs`, label: "Node.js" },
+    { src: `${SKILL}typescript`, label: "TypeScript" },
+    { src: `${SKILL}react`, label: "React" },
+    { src: `${SKILL}nest`, label: "NestJS" },
+    { src: `${TECH_ICON}linux.png`, label: "Linux" },
+    { src: `${TECH_ICON}raspberri_pi.png`, label: "Raspberry Pi" },
+    { src: `${TECH_ICON}qt.png`, label: "Qt" },
+];
 
 export const STRENGTHS: readonly Strength[] = [
     {

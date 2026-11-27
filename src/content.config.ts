@@ -21,6 +21,8 @@ const projects = defineCollection({
         tab: z.string().optional(),
         /** What a root project is, for the counts on the home page. Sub-pages leave it out. */
         category: z.enum(["application", "ros-package"]).optional(),
+        /** The card's thumbnail on the home page (a path under public/); without it the card draws one. */
+        cover: z.string().optional(),
     }),
 });
 
