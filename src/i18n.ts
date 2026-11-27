@@ -6,7 +6,6 @@ interface Strings {
     readonly title: string;
     readonly greeting: string;
     readonly about: string;
-    readonly strengths: string;
     readonly career: string;
     readonly education: string;
     readonly projects: string;
@@ -30,7 +29,6 @@ export const STRINGS: Record<Lang, Strings> = {
         title: "강준모 — 로보틱스 프로덕트 엔지니어",
         greeting: "기획에서 화면까지, 로봇 소프트웨어를 만듭니다",
         about: "소개",
-        strengths: "하는 일",
         career: "경력",
         education: "학력",
         projects: "프로젝트",
@@ -52,7 +50,6 @@ export const STRINGS: Record<Lang, Strings> = {
         title: "Junmo Kang — Robotics Product Engineer",
         greeting: "Robot software, from planning to the screen",
         about: "About",
-        strengths: "What I do",
         career: "Experience",
         education: "Education",
         projects: "Projects",

@@ -22,25 +22,32 @@ export interface Education {
     readonly period: string;
 }
 
-export interface Strength {
-    readonly icon: "compass" | "cpu" | "layout" | "server";
-    readonly title: Localized;
-    readonly body: Localized;
+/**
+ * How a skill is drawn: a whole tile from an icon set (the GitHub profile README's two sets), a
+ * brand logo set on a drawn tile of the same look, or a word on that tile where there is no logo.
+ */
+export type SkillIcon =
+    | { readonly tile: string }
+    | { readonly logo: string }
+    | { readonly word: string };
+
+export interface Skill {
+    readonly label: string;
+    readonly icon: SkillIcon;
 }
 
 export interface SkillGroup {
     readonly title: Localized;
-    readonly items: readonly string[];
+    readonly items: readonly Skill[];
 }
 
 export const PROFILE = {
     name: { ko: "강준모", en: "Junmo Kang" } satisfies Localized,
     handle: "reidlo5135",
     avatar: "https://avatars.githubusercontent.com/u/87562370?v=4",
-    role: { ko: "로보틱스 프로덕트 엔지니어", en: "Robotics Product Engineer" } satisfies Localized,
+    role: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" } satisfies Localized,
     company: { ko: "MX On Co., Ltd.", en: "MX On Co., Ltd." } satisfies Localized,
     location: { ko: "경기 안양", en: "Anyang, Korea" } satisfies Localized,
-    bio: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" } satisfies Localized,
     /** The home page's meta description. */
     description: {
         ko: "로봇 소프트웨어를 기획하고, ROS 2 로봇부터 서버와 화면까지 설계하고 구현합니다.",
@@ -113,70 +120,58 @@ export const SHOWCASE: readonly Showcase[] = [
     },
 ];
 
-/** The tools I use, with the same icons as the GitHub profile README (two icon sets, as there). */
-export interface Tech {
-    readonly src: string;
-    readonly label: string;
-}
-
-const SKILL: string = "https://skillicons.dev/icons?i=";
-const TECH_ICON: string = "https://raw.githubusercontent.com/marwin1991/profile-technology-icons/refs/heads/main/icons/";
-
-export const TECH: readonly Tech[] = [
-    { src: `${TECH_ICON}c.png`, label: "C" },
-    { src: `${TECH_ICON}c++.png`, label: "C++" },
-    { src: `${SKILL}ros`, label: "ROS" },
-    { src: `${TECH_ICON}qt.png`, label: "Qt" },
-    { src: `${SKILL}nodejs`, label: "Node.js" },
-    { src: `${SKILL}typescript`, label: "TypeScript" },
-    { src: `${SKILL}react`, label: "React" },
-    { src: `${SKILL}nest`, label: "NestJS" },
-];
-
-export const STRENGTHS: readonly Strength[] = [
-    {
-        icon: "compass",
-        title: { ko: "기획", en: "Planning" },
-        body: {
-            ko: "문제 · 사용자 · 범위 정하기, 화면 → 기능 → API · ROS → 상태 · 예외를 ID 로 잇는 정의서, 결정 기록과 원칙",
-            en: "Problem, users and scope; specifications that trace screen → feature → API · ROS → state · exception by ID; decision records and principles",
-        },
-    },
-    {
-        icon: "cpu",
-        title: { ko: "로봇 쪽", en: "Robot side" },
-        body: {
-            ko: "ROS 2 노드 · 브리지 · 하드웨어 기동, Nav2 · SLAM 연동, MQTT · WebSocket 으로 로봇을 바깥에 여는 일",
-            en: "ROS 2 nodes, bridges and hardware bringup, Nav2 and SLAM integration, opening robots to the outside over MQTT and WebSocket",
-        },
-    },
-    {
-        icon: "server",
-        title: { ko: "서버", en: "Servers" },
-        body: {
-            ko: "NestJS · Spring Boot 도메인 설계, 오류 카탈로그 · 트랜잭션 · 계약(OpenAPI), 로봇 데이터 영속화",
-            en: "Domain design in NestJS and Spring Boot, error catalogs, transactions and OpenAPI contracts, persisting robot data",
-        },
-    },
-    {
-        icon: "layout",
-        title: { ko: "화면", en: "Screens" },
-        body: {
-            ko: "IDE 형 엔지니어링 도구, 관제 · 원격 조종 화면, 2D 지도 · 3D 월드 렌더링, 웹 · 데스크톱 · 모바일 한 소스",
-            en: "IDE-style engineering tools, fleet and teleoperation screens, 2D maps and 3D worlds, one codebase for web, desktop and mobile",
-        },
-    },
-];
-
 /** Filled in from jmkang; an empty list hides the section. */
 export const CAREER: readonly Career[] = [];
 
 /** Filled in from jmkang; an empty list hides the section. */
 export const EDUCATION: readonly Education[] = [];
 
+const SKILL: string = "https://skillicons.dev/icons?i=";
+const TECH_ICON: string = "https://raw.githubusercontent.com/marwin1991/profile-technology-icons/refs/heads/main/icons/";
+const BRAND: string = "https://cdn.simpleicons.org/";
+
+const skill = (label: string, id: string): Skill => ({ label, icon: { tile: `${SKILL}${id}` } });
+
 export const SKILL_GROUPS: readonly SkillGroup[] = [
-    { title: { ko: "로봇", en: "Robotics" }, items: ["ROS 2 (rclcpp · rclpy)", "Nav2", "SLAM", "MQTT", "Docker"] },
-    { title: { ko: "화면", en: "Front end" }, items: ["TypeScript", "React", "Three.js", "Electron", "Capacitor", "Qt 6"] },
-    { title: { ko: "서버", en: "Back end" }, items: ["NestJS", "Spring Boot", "TypeORM", "PostgreSQL"] },
-    { title: { ko: "언어", en: "Languages" }, items: ["C++", "C", "Python", "TypeScript", "Java", "Kotlin"] },
+    {
+        title: { ko: "로봇", en: "Robotics" },
+        items: [
+            skill("ROS 2 (rclcpp · rclpy)", "ros"),
+            { label: "Nav2", icon: { word: "Nav2" } },
+            { label: "SLAM", icon: { word: "SLAM" } },
+            { label: "MQTT", icon: { tile: `${TECH_ICON}mqtt.png` } },
+            skill("Docker", "docker"),
+        ],
+    },
+    {
+        title: { ko: "화면", en: "Front end" },
+        items: [
+            skill("TypeScript", "ts"),
+            skill("React", "react"),
+            skill("Three.js", "threejs"),
+            skill("Electron", "electron"),
+            { label: "Capacitor", icon: { logo: `${BRAND}capacitor` } },
+            skill("Qt 6", "qt"),
+        ],
+    },
+    {
+        title: { ko: "서버", en: "Back end" },
+        items: [
+            skill("NestJS", "nest"),
+            skill("Spring Boot", "spring"),
+            { label: "TypeORM", icon: { logo: `${BRAND}typeorm` } },
+            skill("PostgreSQL", "postgres"),
+        ],
+    },
+    {
+        title: { ko: "언어", en: "Languages" },
+        items: [
+            { label: "C++", icon: { tile: `${TECH_ICON}c++.png` } },
+            { label: "C", icon: { tile: `${TECH_ICON}c.png` } },
+            skill("Python", "py"),
+            skill("TypeScript", "ts"),
+            skill("Java", "java"),
+            skill("Kotlin", "kotlin"),
+        ],
+    },
 ];

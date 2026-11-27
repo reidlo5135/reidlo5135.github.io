@@ -3,8 +3,8 @@ import Icon from "./Icon.astro";
 import type { IconName } from "./Icon.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath } from "../i18n";
-import type { Link, Tech } from "../profile";
-import { CAREER, LINKS, PROFILE, TECH } from "../profile";
+import type { Link } from "../profile";
+import { CAREER, LINKS, PROFILE } from "../profile";
 
 interface Props {
     readonly lang: Lang;
@@ -37,21 +37,11 @@ const nav: readonly NavItem[] = [
             <p class="role">{PROFILE.role[lang]}</p>
         </div>
     </div>
-    <p class="bio">{PROFILE.bio[lang]}</p>
     <ul class="facts">
         <li><Icon name="building" /> {PROFILE.company[lang]}</li>
         <li><Icon name="pin" /> {PROFILE.location[lang]}</li>
     </ul>
 
-    <ul class="tech" aria-label={t.stack}>
-        {
-            TECH.map((tech: Tech) => (
-                <li>
-                    <img src={tech.src} alt={tech.label} width="48" height="48" loading="eager" decoding="async" />
-                </li>
-            ))
-        }
-    </ul>
 
     <nav aria-label={t.menu}>
         <ul>
@@ -104,8 +94,8 @@ const nav: readonly NavItem[] = [
 
     .avatar {
         flex: none;
-        width: 72px;
-        height: 72px;
+        width: 64px;
+        height: 64px;
         border-radius: 50%;
         border: 1px solid var(--border);
         object-fit: cover;
@@ -123,18 +113,13 @@ const nav: readonly NavItem[] = [
         text-decoration: none;
     }
 
+    /* "Robotics Product Engineer" on one line beside a 64px avatar. */
     .role {
         margin: 2px 0 0;
         color: var(--brand);
         font-family: var(--mono);
-        font-size: 13px;
-    }
-
-    .bio {
-        margin: 0;
-        color: var(--muted);
-        font-size: 14px;
-        line-height: 1.65;
+        font-size: 12px;
+        white-space: nowrap;
     }
 
     ul {
@@ -157,28 +142,6 @@ const nav: readonly NavItem[] = [
         color: var(--muted);
     }
 
-    /* The tools as tiles, four to a row - the GitHub profile's skill icons. */
-    .tech {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px;
-        padding-top: 16px;
-        border-top: 1px solid var(--border);
-    }
-
-    .tech li {
-        display: grid;
-        place-items: center;
-        aspect-ratio: 1;
-    }
-
-    .tech img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        border-radius: 12px;
-    }
 
     nav {
         padding-top: 16px;
