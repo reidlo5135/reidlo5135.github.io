@@ -7,6 +7,7 @@ kind: personal
 stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor, ROS 2]
 order: 1
 category: application
+cover: /projects/res/dashboard-dark.webp
 tab: Overview
 ---
 

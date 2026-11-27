@@ -12,37 +12,113 @@ interface Props {
 const { lang, project }: Props = Astro.props;
 const t = STRINGS[lang];
 const data = project.data;
+// A project with no capture gets a drawn tile: the ROS mark for a package, a window for an app.
+const DOTS: readonly number[] = [0, 1, 2];
+// Each drawn tile its own hue, as items in a set: picked from the slug so it never changes.
+const HUES: readonly string[] = ["#04b8e1", "#a78bfa", "#4fc764", "#f0b429", "#5b8def", "#f2655c"];
+const slug: string = slugOf(project);
+const hue: string = HUES[[...slug].reduce((sum: number, ch: string) => sum + ch.charCodeAt(0), 0) % HUES.length] ?? HUES[0]!;
 ---
 
 <li class="card">
     <a href={projectPath(lang, slugOf(project))}>
-        <span class="label">{data.kind === "personal" ? t.personal : t.work} · {data.period}</span>
-        <h3>{data.title}</h3>
-        <p>{data.summary}</p>
-        <ul class="chips">
-            {data.stack.map((item: string) => <li>{item}</li>)}
-        </ul>
+        <div class="thumb" style={`--hue: ${hue}`}>
+            {
+                data.cover !== undefined ? (
+                    <img src={data.cover} alt="" width="2160" height="1350" loading="lazy" decoding="async" />
+                ) : (
+                    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+                        {data.category === "ros-package" ? (
+                            DOTS.flatMap((row: number) =>
+                                DOTS.map((col: number) => <circle cx={12 + col * 12} cy={12 + row * 12} r="4" />),
+                            )
+                        ) : (
+                            <>
+                                <rect x="6" y="9" width="36" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2.5" />
+                                <path d="M6 17h36" stroke="currentColor" stroke-width="2.5" />
+                            </>
+                        )}
+                    </svg>
+                )
+            }
+        </div>
+        <div class="body">
+            <span class="label">{data.kind === "personal" ? t.personal : t.work} · {data.period}</span>
+            <h3>{data.title}</h3>
+            <p>{data.summary}</p>
+            <ul class="chips">
+                {data.stack.map((item: string) => <li>{item}</li>)}
+            </ul>
+        </div>
     </a>
 </li>
 
 <style>
+    /* An item card: the picture on top in its own frame, the words under it; it lifts and glows
+       when pointed at. */
     .card a {
         display: flex;
         flex-direction: column;
-        gap: 8px;
         height: 100%;
-        padding: 20px 22px;
+        overflow: hidden;
         border: 1px solid var(--border);
         border-radius: var(--radius);
         background: var(--surface-2);
         color: inherit;
         text-decoration: none;
-        transition: border-color 0.15s;
+        transition:
+            border-color 0.15s,
+            transform 0.2s ease,
+            box-shadow 0.2s ease;
     }
 
     .card a:hover,
     .card a:focus-visible {
         border-color: var(--brand);
+        transform: translateY(-3px);
+        box-shadow: 0 16px 36px -18px rgba(4, 184, 225, 0.55);
+    }
+
+    .thumb {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border-bottom: 1px solid var(--border);
+        background:
+            radial-gradient(60% 80% at 50% 40%, color-mix(in srgb, var(--hue, #04b8e1) 18%, transparent), transparent 70%),
+            linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 24px 24px,
+            linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 24px 24px,
+            var(--bg);
+    }
+
+    .thumb img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top left;
+        transition: transform 0.3s ease;
+    }
+
+    .card a:hover .thumb img {
+        transform: scale(1.03);
+    }
+
+    .mark {
+        width: 30%;
+        max-width: 96px;
+        color: var(--hue, var(--brand));
+        fill: var(--hue, var(--brand));
+        filter: drop-shadow(0 0 10px color-mix(in srgb, var(--hue, #04b8e1) 50%, transparent));
+    }
+
+    .body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 8px;
+        padding: 18px 22px 20px;
     }
 
     h3 {
