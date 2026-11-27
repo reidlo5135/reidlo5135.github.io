@@ -1,14 +1,13 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import Base from "../layouts/Base.astro";
-import Icon from "./Icon.astro";
 import Showcase from "./Showcase.astro";
 import Panel from "./Panel.astro";
 import ProjectCard from "./ProjectCard.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath } from "../i18n";
-import type { Career, Education, Localized, SkillGroup, Strength } from "../profile";
-import { CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS, STRENGTHS } from "../profile";
+import type { Career, Education, Localized, Skill, SkillGroup } from "../profile";
+import { CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS } from "../profile";
 import { projectsIn } from "../projects";
 
 interface Props {
@@ -58,22 +57,6 @@ const stats: readonly Stat[] = [
                     <li>
                         <strong>{stat.value}</strong>
                         <span>{stat.label}</span>
-                    </li>
-                ))
-            }
-        </ul>
-    </Panel>
-
-    <Panel icon="layers" title={t.strengths}>
-        <ul class="strengths">
-            {
-                STRENGTHS.map((strength: Strength) => (
-                    <li>
-                        <span class="badge">
-                            <Icon name={strength.icon} size={18} />
-                        </span>
-                        <h3>{strength.title[lang]}</h3>
-                        <p>{strength.body[lang]}</p>
                     </li>
                 ))
             }
@@ -131,9 +114,20 @@ const stats: readonly Stat[] = [
                 SKILL_GROUPS.map((group: SkillGroup) => (
                     <div>
                         <h3 class="label">{group.title[lang]}</h3>
-                        <ul class="chips">
-                            {group.items.map((item: string) => (
-                                <li>{item}</li>
+                        <ul class="tiles">
+                            {group.items.map((item: Skill) => (
+                                <li>
+                                    {"tile" in item.icon ? (
+                                        <img class="tile" src={item.icon.tile} alt="" width="48" height="48" loading="lazy" decoding="async" />
+                                    ) : "logo" in item.icon ? (
+                                        <span class="tile drawn">
+                                            <img src={item.icon.logo} alt="" width="28" height="28" loading="lazy" decoding="async" />
+                                        </span>
+                                    ) : (
+                                        <span class="tile drawn word">{item.icon.word}</span>
+                                    )}
+                                    <span class="name">{item.label}</span>
+                                </li>
                             ))}
                         </ul>
                     </div>
@@ -211,44 +205,6 @@ const stats: readonly Stat[] = [
         font-size: 13px;
     }
 
-    .strengths {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 12px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .strengths li {
-        padding: 18px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        background: var(--surface-2);
-    }
-
-    .badge {
-        display: grid;
-        place-items: center;
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        background: var(--brand-soft);
-        color: var(--brand);
-    }
-
-    .strengths h3 {
-        margin: 14px 0 6px;
-        font-size: 16px;
-    }
-
-    .strengths p {
-        margin: 0;
-        color: var(--muted);
-        font-size: 14px;
-        line-height: 1.65;
-    }
-
     .timeline {
         display: flex;
         flex-direction: column;
@@ -309,20 +265,66 @@ const stats: readonly Stat[] = [
         font-weight: 500;
     }
 
+    /* A tool as a tile with its name under it - the icon sets' 48px rounded tiles; a logo or a word
+       with no tile of its own sits on a drawn one of the same look. */
+    .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+        gap: 14px 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .tiles li {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .tile {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        flex: none;
+        border-radius: 11px;
+        object-fit: contain;
+    }
+
+    .drawn {
+        background: #242938;
+    }
+
+    .drawn img {
+        width: 28px;
+        height: 28px;
+    }
+
+    .word {
+        color: var(--brand);
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+    }
+
+    .name {
+        max-width: 100%;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.35;
+        text-align: center;
+        word-break: keep-all;
+    }
+
     @media (max-width: 900px) {
         .stats {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
-        .strengths {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-
-    @media (max-width: 640px) {
-        .strengths {
-            grid-template-columns: minmax(0, 1fr);
-        }
     }
 
     @media (max-width: 640px) {
