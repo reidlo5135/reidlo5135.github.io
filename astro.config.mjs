@@ -1,5 +1,48 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import { PAGES, launchBrowser, pdfName, printPortfolio } from "./scripts/portfolio-pdf.mjs";
+
+/**
+ * The portfolio PDFs under `astro dev`. A build writes them into dist/ (scripts/pdf.mjs); the dev server
+ * has no such files, so here they are printed from the dev server's own print page when asked for, and
+ * the sidebar's download works while writing too.
+ * @returns {import("astro").AstroIntegration}
+ */
+function portfolioPdfInDev() {
+    return {
+        name: "portfolio-pdf-in-dev",
+        hooks: {
+            "astro:server:setup": ({ server, logger }) => {
+                const files = new Map(PAGES.map(({ lang }) => [`/${pdfName(lang)}`, lang]));
+                /** @type {Promise<import("playwright-core").Browser> | undefined} */
+                let browser;
+                server.httpServer?.on("close", () => {
+                    browser?.then((opened) => opened.close()).catch(() => {});
+                });
+                server.middlewares.use(async (request, response, next) => {
+                    // The two request fields used here (the project has no @types/node to describe them).
+                    const { url = "", headers = {} } = /** @type {{ url?: string, headers?: { host?: string } }} */ (request);
+                    const lang = files.get(url.split("?")[0] ?? "");
+                    if (lang === undefined) return next();
+                    try {
+                        browser ??= launchBrowser();
+                        const origin = `http://${headers.host ?? "localhost:4321"}`;
+                        const pdf = await printPortfolio(await browser, origin, lang);
+                        response.setHeader("Content-Type", "application/pdf");
+                        response.setHeader("Content-Disposition", `attachment; filename="${pdfName(lang)}"`);
+                        response.end(pdf);
+                    } catch (error) {
+                        browser = undefined;
+                        logger.error(`could not print ${pdfName(lang)}: ${String(error)}`);
+                        response.statusCode = 500;
+                        response.setHeader("Content-Type", "text/plain; charset=utf-8");
+                        response.end(`PDF 를 만들지 못했습니다: ${String(error)}`);
+                    }
+                });
+            },
+        },
+    };
+}
 
 // https://astro.build/config
 export default defineConfig({
@@ -14,4 +57,5 @@ export default defineConfig({
         // Diagrams are drawn in the browser (src/components/Mermaid.astro), so their source stays plain.
         syntaxHighlight: { type: "shiki", excludeLangs: ["mermaid", "math"] },
     },
+    integrations: [portfolioPdfInDev()],
 });
