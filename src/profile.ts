@@ -84,12 +84,14 @@ export const PROFILE = {
     handle: "reidlo5135",
     avatar: "https://avatars.githubusercontent.com/u/87562370?v=4",
     role: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" } satisfies Localized,
+    /** The line above the home page's heading and the PDF's name. */
+    eyebrow: "END-TO-END ROBOTICS PRODUCT ENGINEER · ROS 2 · FULL STACK · AI AGENTS",
     company: { ko: "MX On Co., Ltd.", en: "MX On Co., Ltd." } satisfies Localized,
     location: { ko: "경기 안양", en: "Anyang, Korea" } satisfies Localized,
     /** The home page's meta description. */
     description: {
-        ko: "로봇 소프트웨어를 기획하고, ROS 2 로봇부터 서버와 화면까지 설계하고 구현합니다.",
-        en: "I plan robot software and design and build it from the ROS 2 robot to the server and the screen.",
+        ko: "기획부터 설계를 거쳐 구현까지, ROS 에서 백엔드를 거쳐 프론트엔드까지 로봇 소프트웨어를 끝까지 만듭니다. AI 에이전트를 팀으로 꾸려 함께 일합니다.",
+        en: "Robot software end to end: from planning through design to build, from ROS through the back end to the front end, with AI agents working as a team.",
     } satisfies Localized,
 };
 
@@ -104,11 +106,13 @@ export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
         "무엇을 만들지부터 정합니다. 화면과 기능, 인터페이스, 상태와 예외를 하나의 ID 체계로 잇는 명세를 쓰고, 결정과 근거는 문서와 커밋에 남깁니다.",
         "ROS 2(rclcpp · rclpy)로 로봇 소프트웨어를 다루고, 로봇 데이터를 관리하는 서버와 엔지니어링 도구 · 관제 · 원격 조종 화면을 설계하고 구현합니다.",
         "화면은 사실만 보여 주고, 조작은 손에 익은 대로 움직여야 한다고 봅니다. 설계 판단은 다이어그램과 문서로 남겨 함께 일하는 사람이 같은 그림을 보게 합니다.",
+        "AI 에이전트를 팀처럼 꾸려 일합니다. 세션마다 담당과 팀을 맡기고, 담당끼리 토론하며 같은 목표를 완수하게 하되, 방향과 최종 판단은 제가 쥡니다.",
     ],
     en: [
         "I start by deciding what to build: specifications that tie screens, features, interfaces, states and exceptions into one ID scheme, with every decision and its reason kept in documents and commits.",
         "I work on the robot side in ROS 2 (rclcpp · rclpy), and design and build the servers that manage robot data and the screens people use: engineering tools, fleet control and teleoperation.",
         "A screen should show facts, and a control should move the way the hand expects. I keep design decisions in diagrams and documents so the people I work with see the same picture.",
+        "I work with AI agents as a team: each session gets a role and a team, the roles debate their way to one shared goal, and I keep the direction and the final call.",
     ],
 };
 
@@ -157,6 +161,20 @@ export const SHOWCASE: readonly Showcase[] = [
         caption: { ko: "Integrated Engineering Application · 시뮬레이션", en: "Integrated Engineering Application · simulation" },
     },
 ];
+
+/**
+ * One way of working with AI agents, shown under the work projects as "AI 활용 / Working with AI": how
+ * sessions are given roles and teams, how they debate and review each other, what the owner keeps.
+ * To be written from the sessions themselves; an empty list hides the section, its menu entry and its
+ * part of the PDF.
+ */
+export interface AiPractice {
+    readonly title: Localized;
+    readonly body: Localized;
+    readonly points?: readonly Localized[];
+}
+
+export const AI_PRACTICE: readonly AiPractice[] = [];
 
 /** Newest company first; an empty list hides the section. */
 export const CAREER: readonly Career[] = [

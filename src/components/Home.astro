@@ -8,8 +8,8 @@ import Flow from "./Flow.astro";
 import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, tenure } from "../i18n";
-import type { Career, CareerProject, Education, Localized, Shot, Skill, SkillGroup } from "../profile";
-import { CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS } from "../profile";
+import type { AiPractice, Career, CareerProject, Education, Localized, Shot, Skill, SkillGroup } from "../profile";
+import { AI_PRACTICE, CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, workPagesIn } from "../projects";
 
@@ -61,11 +61,13 @@ const stays = CAREER.map((career: Career) => ({
 
 <Base lang={lang} title={t.title} description={PROFILE.description[lang]} otherPath={homePath(lang === "ko" ? "en" : "ko")}>
     <Panel id="about">
+        {/* The two axes across the top: planning → design → build, then ROS → back end → front end. */}
+        <header class="statement">
+            <p class="label eyebrow">{PROFILE.eyebrow}</p>
+            <h1>{t.greeting.split(", ").map((part: string, index: number, all: readonly string[]) => <span class="line">{index < all.length - 1 ? `${part},` : part}</span>)}</h1>
+        </header>
         <div class="hero">
             <div class="who">
-                <p class="label eyebrow">ROBOTICS PRODUCT ENGINEER · ROS 2 · FULL STACK</p>
-                {/* "기획에서 화면까지, / 로봇 소프트웨어를 만듭니다": a line per half, so the wrap never splits a phrase. */}
-                <h1>{t.greeting.split(", ").map((part: string, index: number, all: readonly string[]) => <span class="line">{index < all.length - 1 ? `${part},` : part}</span>)}</h1>
                 {INTRO[lang].map((line: string) => <p class="intro">{line}</p>)}
             </div>
             <Showcase lang={lang} />
@@ -181,6 +183,28 @@ const stays = CAREER.map((career: Career) => ({
     }
 
     {
+        AI_PRACTICE.length > 0 && (
+            <Panel id="ai" icon="cpu" title={t.ai}>
+                <ul class="practices">
+                    {AI_PRACTICE.map((practice: AiPractice) => (
+                        <li class="practice">
+                            <h3>{practice.title[lang]}</h3>
+                            <p>{practice.body[lang]}</p>
+                            {practice.points !== undefined && (
+                                <ul class="points">
+                                    {practice.points.map((point: Localized) => (
+                                        <li>{point[lang]}</li>
+                                    ))}
+                                </ul>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            </Panel>
+        )
+    }
+
+    {
         sideProjects.length > 0 && (
             <Panel id="projects" icon="folder" title={t.projects} aside={String(sideProjects.length)}>
                 <ul class="grid">
@@ -277,10 +301,20 @@ const stays = CAREER.map((career: Career) => ({
         }
     }
 
+    .statement {
+        margin-bottom: 24px;
+    }
+
+    /* Two lines across the panel; the second, the stack from robot to screen, in the brand colour. */
     h1 {
-        margin: 10px 0 18px;
-        font-size: clamp(28px, 4vw, 40px);
+        margin: 10px 0 0;
+        font-size: clamp(26px, 3.2vw, 42px);
+        line-height: 1.3;
         letter-spacing: -0.02em;
+    }
+
+    h1 .line + .line {
+        color: var(--brand);
     }
 
     .intro {
@@ -288,6 +322,36 @@ const stays = CAREER.map((career: Career) => ({
         margin: 0 0 12px;
         color: var(--muted);
         font-size: 16px;
+    }
+
+    /* Ways of working with AI, as cards two to a row. */
+    .practices {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+        gap: 14px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .practice {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 18px 20px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface-2);
+    }
+
+    .practice h3 {
+        margin: 0;
+        font-size: 16px;
+    }
+
+    .practice p {
+        margin: 0;
+        font-size: 14px;
     }
 
     /* Each company on a rail: a dot at its name, the line running down past its projects. */

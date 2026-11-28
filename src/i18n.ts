@@ -7,6 +7,7 @@ interface Strings {
     readonly greeting: string;
     readonly about: string;
     readonly career: string;
+    readonly ai: string;
     readonly present: string;
     readonly details: string;
     readonly detailsKorean: string;
@@ -30,9 +31,10 @@ interface Strings {
 export const STRINGS: Record<Lang, Strings> = {
     ko: {
         title: "강준모 — 로보틱스 프로덕트 엔지니어",
-        greeting: "기획에서 화면까지, 로봇 소프트웨어를 만듭니다",
+        greeting: "기획부터 설계를 거쳐 구현까지, ROS 에서 백엔드를 거쳐 프론트엔드까지",
         about: "소개",
         career: "실무 프로젝트",
+        ai: "AI 활용",
         present: "현재",
         details: "프로젝트 페이지",
         detailsKorean: "프로젝트 페이지",
@@ -54,9 +56,10 @@ export const STRINGS: Record<Lang, Strings> = {
     },
     en: {
         title: "Junmo Kang — Robotics Product Engineer",
-        greeting: "Robot software, from planning to the screen",
+        greeting: "From planning through design to build, from ROS through the back end to the front end",
         about: "About",
         career: "Work projects",
+        ai: "Working with AI",
         present: "Present",
         details: "Project page",
         detailsKorean: "Project page (Korean)",

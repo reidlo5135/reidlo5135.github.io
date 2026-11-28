@@ -8,8 +8,8 @@ import Flow from "./Flow.astro";
 import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
-import type { Career, CareerProject, Link, Localized, Skill, SkillGroup } from "../profile";
-import { CAREER, INTRO, LINKS, PROFILE, SKILL_GROUPS } from "../profile";
+import type { AiPractice, Career, CareerProject, Link, Localized, Skill, SkillGroup } from "../profile";
+import { AI_PRACTICE, CAREER, INTRO, LINKS, PROFILE, SKILL_GROUPS } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
@@ -51,7 +51,7 @@ const labels = {
             <header class="band">
                 <div class="band-sky" aria-hidden="true"></div>
                 <div class="band-body">
-                    <p class="eyebrow">ROBOTICS PRODUCT ENGINEER · ROS 2 · FULL STACK</p>
+                    <p class="eyebrow">{PROFILE.eyebrow}</p>
                     <h1>{PROFILE.name[lang]}</h1>
                     <p class="role">{PROFILE.role[lang]} · {PROFILE.company[lang]} · {PROFILE.location[lang]}</p>
                     <ul class="links">
@@ -150,6 +150,27 @@ const labels = {
                     ))
                 }
             </section>
+
+            {AI_PRACTICE.length > 0 && (
+            <section class="ai">
+                <h2><span class="bar"></span>{t.ai}</h2>
+                <div class="side-grid">
+                    {AI_PRACTICE.map((practice: AiPractice) => (
+                        <article class="side-card">
+                            <h3 class="card-title">{practice.title[lang]}</h3>
+                            <p class="job-summary">{practice.body[lang]}</p>
+                            {practice.points !== undefined && (
+                                <ul class="points">
+                                    {practice.points.map((point: Localized) => (
+                                        <li>{point[lang]}</li>
+                                    ))}
+                                </ul>
+                            )}
+                        </article>
+                    ))}
+                </div>
+            </section>
+            )}
 
             {sideProjects.length > 0 && (
             <section class="side">
@@ -544,6 +565,12 @@ const labels = {
         border: 1px solid var(--border);
         border-radius: 8px;
         break-inside: avoid;
+    }
+
+    .card-title {
+        margin: 0;
+        font-size: 10.5pt;
+        line-height: 1.35;
     }
 
     .side-card .chips {

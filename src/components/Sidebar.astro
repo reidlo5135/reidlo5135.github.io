@@ -4,7 +4,7 @@ import type { IconName } from "./Icon.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, pdfPath } from "../i18n";
 import type { Link } from "../profile";
-import { CAREER, LINKS, PROFILE } from "../profile";
+import { AI_PRACTICE, CAREER, LINKS, PROFILE } from "../profile";
 import { sideProjectsIn } from "../projects";
 
 interface Props {
@@ -25,6 +25,7 @@ const home: string = homePath(lang);
 const nav: readonly NavItem[] = [
     { id: "about", label: t.about, icon: "user" },
     ...(CAREER.length > 0 ? [{ id: "career", label: t.career, icon: "briefcase" } as const] : []),
+    ...(AI_PRACTICE.length > 0 ? [{ id: "ai", label: t.ai, icon: "cpu" } as const] : []),
     // Only when the research & side projects panel is there.
     ...((await sideProjectsIn(lang)).length > 0 ? [{ id: "projects", label: t.projects, icon: "folder" } as const] : []),
     { id: "skills", label: t.skills, icon: "code" },
