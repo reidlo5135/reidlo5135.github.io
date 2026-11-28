@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, projectPath } from "../i18n";
 import { slugOf } from "../projects";
@@ -12,36 +13,12 @@ interface Props {
 const { lang, project }: Props = Astro.props;
 const t = STRINGS[lang];
 const data = project.data;
-// A project with no capture gets a drawn tile: the ROS mark for a package, a window for an app.
-const DOTS: readonly number[] = [0, 1, 2];
-// Each drawn tile its own hue, as items in a set: picked from the slug so it never changes.
-const HUES: readonly string[] = ["#04b8e1", "#a78bfa", "#4fc764", "#f0b429", "#5b8def", "#f2655c"];
 const slug: string = slugOf(project);
-const hue: string = HUES[[...slug].reduce((sum: number, ch: string) => sum + ch.charCodeAt(0), 0) % HUES.length] ?? HUES[0]!;
 ---
 
 <li class="card">
-    <a href={projectPath(lang, slugOf(project))}>
-        <div class="thumb" style={`--hue: ${hue}`}>
-            {
-                data.cover !== undefined ? (
-                    <img src={data.cover} alt="" width="2160" height="1350" loading="lazy" decoding="async" />
-                ) : (
-                    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
-                        {data.category === "ros-package" ? (
-                            DOTS.flatMap((row: number) =>
-                                DOTS.map((col: number) => <circle cx={12 + col * 12} cy={12 + row * 12} r="4" />),
-                            )
-                        ) : (
-                            <>
-                                <rect x="6" y="9" width="36" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2.5" />
-                                <path d="M6 17h36" stroke="currentColor" stroke-width="2.5" />
-                            </>
-                        )}
-                    </svg>
-                )
-            }
-        </div>
+    <a href={projectPath(lang, slug)}>
+        <Thumb seed={slug} mark={data.category === "ros-package" ? "ros" : "app"} src={data.cover} />
         <div class="body">
             <span class="label">{data.kind === "personal" ? t.personal : t.work} · {data.period}</span>
             <h3>{data.title}</h3>
@@ -79,38 +56,8 @@ const hue: string = HUES[[...slug].reduce((sum: number, ch: string) => sum + ch.
         box-shadow: 0 16px 36px -18px rgba(4, 184, 225, 0.55);
     }
 
-    .thumb {
-        display: grid;
-        place-items: center;
-        aspect-ratio: 16 / 9;
-        overflow: hidden;
-        border-bottom: 1px solid var(--border);
-        background:
-            radial-gradient(60% 80% at 50% 40%, color-mix(in srgb, var(--hue, #04b8e1) 18%, transparent), transparent 70%),
-            linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 24px 24px,
-            linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 24px 24px,
-            var(--bg);
-    }
-
-    .thumb img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: top left;
-        transition: transform 0.3s ease;
-    }
-
-    .card a:hover .thumb img {
+    .card a:hover :global([data-thumb-img]) {
         transform: scale(1.03);
-    }
-
-    .mark {
-        width: 30%;
-        max-width: 96px;
-        color: var(--hue, var(--brand));
-        fill: var(--hue, var(--brand));
-        filter: drop-shadow(0 0 10px color-mix(in srgb, var(--hue, #04b8e1) 50%, transparent));
     }
 
     .body {

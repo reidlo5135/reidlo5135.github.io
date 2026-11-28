@@ -7,6 +7,7 @@ import Panel from "./Panel.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, projectPath } from "../i18n";
 import { familyOf, slugOf } from "../projects";
+import { WORK_SLUGS } from "../profile";
 
 interface Props {
     readonly lang: Lang;
@@ -22,6 +23,8 @@ const other: Lang = lang === "ko" ? "en" : "ko";
 const { Content } = await render(project);
 const family: CollectionEntry<"projects">[] = await familyOf(project, lang);
 const root: CollectionEntry<"projects"> = family[0] ?? project;
+// A work project's pages lead back to the work projects, the rest to the research & side projects.
+const isWork: boolean = WORK_SLUGS.has(slugOf(root));
 ---
 
 <Base
@@ -31,7 +34,7 @@ const root: CollectionEntry<"projects"> = family[0] ?? project;
     otherPath={translated ? projectPath(other, slugOf(project)) : homePath(other)}
 >
     <Panel>
-        <a class="back" href={`${homePath(lang)}#projects`}>{t.back}</a>
+        <a class="back" href={`${homePath(lang)}${isWork ? "#career" : "#projects"}`}>{isWork ? t.backWork : t.back}</a>
         <header>
             <span class="label">{data.kind === "personal" ? t.personal : t.work}</span>
             <h1>{root.data.title}</h1>

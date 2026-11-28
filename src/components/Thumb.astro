@@ -1,0 +1,91 @@
+---
+// A card's picture frame: a screenshot when there is one, otherwise a drawn tile - the ROS mark for a
+// package, a window for an app - in a hue picked from `seed`, so a card keeps its colour across builds.
+
+interface Props {
+    /** Picks the drawn tile's hue. */
+    readonly seed: string;
+    readonly mark: "ros" | "app";
+    readonly src?: string;
+    readonly alt?: string;
+    /** A drawn tile as a low banner instead of a 16:9 frame; a screenshot keeps 16:9 either way. */
+    readonly short?: boolean;
+    /** The slot holds a diagram: no mark, and the frame grows to fit it. */
+    readonly diagram?: boolean;
+    /** Load the screenshot at once, as the print page needs every picture before it prints. */
+    readonly eager?: boolean;
+}
+
+const { seed, mark, src, alt = "", short = false, diagram = false, eager = false }: Props = Astro.props;
+const DOTS: readonly number[] = [0, 1, 2];
+const HUES: readonly string[] = ["#04b8e1", "#a78bfa", "#4fc764", "#f0b429", "#5b8def", "#f2655c"];
+const hue: string = HUES[[...seed].reduce((sum: number, ch: string) => sum + ch.charCodeAt(0), 0) % HUES.length] ?? HUES[0]!;
+---
+
+<div class:list={["thumb", { short: short && src === undefined && !diagram, diagram }]} style={`--hue: ${hue}`}>
+    {
+        diagram ? null : src !== undefined ? (
+            <img src={src} alt={alt} width="2160" height="1350" loading={eager ? "eager" : "lazy"} decoding={eager ? "sync" : "async"} data-thumb-img />
+        ) : (
+            <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+                {mark === "ros" ? (
+                    DOTS.flatMap((row: number) => DOTS.map((col: number) => <circle cx={12 + col * 12} cy={12 + row * 12} r="4" />))
+                ) : (
+                    <>
+                        <rect x="6" y="9" width="36" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2.5" />
+                        <path d="M6 17h36" stroke="currentColor" stroke-width="2.5" />
+                    </>
+                )}
+            </svg>
+        )
+    }
+    <slot />
+</div>
+
+<style>
+    .thumb {
+        position: relative;
+        display: grid;
+        place-items: center;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border-bottom: 1px solid var(--border);
+        background:
+            radial-gradient(60% 80% at 50% 40%, color-mix(in srgb, var(--hue, #04b8e1) 18%, transparent), transparent 70%),
+            linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 24px 24px,
+            linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 24px 24px,
+            var(--bg);
+    }
+
+    .short {
+        aspect-ratio: 4 / 1;
+    }
+
+    .diagram {
+        aspect-ratio: auto;
+        min-height: 132px;
+        padding: 22px 16px;
+    }
+
+    .short .mark {
+        width: auto;
+        height: 56%;
+    }
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top left;
+        transition: transform 0.3s ease;
+    }
+
+    .mark {
+        width: 30%;
+        max-width: 96px;
+        color: var(--hue, var(--brand));
+        fill: var(--hue, var(--brand));
+        filter: drop-shadow(0 0 10px color-mix(in srgb, var(--hue, #04b8e1) 50%, transparent));
+    }
+</style>

@@ -4,40 +4,59 @@ import Base from "../layouts/Base.astro";
 import Showcase from "./Showcase.astro";
 import Panel from "./Panel.astro";
 import ProjectCard from "./ProjectCard.astro";
+import Flow from "./Flow.astro";
+import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath } from "../i18n";
-import type { Career, Education, Localized, Skill, SkillGroup } from "../profile";
+import { STRINGS, homePath, monthInSeoul, monthsBetween, tenure } from "../i18n";
+import type { Career, CareerProject, Education, Localized, Shot, Skill, SkillGroup } from "../profile";
 import { CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS } from "../profile";
-import { projectsIn } from "../projects";
+import type { WorkPage } from "../projects";
+import { sideProjectsIn, workPagesIn } from "../projects";
 
 interface Props {
     readonly lang: Lang;
 }
 
-interface Stat {
-    readonly value: string;
-    readonly label: string;
-}
-
 const { lang }: Props = Astro.props;
 const t = STRINGS[lang];
-const projects: CollectionEntry<"projects">[] = await projectsIn(lang);
-const ros: CollectionEntry<"projects">[] = projects.filter(
-    (project: CollectionEntry<"projects">) => project.data.category === "ros-package",
-);
-const apps: number = projects.filter(
-    (project: CollectionEntry<"projects">) => project.data.category === "application",
-).length;
-// The year the oldest ROS project started: its period opens with "YYYY-MM".
-const rosSince: string = ros
-    .map((project: CollectionEntry<"projects">) => project.data.period.slice(0, 4))
-    .sort()[0] ?? "—";
-const stats: readonly Stat[] = [
-    { value: String(projects.length), label: t.statProjects },
-    { value: String(ros.length), label: t.statRos },
-    { value: String(apps), label: t.statApps },
-    { value: rosSince, label: t.statSince },
-];
+// A project a work project owns stays off the research & side projects; with none left the panel goes.
+const sideProjects: CollectionEntry<"projects">[] = await sideProjectsIn(lang);
+// Every work project's page, in this language or else in Korean.
+const pageOf = await workPagesIn(lang);
+// The length of a stay that hasn't ended is counted at build time here, then again in the browser (the
+// script below), so the live site doesn't go stale between deploys.
+const thisMonth: string = monthInSeoul(new Date());
+/**
+ * The cards that take a whole row: every card with a flow, and a picture card that would otherwise sit
+ * alone in a row of two (the odd one out at the end of a run of picture cards).
+ */
+const wideCards = (jobs: readonly CareerProject[]): Set<CareerProject> => {
+    const wide: Set<CareerProject> = new Set();
+    let run: CareerProject[] = [];
+    const flush = (): void => {
+        if (run.length % 2 === 1) {
+            wide.add(run[run.length - 1]!);
+        }
+        run = [];
+    };
+    for (const job of jobs) {
+        if ((job.shots ?? []).length === 0 && job.flow !== undefined) {
+            flush();
+            wide.add(job);
+        } else {
+            run.push(job);
+        }
+    }
+    flush();
+    return wide;
+};
+/** "2023-02" → "2023.02". */
+const dotted = (month: string): string => month.replace("-", ".");
+const stays = CAREER.map((career: Career) => ({
+    career,
+    when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)}`,
+    length: tenure(lang, monthsBetween(career.start, career.end ?? thisMonth)),
+}));
 ---
 
 <Base lang={lang} title={t.title} description={PROFILE.description[lang]} otherPath={homePath(lang === "ko" ? "en" : "ko")}>
@@ -51,34 +70,93 @@ const stats: readonly Stat[] = [
             </div>
             <Showcase lang={lang} />
         </div>
-        <ul class="stats">
-            {
-                stats.map((stat: Stat) => (
-                    <li>
-                        <strong>{stat.value}</strong>
-                        <span>{stat.label}</span>
-                    </li>
-                ))
-            }
-        </ul>
     </Panel>
 
     {
         CAREER.length > 0 && (
             <Panel id="career" icon="briefcase" title={t.career}>
-                <ol class="timeline">
-                    {CAREER.map((career: Career) => (
-                        <li>
-                            <div class="when label">{career.period}</div>
-                            <div>
-                                <h3>{career.company[lang]}</h3>
-                                <p class="sub">{career.role[lang]}</p>
-                                <ul class="points">
-                                    {career.points.map((point: Localized) => (
-                                        <li>{point[lang]}</li>
-                                    ))}
-                                </ul>
-                            </div>
+                <ol class="companies">
+                    {stays.map(({ career, when, length }) => (
+                        <li class="company">
+                            <header class="company-head">
+                                <div>
+                                    <h3>{career.company[lang]}</h3>
+                                    <p class="sub">{career.role[lang]}</p>
+                                </div>
+                                <p class="label tenure">
+                                    {when}
+                                    <span data-since={career.end === undefined ? career.start : undefined}>{length}</span>
+                                </p>
+                            </header>
+                            <p class="company-summary">{career.summary[lang]}</p>
+                            <ol class="jobs">
+                                {career.projects.map((job: CareerProject, _index: number, jobs: readonly CareerProject[]) => {
+                                    const page: WorkPage | undefined = pageOf(job.slug);
+                                    const shots: readonly Shot[] = job.shots ?? [];
+                                    const first: Shot | undefined = shots[0];
+                                    const diagram: boolean = first === undefined && job.flow !== undefined;
+                                    return (
+                                        <li class:list={["job", { wide: wideCards(jobs).has(job), linked: page !== undefined }]} data-shots={shots.length > 1 ? "" : undefined}>
+                                            {/* The title's link covers the whole card, so a click anywhere opens the project page; the strip of screens sits above it. */}
+                                            <div class="frame">
+                                                {diagram && job.flow !== undefined ? (
+                                                    <Thumb seed={job.title.en} mark={job.mark} diagram>
+                                                        <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
+                                                    </Thumb>
+                                                ) : (
+                                                    <Thumb seed={job.title.en} mark={job.mark} src={first?.src} alt={first?.alt[lang]} short />
+                                                )}
+                                                {shots.length > 1 && (
+                                                    <div class="strip" role="group" aria-label={`${job.title[lang]} · ${t.screens}`}>
+                                                        {shots.map((shot: Shot, index: number) => (
+                                                            <button
+                                                                type="button"
+                                                                aria-pressed={index === 0 ? "true" : "false"}
+                                                                aria-label={shot.alt[lang]}
+                                                                data-shot
+                                                                data-src={shot.src}
+                                                                data-alt={shot.alt[lang]}
+                                                            >
+                                                                <img src={shot.src} alt="" width="2160" height="1350" loading="lazy" decoding="async" />
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div class="job-body">
+                                                <div class="job-head">
+                                                    <h4>
+                                                        {page !== undefined ? (
+                                                            <a class="stretched" href={page.href} hreflang={page.korean ? "ko" : undefined}>
+                                                                {job.title[lang]}
+                                                            </a>
+                                                        ) : (
+                                                            job.title[lang]
+                                                        )}
+                                                    </h4>
+                                                    {job.period !== undefined && <span class="label">{job.period}</span>}
+                                                </div>
+                                                <p class="job-summary">{job.summary[lang]}</p>
+                                                <ul class="points">
+                                                    {job.points.map((point: Localized) => (
+                                                        <li>{point[lang]}</li>
+                                                    ))}
+                                                </ul>
+                                                <div class="job-foot">
+                                                    <ul class="chips">
+                                                        {job.stack.map((item: string) => <li>{item}</li>)}
+                                                    </ul>
+                                                    {page !== undefined && (
+                                                        <span class="more" aria-hidden="true">
+                                                            {page.korean ? t.detailsKorean : t.details} →
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
                         </li>
                     ))}
                 </ol>
@@ -102,11 +180,17 @@ const stats: readonly Stat[] = [
         )
     }
 
-    <Panel id="projects" icon="folder" title={t.projects} aside={String(projects.length)}>
-        <ul class="grid">
-            {projects.map((project: CollectionEntry<"projects">) => <ProjectCard lang={lang} project={project} />)}
-        </ul>
-    </Panel>
+    {
+        sideProjects.length > 0 && (
+            <Panel id="projects" icon="folder" title={t.projects} aside={String(sideProjects.length)}>
+                <ul class="grid">
+                    {sideProjects.map((project: CollectionEntry<"projects">) => (
+                        <ProjectCard lang={lang} project={project} />
+                    ))}
+                </ul>
+            </Panel>
+        )
+    }
 
     <Panel id="skills" icon="code" title={t.skills}>
         <div class="skills">
@@ -136,6 +220,38 @@ const stats: readonly Stat[] = [
         </div>
     </Panel>
 </Base>
+
+<script>
+    import type { Lang } from "../i18n";
+    import { monthInSeoul, monthsBetween, tenure } from "../i18n";
+
+    // A stay that hasn't ended: count its length again from today, not from the day the site was built.
+    const lang: Lang = document.documentElement.lang === "en" ? "en" : "ko";
+    const today: string = monthInSeoul(new Date());
+    for (const span of document.querySelectorAll<HTMLElement>("[data-since]")) {
+        if (span.dataset.since !== undefined) {
+            span.textContent = tenure(lang, monthsBetween(span.dataset.since, today));
+        }
+    }
+
+    // A strip over an experience card's picture: a click puts that screen in the picture.
+    for (const card of document.querySelectorAll<HTMLElement>("[data-shots]")) {
+        const picture: HTMLImageElement | null = card.querySelector<HTMLImageElement>("[data-thumb-img]");
+        const buttons: HTMLButtonElement[] = Array.from(card.querySelectorAll<HTMLButtonElement>("[data-shot]"));
+        for (const button of buttons) {
+            button.addEventListener("click", (): void => {
+                if (picture === null || button.dataset.src === undefined) {
+                    return;
+                }
+                picture.src = button.dataset.src;
+                picture.alt = button.dataset.alt ?? "";
+                for (const other of buttons) {
+                    other.setAttribute("aria-pressed", String(other === button));
+                }
+            });
+        }
+    }
+</script>
 
 <style>
     /* The intro on the left, the turning screens on the right; under 1200px the screens go below. */
@@ -174,35 +290,288 @@ const stats: readonly Stat[] = [
         font-size: 16px;
     }
 
-    .stats {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 12px;
-        margin: 24px 0 0;
+    /* Each company on a rail: a dot at its name, the line running down past its projects. */
+    .companies {
+        display: flex;
+        flex-direction: column;
+        gap: 36px;
+        margin: 0;
         padding: 0;
         list-style: none;
     }
 
-    .stats li {
+    .company {
+        position: relative;
+        padding-left: 24px;
+        border-left: 2px solid var(--border);
+    }
+
+    .company::before {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: -7px;
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--brand);
+        border-radius: 50%;
+        background: var(--bg);
+        box-shadow: 0 0 10px rgba(4, 184, 225, 0.5);
+    }
+
+    .company-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 16px;
+    }
+
+    .company-head h3 {
+        margin: 0;
+        font-size: 19px;
+    }
+
+    .tenure {
+        display: flex;
+        gap: 10px;
+        margin: 0;
+    }
+
+    .tenure span {
+        color: var(--brand);
+    }
+
+    .company-summary {
+        max-width: 860px;
+        margin: 6px 0 16px;
+        color: var(--muted);
+        font-size: 15px;
+    }
+
+    .jobs {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+        gap: 14px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        container-type: inline-size;
+    }
+
+    /* A wide card takes the whole row, the picture or diagram on the left and the words on the right, so a
+       five-step chain has room to read across and no picture card is left alone in a row. On a narrow
+       row they stack, the picture on top. */
+    .job.wide {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    }
+
+    .job.wide .frame {
+        display: flex;
+        border-right: 1px solid var(--border);
+    }
+
+    .job.wide .frame :global(.thumb) {
+        flex: 1;
+        border-bottom: 0;
+    }
+
+    /* A screenshot fills the left column instead of keeping 16:9 beside a taller column of words. */
+    .job.wide .frame :global(.thumb:not(.diagram)) {
+        height: 100%;
+        min-height: 260px;
+        aspect-ratio: auto;
+    }
+
+    /* Stacked until the row is wide enough for a five-step flow beside the words (boxes of about 110px). */
+    @container (max-width: 1000px) {
+        .job.wide {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .job.wide .frame {
+            border-right: 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .job.wide .frame :global(.thumb:not(.diagram)) {
+            height: auto;
+            min-height: 0;
+            aspect-ratio: 16 / 9;
+        }
+    }
+
+    .job {
+        position: relative;
         display: flex;
         flex-direction: column;
-        gap: 2px;
-        padding: 16px;
+        overflow: hidden;
         border: 1px solid var(--border);
         border-radius: var(--radius);
         background: var(--surface-2);
+        transition:
+            border-color 0.15s,
+            transform 0.2s ease,
+            box-shadow 0.2s ease;
     }
 
-    .stats strong {
+    /* A card with a page lifts and glows when pointed at, as the project cards do; the whole card is
+       the title's link. */
+    .job.linked:hover,
+    .job.linked:focus-within {
+        border-color: var(--brand);
+        transform: translateY(-3px);
+        box-shadow: 0 16px 36px -18px rgba(4, 184, 225, 0.55);
+    }
+
+    .job.linked:hover :global([data-thumb-img]) {
+        transform: scale(1.03);
+    }
+
+    .stretched {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .stretched::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+    }
+
+    .stretched:focus-visible {
+        outline: none;
+    }
+
+    .job:has(.stretched:focus-visible) {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+    }
+
+    /* The picture on top, as on the project cards; a strip of the other screens over its lower right. */
+    .frame {
+        position: relative;
+    }
+
+    /* Above the card's link, so its buttons stay clickable. */
+    .strip {
+        position: absolute;
+        z-index: 2;
+        right: 10px;
+        bottom: 10px;
+        display: flex;
+        gap: 6px;
+        max-width: calc(100% - 20px);
+        padding: 5px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: rgba(8, 11, 18, 0.72);
+        backdrop-filter: blur(6px);
+    }
+
+    /* The buttons give way on a narrow card instead of pushing the strip past its edge. */
+    .strip button {
+        flex: 0 1 auto;
+        width: 52px;
+        min-width: 0;
+        aspect-ratio: 16 / 10;
+        padding: 0;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: var(--bg);
+        cursor: pointer;
+        opacity: 0.6;
+        transition:
+            opacity 0.15s,
+            border-color 0.15s;
+    }
+
+    .strip button:hover,
+    .strip button:focus-visible,
+    .strip button[aria-pressed="true"] {
+        border-color: var(--brand);
+        opacity: 1;
+    }
+
+    @media (max-width: 640px) {
+        .strip {
+            right: 8px;
+            bottom: 8px;
+            gap: 4px;
+            padding: 4px;
+        }
+
+        .strip button {
+            width: 36px;
+        }
+    }
+
+    .strip img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top left;
+    }
+
+    .job-body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 8px;
+        padding: 18px 20px 20px;
+    }
+
+    .job-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 2px 12px;
+    }
+
+    .job h4 {
+        margin: 0;
         font-family: var(--mono);
-        font-size: 26px;
-        font-weight: 600;
-        color: var(--text);
+        font-size: 16px;
+        line-height: 1.4;
     }
 
-    .stats span {
-        color: var(--muted);
+    .job-summary {
+        margin: 0;
+        font-size: 14px;
+    }
+
+    .job .points {
+        flex: 1;
+    }
+
+    .job .points li + li {
+        margin-top: 2px;
+    }
+
+    .job-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-top: 6px;
+    }
+
+    .more {
+        color: var(--brand);
+        font-family: var(--mono);
         font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .job.linked:hover .more {
+        text-decoration: underline;
     }
 
     .timeline {
@@ -318,13 +687,6 @@ const stats: readonly Stat[] = [
         line-height: 1.35;
         text-align: center;
         word-break: keep-all;
-    }
-
-    @media (max-width: 900px) {
-        .stats {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
     }
 
     @media (max-width: 640px) {
