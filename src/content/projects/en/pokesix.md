@@ -6,6 +6,7 @@ role: Sole designer and developer
 kind: personal
 stack: [TypeScript, React, Vite, Electron, Capacitor, Vitest, Qt 6, C++20]
 order: 11
+draft: true
 category: application
 cover: /projects/pokesix/board-home-dark.webp
 links:

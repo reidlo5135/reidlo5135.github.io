@@ -2,6 +2,8 @@ import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
 
 import type { Lang } from "./i18n";
+import { projectPath } from "./i18n";
+import { WORK_SLUGS } from "./profile";
 
 type Project = CollectionEntry<"projects">;
 
@@ -32,4 +34,28 @@ export async function familyOf(project: Project, lang: Lang): Promise<Project[]>
         ...pages.filter((page: Project) => slugOf(page) === root),
         ...pages.filter((page: Project) => page.data.parent === root),
     ];
+}
+
+/** One language's research & side projects: the home grid less the projects a work project owns. */
+export async function sideProjectsIn(lang: Lang): Promise<Project[]> {
+    return (await projectsIn(lang)).filter((project: Project) => !WORK_SLUGS.has(slugOf(project)));
+}
+
+/** Where a work project's page is: in this language when it has one, otherwise the Korean page. */
+export interface WorkPage {
+    readonly href: string;
+    /** The page is in Korean although the site is not. */
+    readonly korean: boolean;
+}
+
+/** Finds the page of each slug for one language, falling back to Korean. */
+export async function workPagesIn(lang: Lang): Promise<(slug: string | undefined) => WorkPage | undefined> {
+    const here: Set<string> = new Set((await pagesIn(lang)).map(slugOf));
+    const korean: Set<string> = new Set((await pagesIn("ko")).map(slugOf));
+    return (slug: string | undefined): WorkPage | undefined => {
+        if (slug === undefined) return undefined;
+        if (here.has(slug)) return { href: projectPath(lang, slug), korean: false };
+        if (korean.has(slug)) return { href: projectPath("ko", slug), korean: lang !== "ko" };
+        return undefined;
+    };
 }

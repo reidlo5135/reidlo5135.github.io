@@ -2,9 +2,10 @@
 import Icon from "./Icon.astro";
 import type { IconName } from "./Icon.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath } from "../i18n";
+import { STRINGS, homePath, pdfPath } from "../i18n";
 import type { Link } from "../profile";
 import { CAREER, LINKS, PROFILE } from "../profile";
+import { sideProjectsIn } from "../projects";
 
 interface Props {
     readonly lang: Lang;
@@ -24,7 +25,8 @@ const home: string = homePath(lang);
 const nav: readonly NavItem[] = [
     { id: "about", label: t.about, icon: "user" },
     ...(CAREER.length > 0 ? [{ id: "career", label: t.career, icon: "briefcase" } as const] : []),
-    { id: "projects", label: t.projects, icon: "folder" },
+    // Only when the research & side projects panel is there.
+    ...((await sideProjectsIn(lang)).length > 0 ? [{ id: "projects", label: t.projects, icon: "folder" } as const] : []),
     { id: "skills", label: t.skills, icon: "code" },
 ];
 ---
@@ -41,7 +43,6 @@ const nav: readonly NavItem[] = [
         <li><Icon name="building" /> {PROFILE.company[lang]}</li>
         <li><Icon name="pin" /> {PROFILE.location[lang]}</li>
     </ul>
-
 
     <nav aria-label={t.menu}>
         <ul>
@@ -68,6 +69,12 @@ const nav: readonly NavItem[] = [
                     </li>
                 ))
             }
+            {/* The whole portfolio as an A4 PDF, made at build time from the print page. */}
+            <li>
+                <a href={pdfPath(lang)} download aria-label={t.pdf} title={t.pdf}>
+                    <Icon name="pdf" size={18} />
+                </a>
+            </li>
         </ul>
         <a class="lang" href={otherPath} hreflang={lang === "ko" ? "en" : "ko"}>
             <Icon name="globe" /> {t.otherLang}
