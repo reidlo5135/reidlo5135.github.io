@@ -6,6 +6,7 @@ role: Planning, design and implementation
 kind: work
 stack: [React 19, TypeScript, Three.js, React Router, Radix UI, NestJS, TypeORM, PostgreSQL, OpenAPI, ROS 2 Jazzy, Nav2, C++17, Node-API, Gazebo, URDF · Xacro, WebSocket, Vite, Vitest, Docker, GitLab CI]
 order: 2
+draft: true # IEA is in development; IEA_VISIBLE in profile.ts hides the rest (jmkang 11-30)
 links: []
 ---
 

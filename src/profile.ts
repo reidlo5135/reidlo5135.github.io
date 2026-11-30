@@ -131,15 +131,24 @@ export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
     ],
 };
 
+/**
+ * IEA is still in development (jmkang 11-30): while this is false its showcase slides, its work card,
+ * its evidence lines and its project page (draft in iea.md, ko and en) stay off the built site. All
+ * the data below is kept as it was - putting this back to true restores everything at once.
+ */
+export const IEA_VISIBLE: boolean = false;
+
 /** One screen in the home page's showcase; `slug` links it to its project page. */
 export interface Showcase {
     readonly src: string;
     readonly caption: Localized;
     readonly slug?: string;
+    /** Part of IEA: shown only while IEA_VISIBLE. */
+    readonly iea?: boolean;
 }
 
-/** The screens that turn beside the intro, the two tools in turn; `slug` links one to its project page. */
-export const SHOWCASE: readonly Showcase[] = [
+/** The screens that turn beside the intro, the tools in turn; `slug` links one to its project page. */
+const SHOWCASE_ALL: readonly Showcase[] = [
     {
         src: "/projects/res/dashboard-dark.webp",
         caption: { ko: "Robot Engineering Studio · 관제 대시보드", en: "Robot Engineering Studio · dashboard" },
@@ -148,6 +157,12 @@ export const SHOWCASE: readonly Showcase[] = [
     {
         src: "/home/iea-board.webp",
         caption: { ko: "Integrated Engineering Application · 프로젝트 보드", en: "Integrated Engineering Application · project board" },
+        iea: true,
+    },
+    {
+        src: "/projects/rcs/drive.webp",
+        caption: { ko: "Robot Control System · Manual 탭 — 지도를 그리며 주행", en: "Robot Control System · Manual tab — driving while the map is drawn" },
+        slug: "ros-rcs",
     },
     {
         src: "/projects/res/teleop.webp",
@@ -157,6 +172,12 @@ export const SHOWCASE: readonly Showcase[] = [
     {
         src: "/home/iea-parameters.webp",
         caption: { ko: "Integrated Engineering Application · 파라미터 계층 구성", en: "Integrated Engineering Application · parameter layers" },
+        iea: true,
+    },
+    {
+        src: "/projects/rcs/ai.webp",
+        caption: { ko: "Robot Control System · AI 탭 — 채팅으로 내린 주행", en: "Robot Control System · AI tab — a drive ordered in chat" },
+        slug: "ros-rcs",
     },
     {
         src: "/projects/res/world-editor.webp",
@@ -166,16 +187,21 @@ export const SHOWCASE: readonly Showcase[] = [
     {
         src: "/home/iea-world.webp",
         caption: { ko: "Integrated Engineering Application · 맵 · 월드", en: "Integrated Engineering Application · map and world" },
+        iea: true,
     },
     {
         src: "/home/iea-tasks.webp",
         caption: { ko: "Integrated Engineering Application · 작업", en: "Integrated Engineering Application · tasks" },
+        iea: true,
     },
     {
         src: "/home/iea-simulation.webp",
         caption: { ko: "Integrated Engineering Application · 시뮬레이션", en: "Integrated Engineering Application · simulation" },
+        iea: true,
     },
 ];
+
+export const SHOWCASE: readonly Showcase[] = SHOWCASE_ALL.filter((shot: Showcase): boolean => IEA_VISIBLE || shot.iea !== true);
 
 /**
  * One way of working with AI agents, shown under the work projects as "AI 활용 / Working with AI": how
@@ -191,6 +217,43 @@ export interface AiPractice {
 
 export const AI_PRACTICE: readonly AiPractice[] = [];
 
+/** The IEA card, kept whole while IEA stays off the site (IEA_VISIBLE). */
+const IEA_PROJECT: CareerProject = {
+    title: { ko: "Integrated Engineering Application (IEA)", en: "Integrated Engineering Application (IEA)" },
+    slug: "iea",
+    mark: "app",
+    shots: [
+        {
+            src: "/home/iea-board.webp",
+            video: "/projects/iea/tour.webm",
+            alt: { ko: "IEA 단계별 화면 둘러보기(영상)", en: "IEA, step by step (video)" },
+        },
+        { src: "/home/iea-board.webp", alt: { ko: "IEA 프로젝트 보드", en: "IEA project board" } },
+        { src: "/home/iea-parameters.webp", alt: { ko: "IEA 파라미터 계층 구성", en: "IEA parameter layers" } },
+        { src: "/home/iea-tasks.webp", alt: { ko: "IEA 작업 편집", en: "IEA task editor" } },
+        { src: "/home/iea-simulation.webp", alt: { ko: "IEA 시뮬레이션", en: "IEA simulation" } },
+    ],
+    summary: {
+        ko: "로봇 한 대를 현장에 내보내기까지의 산출물 — 로봇 모델, 파라미터, 맵 · 월드, 작업, 시뮬레이션, 하드웨어 — 을 프로젝트 하나에서 단계별로 만들고, 버전을 매겨 릴리스로 묶는 엔지니어링 앱.",
+        en: "An engineering app where everything a robot needs before it goes to site — robot model, parameters, map and world, tasks, simulation, hardware — is built stage by stage in one project, versioned, and bundled into releases.",
+    },
+    points: [
+        {
+            ko: "단계별 아티팩트 보드: 단계마다 작업본과 확정 버전을 두고, 확정된 버전을 모아 릴리스로 묶는다",
+            en: "A stage board of artifacts: each stage keeps a working copy and confirmed versions, and confirmed versions are bundled into a release",
+        },
+        {
+            ko: "ROS 2 파라미터를 구동 · 센서 · 위치 추정 · Nav2 계층으로 나눠 노드와 토픽 흐름을 다이어그램으로 보여 주고, 릴리스끼리 비교한다",
+            en: "ROS 2 parameters split into drive, sensor, localization and Nav2 layers, drawn as a diagram of nodes and topic flow, and compared between releases",
+        },
+        {
+            ko: "2D 맵과 3D 월드, 경로 노드마다 작업을 붙이는 작업 편집기, 텔레메트리 차트가 있는 시뮬레이션",
+            en: "2D map and 3D world, a task editor that attaches tasks to path nodes, and simulation with telemetry charts",
+        },
+    ],
+    stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "TypeORM", "PostgreSQL", "ROS 2 Jazzy", "Nav2", "Gazebo", "URDF", "WebSocket", "Node-API"],
+};
+
 /** Newest company first; an empty list hides the section. */
 export const CAREER: readonly Career[] = [
     {
@@ -203,41 +266,7 @@ export const CAREER: readonly Career[] = [
             en: "I own robot engineering tools, fleet control and teleoperation screens, and the AMR navigation stack beneath them, from planning to implementation.",
         },
         projects: [
-            {
-                title: { ko: "Integrated Engineering Application (IEA)", en: "Integrated Engineering Application (IEA)" },
-                slug: "iea",
-                mark: "app",
-                shots: [
-                    {
-                        src: "/home/iea-board.webp",
-                        video: "/projects/iea/tour.webm",
-                        alt: { ko: "IEA 단계별 화면 둘러보기(영상)", en: "IEA, step by step (video)" },
-                    },
-                    { src: "/home/iea-board.webp", alt: { ko: "IEA 프로젝트 보드", en: "IEA project board" } },
-                    { src: "/home/iea-parameters.webp", alt: { ko: "IEA 파라미터 계층 구성", en: "IEA parameter layers" } },
-                    { src: "/home/iea-tasks.webp", alt: { ko: "IEA 작업 편집", en: "IEA task editor" } },
-                    { src: "/home/iea-simulation.webp", alt: { ko: "IEA 시뮬레이션", en: "IEA simulation" } },
-                ],
-                summary: {
-                    ko: "로봇 한 대를 현장에 내보내기까지의 산출물 — 로봇 모델, 파라미터, 맵 · 월드, 작업, 시뮬레이션, 하드웨어 — 을 프로젝트 하나에서 단계별로 만들고, 버전을 매겨 릴리스로 묶는 엔지니어링 앱.",
-                    en: "An engineering app where everything a robot needs before it goes to site — robot model, parameters, map and world, tasks, simulation, hardware — is built stage by stage in one project, versioned, and bundled into releases.",
-                },
-                points: [
-                    {
-                        ko: "단계별 아티팩트 보드: 단계마다 작업본과 확정 버전을 두고, 확정된 버전을 모아 릴리스로 묶는다",
-                        en: "A stage board of artifacts: each stage keeps a working copy and confirmed versions, and confirmed versions are bundled into a release",
-                    },
-                    {
-                        ko: "ROS 2 파라미터를 구동 · 센서 · 위치 추정 · Nav2 계층으로 나눠 노드와 토픽 흐름을 다이어그램으로 보여 주고, 릴리스끼리 비교한다",
-                        en: "ROS 2 parameters split into drive, sensor, localization and Nav2 layers, drawn as a diagram of nodes and topic flow, and compared between releases",
-                    },
-                    {
-                        ko: "2D 맵과 3D 월드, 경로 노드마다 작업을 붙이는 작업 편집기, 텔레메트리 차트가 있는 시뮬레이션",
-                        en: "2D map and 3D world, a task editor that attaches tasks to path nodes, and simulation with telemetry charts",
-                    },
-                ],
-                stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "TypeORM", "PostgreSQL", "ROS 2 Jazzy", "Nav2", "Gazebo", "URDF", "WebSocket", "Node-API"],
-            },
+            ...(IEA_VISIBLE ? [IEA_PROJECT] : []),
             {
                 title: { ko: "Robot Engineering Studio (RES)", en: "Robot Engineering Studio (RES)" },
                 mark: "app",
@@ -692,7 +721,7 @@ export function iconStack(stack: readonly string[]): string[] {
     return orderedStack(stack).filter((item: string): boolean => !("word" in stackIcon(item)));
 }
 
-export const SKILL_GROUPS: readonly SkillGroup[] = [
+const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
     {
         id: "robotics",
         title: "Robotics",
@@ -858,6 +887,12 @@ export const SKILL_GROUPS: readonly SkillGroup[] = [
         ],
     },
 ];
+
+/** The areas as shown: while IEA is in development, its evidence lines stay out with its card. */
+export const SKILL_GROUPS: readonly SkillGroup[] = SKILL_GROUPS_ALL.map(
+    (group: SkillGroup): SkillGroup =>
+        IEA_VISIBLE ? group : { ...group, evidence: group.evidence.filter((line: SkillEvidence): boolean => line.slug !== "iea") },
+);
 
 /**
  * The project pages a work project links to. Each belongs to the work projects alone: it stays off the
