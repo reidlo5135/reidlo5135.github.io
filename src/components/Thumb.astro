@@ -94,6 +94,14 @@ const hue: string = HUES[[...seed].reduce((sum: number, ch: string) => sum + ch.
         transition: transform 0.3s ease;
     }
 
+    /* A clip is never cropped: the whole screen matters (the cockpit's dials sat outside the
+       crop). Stills keep cover - they are chosen to read well as a fill. */
+    video {
+        object-fit: contain;
+        object-position: center;
+        background: #000;
+    }
+
     .mark {
         width: 30%;
         max-width: 96px;
