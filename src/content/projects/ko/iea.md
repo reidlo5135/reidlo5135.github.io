@@ -4,7 +4,7 @@ summary: 로봇 한 대를 현장에 올리기까지의 엔지니어링을 모�
 period: 2026 ~
 role: 기획 · 설계 · 구현
 kind: work
-stack: [ROS 2, Nav2]
+stack: [React 19, TypeScript, Three.js, React Router, Radix UI, NestJS, TypeORM, PostgreSQL, OpenAPI, ROS 2 Jazzy, Nav2, C++17, Node-API, Gazebo, URDF · Xacro, WebSocket, Vite, Vitest, Docker, GitLab CI]
 order: 2
 links: []
 ---
