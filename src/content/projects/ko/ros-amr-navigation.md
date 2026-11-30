@@ -15,6 +15,11 @@ tab: 개요
 
 TurtleBot3 Burger 급 로봇을 위한 ROS 2 Humble 내비게이션 스택이다. Nav2 를 설정해 쓰지 않고, 코스트맵에서 `/cmd_vel` 까지 가는 길을 직접 짰다. 지도와 위치는 외부 `slam_toolbox` 가 만든다. 이 저장소는 그 지도와 TF 를 받아 경로를 계획하고 로봇을 몬다. 2026-03-16 에 시작해 2026-07-15 의 0.19.5 까지 버전마다 브랜치를 하나씩 땄다.
 
+<figure>
+<video src="/projects/amr/drive.webm" poster="/projects/amr/drive.webp" width="1600" height="1000" controls muted loop playsinline autoplay preload="metadata"></video>
+<figcaption>RViz2 로 본 주행(8배속). 이 스택을 ROS 2 Jazzy 에서 코드 수정 없이 빌드해 시뮬레이션 TurtleBot3 에 올리고, 사무실 SLAM 지도의 벽을 세운 Gazebo 월드에서 경유점 네 개로 복도 한 바퀴를 돌렸다. 화면의 지도는 <code>slam_toolbox</code> 가 주행 중에 새로 그린 것이고, 분홍 띠는 전역 · 지역 코스트맵, 초록 화살표는 지나온 오도메트리다.</figcaption>
+</figure>
+
 [//]: # "그림: Qt 6 운영 앱 amr_visualization 에서 경유지 경로를 주행하는 장면. 지도, 전역 · 지역 코스트맵, 경로, 오른쪽 상태 패널"
 
 ## 무엇을 위한 스택인가

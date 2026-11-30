@@ -314,6 +314,14 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "BehaviorTree.CPP", "slam_toolbox", "Qt 6", "MQTT"],
+                shots: [
+                    {
+                        src: "/projects/amr/drive.webp",
+                        video: "/projects/amr/drive.webm",
+                        alt: { ko: "RViz2 — 사무실 지도 위에서 복도 한 바퀴를 주행(영상, 8배속)", en: "RViz2 — driving a loop around the office corridor (video, 8x)" },
+                    },
+                    { src: "/projects/amr/rviz.webp", alt: { ko: "RViz2 — 코스트맵, 전역 경로, 레이저 스캔", en: "RViz2 — costmaps, global path and laser scan" } },
+                ],
                 flow: [
                     { label: { ko: "지도 · TF", en: "Map · TF" }, sub: "slam_toolbox" },
                     { label: { ko: "코스트맵", en: "Costmap" }, sub: "inflation", key: true },
