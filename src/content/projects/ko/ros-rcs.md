@@ -21,7 +21,7 @@ React 화면 하나를 웹 앱과 Electron 데스크톱 앱이 함께 쓴다. El
 
 <figure>
 <video src="/projects/rcs/drive.webm" poster="/projects/rcs/drive.webp" width="1440" height="900" controls muted loop playsinline autoplay preload="metadata"></video>
-<figcaption>Manual 화면에서 본 주행(8배속). 로봇은 사무실 Gazebo 월드의 원점에서 출발하고, <code>slam_toolbox</code> 가 지도를 처음부터 그려 가는 동안 경유점 다섯 개로 복도 한 바퀴를 돈다. 목표는 스택의 <code>/navigate_to_pose</code> 액션으로 보냈고, 화면은 MQTT 로 받은 지도 · 코스트맵 · 경로 · 스캔 · 주행 상태를 그대로 그린다.</figcaption>
+<figcaption>Manual 화면에서 본 주행(8배속). 로봇은 사무실 Gazebo 월드의 원점에서 출발하고, <code>slam_toolbox</code> 가 지도를 처음부터 그려 가는 동안 0.5 m 앞으로 나간 뒤 경유점 일곱 개로 복도 한 바퀴를 돈다. 목표는 스택의 <code>/navigate_to_pose</code> 액션으로 보냈고, 화면은 MQTT 로 받은 지도 · 코스트맵 · 경로 · 스캔 · 주행 상태를 그대로 그린다.</figcaption>
 </figure>
 
 <figure>
