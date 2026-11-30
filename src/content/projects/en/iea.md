@@ -12,6 +12,11 @@ links: []
 [//]: # "채울 것: start and end months (only '2026 –' for now)"
 
 <figure>
+<video src="/projects/iea/tour.webm" poster="/home/iea-board.webp" width="1440" height="900" controls muted loop playsinline autoplay preload="metadata"></video>
+<figcaption>The stages in turn — project board → parameters → map and world → tasks → starting the simulation robot. Recorded on sample data.</figcaption>
+</figure>
+
+<figure>
 <img src="/home/iea-board.webp" alt="Project board" width="2160" height="1350" loading="lazy">
 <figcaption>Project board — one artifact per stage. The target robot is tug-amr-14 and the latest release is v2. The hardware stage is locked.</figcaption>
 </figure>

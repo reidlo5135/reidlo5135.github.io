@@ -12,6 +12,11 @@ links: []
 [//]: # "채울 것: 시작한 달과 끝난 달 (지금은 '2026 ~' 로만 적었다)"
 
 <figure>
+<video src="/projects/iea/tour.webm" poster="/home/iea-board.webp" width="1440" height="900" controls muted loop playsinline autoplay preload="metadata"></video>
+<figcaption>단계를 차례로 — 프로젝트 보드 → 파라미터 → 맵 · 월드 → 작업 → 시뮬레이션 로봇 띄우기. 예시 데이터로 찍었다.</figcaption>
+</figure>
+
+<figure>
 <img src="/home/iea-board.webp" alt="프로젝트 보드" width="2160" height="1350" loading="lazy">
 <figcaption>프로젝트 보드 — 단계마다 아티팩트 하나씩. 대상 로봇은 tug-amr-14, 최신 릴리스는 v2. 하드웨어 단계는 잠겨 있다.</figcaption>
 </figure>

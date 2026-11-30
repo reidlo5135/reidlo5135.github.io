@@ -14,9 +14,11 @@ interface Props {
     readonly diagram?: boolean;
     /** Load the screenshot at once, as the print page needs every picture before it prints. */
     readonly eager?: boolean;
+    /** A silent clip over the screenshot (its poster); it plays only while in view (Home's script). */
+    readonly video?: string;
 }
 
-const { seed, mark, src, alt = "", short = false, diagram = false, eager = false }: Props = Astro.props;
+const { seed, mark, src, alt = "", short = false, diagram = false, eager = false, video }: Props = Astro.props;
 const DOTS: readonly number[] = [0, 1, 2];
 const HUES: readonly string[] = ["#04b8e1", "#a78bfa", "#4fc764", "#f0b429", "#5b8def", "#f2655c"];
 const hue: string = HUES[[...seed].reduce((sum: number, ch: string) => sum + ch.charCodeAt(0), 0) % HUES.length] ?? HUES[0]!;
@@ -25,7 +27,12 @@ const hue: string = HUES[[...seed].reduce((sum: number, ch: string) => sum + ch.
 <div class:list={["thumb", { short: short && src === undefined && !diagram, diagram }]} style={`--hue: ${hue}`}>
     {
         diagram ? null : src !== undefined ? (
-            <img src={src} alt={alt} width="2160" height="1350" loading={eager ? "eager" : "lazy"} decoding={eager ? "sync" : "async"} data-thumb-img />
+            <>
+                <img src={src} alt={alt} width="2160" height="1350" loading={eager ? "eager" : "lazy"} decoding={eager ? "sync" : "async"} data-thumb-img hidden={video !== undefined} />
+                {video !== undefined && (
+                    <video src={video} poster={src} muted loop playsinline preload="none" aria-label={alt} data-thumb-video />
+                )}
+            </>
         ) : (
             <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
                 {mark === "ros" ? (
@@ -72,7 +79,13 @@ const hue: string = HUES[[...seed].reduce((sum: number, ch: string) => sum + ch.
         height: 56%;
     }
 
-    img {
+    img[hidden],
+    video[hidden] {
+        display: none;
+    }
+
+    img,
+    video {
         display: block;
         width: 100%;
         height: 100%;

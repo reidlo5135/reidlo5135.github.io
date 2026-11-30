@@ -9,10 +9,12 @@ export interface Link {
     readonly icon: "github" | "linkedin" | "blog" | "mail";
 }
 
-/** A screenshot on an experience card. */
+/** A screenshot on an experience card; with `video`, the screenshot is that clip's poster and the clip plays. */
 export interface Shot {
     readonly src: string;
     readonly alt: Localized;
+    /** A short silent screen recording (WebM), looping on the card while it is in view. */
+    readonly video?: string;
 }
 
 /** One stage of a project's main data flow, drawn as a box on its card. */
@@ -193,6 +195,11 @@ export const CAREER: readonly Career[] = [
                 slug: "iea",
                 mark: "app",
                 shots: [
+                    {
+                        src: "/home/iea-board.webp",
+                        video: "/projects/iea/tour.webm",
+                        alt: { ko: "IEA 단계별 화면 둘러보기(영상)", en: "IEA, step by step (video)" },
+                    },
                     { src: "/home/iea-board.webp", alt: { ko: "IEA 프로젝트 보드", en: "IEA project board" } },
                     { src: "/home/iea-parameters.webp", alt: { ko: "IEA 파라미터 계층 구성", en: "IEA parameter layers" } },
                     { src: "/home/iea-tasks.webp", alt: { ko: "IEA 작업 편집", en: "IEA task editor" } },
@@ -222,6 +229,11 @@ export const CAREER: readonly Career[] = [
                 title: { ko: "Robot Engineering Studio (RES)", en: "Robot Engineering Studio (RES)" },
                 mark: "app",
                 shots: [
+                    {
+                        src: "/projects/res/tour.webp",
+                        video: "/projects/res/tour.webm",
+                        alt: { ko: "RES 시뮬레이션 로봇 관제 둘러보기(영상)", en: "RES on a simulation robot (video)" },
+                    },
                     { src: "/projects/res/dashboard-dark.webp", alt: { ko: "RES 관제 대시보드", en: "RES dashboard" } },
                     { src: "/projects/res/launcher-dark.webp", alt: { ko: "RES 함대 런처", en: "RES fleet launcher" } },
                     { src: "/projects/res/teleop.webp", alt: { ko: "RES 원격 운전", en: "RES teleoperation" } },

@@ -12,6 +12,11 @@ tab: 개요
 ---
 
 <figure>
+<video src="/projects/res/tour.webm" poster="/projects/res/tour.webp" width="1440" height="900" controls muted loop playsinline autoplay preload="metadata"></video>
+<figcaption>시뮬레이션 로봇(TB3 #03)에 붙은 채로 — 대시보드 → 원격 운전 → 경로 → 통계 → 대시보드. 읽기 전용으로 찍어 로봇에는 명령이 가지 않았다.</figcaption>
+</figure>
+
+<figure>
 <picture>
 <source media="(prefers-color-scheme: light)" srcset="/projects/res/dashboard-light.webp">
 <img src="/projects/res/dashboard-dark.webp" alt="로봇 대시보드" width="2160" height="1350" loading="lazy">

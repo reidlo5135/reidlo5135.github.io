@@ -12,6 +12,11 @@ tab: Overview
 ---
 
 <figure>
+<video src="/projects/res/tour.webm" poster="/projects/res/tour.webp" width="1440" height="900" controls muted loop playsinline autoplay preload="metadata"></video>
+<figcaption>Attached to a simulation robot (TB3 #03) — dashboard → teleoperation → routes → statistics → dashboard. Recorded read-only, so no command reached the robot.</figcaption>
+</figure>
+
+<figure>
 <picture>
 <source media="(prefers-color-scheme: light)" srcset="/projects/res/dashboard-light.webp">
 <img src="/projects/res/dashboard-dark.webp" alt="Robot dashboard" width="2160" height="1350" loading="lazy">
