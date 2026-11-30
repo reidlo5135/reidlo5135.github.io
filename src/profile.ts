@@ -223,7 +223,7 @@ export const CAREER: readonly Career[] = [
                         en: "2D map and 3D world, a task editor that attaches tasks to path nodes, and simulation with telemetry charts",
                     },
                 ],
-                stack: ["React 19", "TypeScript", "C++17", "Three.js", "NestJS", "TypeORM", "PostgreSQL", "ROS 2 Jazzy", "Nav2", "Gazebo", "URDF", "WebSocket", "Node-API"],
+                stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "TypeORM", "PostgreSQL", "ROS 2 Jazzy", "Nav2", "Gazebo", "URDF", "WebSocket", "Node-API"],
             },
             {
                 title: { ko: "Robot Engineering Studio (RES)", en: "Robot Engineering Studio (RES)" },
@@ -258,7 +258,7 @@ export const CAREER: readonly Career[] = [
                         en: "A NestJS · PostgreSQL management server, and a package that turns a SLAM map into a 3D world",
                     },
                 ],
-                stack: ["React 19", "TypeScript", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor", "ROS 2"],
+                stack: ["React 19", "Node.js", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor", "ROS 2"],
                 slug: "res",
             },
             {
@@ -293,7 +293,7 @@ export const CAREER: readonly Career[] = [
                         en: "One React screen shared by the web app and the Electron desktop app",
                     },
                 ],
-                stack: ["React 18", "TypeScript", "Three.js", "Electron", "MQTT.js", "WebSocket", "MCP", "Ollama"],
+                stack: ["React 18", "Node.js", "Three.js", "Electron", "MQTT.js", "WebSocket", "MCP", "Ollama"],
                 slug: "ros-rcs",
             },
             {
@@ -371,7 +371,7 @@ export const CAREER: readonly Career[] = [
                         en: "Automated DES-based KPI, finance and cash-flow analysis with the OpenAI API, shortening report and decision lead time",
                     },
                 ],
-                stack: ["NestJS", "TypeScript", "MariaDB", "Prisma", "React", "OpenAI API"],
+                stack: ["NestJS", "Node.js", "MariaDB", "Prisma", "React", "OpenAI API"],
                 flow: [
                     { label: { ko: "Jira · 사내 데이터", en: "Jira · internal data" }, sub: "Jira API · RDBMS" },
                     { label: { ko: "백엔드", en: "Back end" }, sub: "NestJS · Prisma", key: true },
@@ -616,6 +616,7 @@ const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
     [/^Qt/, { tile: `${SKILL}qt` }],
     // language
     [/^TypeScript$/, { tile: `${SKILL}ts` }],
+    [/^Node\.js$/, { tile: `${SKILL}nodejs` }],
     [/^C\+\+/, { tile: `${TECH_ICON}c++.png` }],
     [/^C$/, { tile: `${TECH_ICON}c.png` }],
     [/^Python/, { tile: `${SKILL}py` }],
