@@ -265,7 +265,7 @@ export const CAREER: readonly Career[] = [
                 title: { ko: "Robot Control System (RCS)", en: "Robot Control System (RCS)" },
                 mark: "app",
                 shots: [
-                    { src: "/projects/rcs/manual.webp", alt: { ko: "RCS Manual 탭 — 시뮬레이션 로봇이 경유점 3개 경로를 주행하는 중", en: "RCS Manual tab — a simulation robot driving a three-waypoint route" } },
+                    { src: "/projects/rcs/manual.webp", alt: { ko: "RCS Manual 탭 — 사무실 지도 위에서 경유점 4개로 복도를 도는 중", en: "RCS Manual tab — driving a four-waypoint loop around the office corridor" } },
                     { src: "/projects/rcs/ai.webp", alt: { ko: "RCS AI 탭 — 채팅으로 내린 주행 명령과 주행 이벤트", en: "RCS AI tab — a drive ordered in chat and its navigation events" } },
                     { src: "/projects/rcs/ai-done.webp", alt: { ko: "RCS AI 탭 — 채팅으로 보낸 주행의 완료 보고", en: "RCS AI tab — the chat-ordered drive reported complete" } },
                 ],
