@@ -26,30 +26,6 @@ const pageOf = await workPagesIn(lang);
 // The length of a stay that hasn't ended is counted at build time here, then again in the browser (the
 // script below), so the live site doesn't go stale between deploys.
 const thisMonth: string = monthInSeoul(new Date());
-/**
- * The cards that take a whole row: every card with a flow, and a picture card that would otherwise sit
- * alone in a row of two (the odd one out at the end of a run of picture cards).
- */
-const wideCards = (jobs: readonly CareerProject[]): Set<CareerProject> => {
-    const wide: Set<CareerProject> = new Set();
-    let run: CareerProject[] = [];
-    const flush = (): void => {
-        if (run.length % 2 === 1) {
-            wide.add(run[run.length - 1]!);
-        }
-        run = [];
-    };
-    for (const job of jobs) {
-        if ((job.shots ?? []).length === 0 && job.flow !== undefined) {
-            flush();
-            wide.add(job);
-        } else {
-            run.push(job);
-        }
-    }
-    flush();
-    return wide;
-};
 /** "2023-02" → "2023.02". */
 const dotted = (month: string): string => month.replace("-", ".");
 const stays = CAREER.map((career: Career) => ({
@@ -92,13 +68,13 @@ const stays = CAREER.map((career: Career) => ({
                             </header>
                             <p class="company-summary">{career.summary[lang]}</p>
                             <ol class="jobs">
-                                {career.projects.map((job: CareerProject, _index: number, jobs: readonly CareerProject[]) => {
+                                {career.projects.map((job: CareerProject) => {
                                     const page: WorkPage | undefined = pageOf(job.slug);
                                     const shots: readonly Shot[] = job.shots ?? [];
                                     const first: Shot | undefined = shots[0];
                                     const diagram: boolean = first === undefined && job.flow !== undefined;
                                     return (
-                                        <li class:list={["job", { wide: wideCards(jobs).has(job), linked: page !== undefined }]} data-shots={shots.length > 1 ? "" : undefined}>
+                                        <li class:list={["job", "wide", { linked: page !== undefined }]} data-shots={shots.length > 1 ? "" : undefined}>
                                             {/* The title's link covers the whole card, so a click anywhere opens the project page; the strip of screens sits above it. */}
                                             <div class="frame">
                                                 {diagram && job.flow !== undefined ? (
@@ -106,7 +82,7 @@ const stays = CAREER.map((career: Career) => ({
                                                         <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
                                                     </Thumb>
                                                 ) : (
-                                                    <Thumb seed={job.title.en} mark={job.mark} src={first?.src} alt={first?.alt[lang]} short />
+                                                    <Thumb seed={job.title.en} mark={job.mark} src={first?.src} alt={first?.alt[lang]} video={first?.video} short />
                                                 )}
                                                 {shots.length > 1 && (
                                                     <div class="strip" role="group" aria-label={`${job.title[lang]} · ${t.screens}`}>
@@ -118,8 +94,10 @@ const stays = CAREER.map((career: Career) => ({
                                                                 data-shot
                                                                 data-src={shot.src}
                                                                 data-alt={shot.alt[lang]}
+                                                                data-video={shot.video}
                                                             >
                                                                 <img src={shot.src} alt="" width="2160" height="1350" loading="lazy" decoding="async" />
+                                                                {shot.video !== undefined && <span class="play" aria-hidden="true" />}
                                                             </button>
                                                         ))}
                                                     </div>
@@ -259,16 +237,49 @@ const stays = CAREER.map((career: Career) => ({
     }
 
     // A strip over an experience card's picture: a click puts that screen in the picture.
+    // A card's clip plays only while it is in view, and never by itself for reduced motion.
+    const still: boolean = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const inView: IntersectionObserver = new IntersectionObserver(
+        (entries: IntersectionObserverEntry[]): void => {
+            for (const entry of entries) {
+                const clip: HTMLVideoElement = entry.target as HTMLVideoElement;
+                if (entry.isIntersecting && !clip.hidden && !still) {
+                    void clip.play().catch((): void => {});
+                } else {
+                    clip.pause();
+                }
+            }
+        },
+        { threshold: 0.35 },
+    );
+    for (const clip of document.querySelectorAll<HTMLVideoElement>("[data-thumb-video]")) {
+        inView.observe(clip);
+    }
+
     for (const card of document.querySelectorAll<HTMLElement>("[data-shots]")) {
         const picture: HTMLImageElement | null = card.querySelector<HTMLImageElement>("[data-thumb-img]");
+        const clip: HTMLVideoElement | null = card.querySelector<HTMLVideoElement>("[data-thumb-video]");
         const buttons: HTMLButtonElement[] = Array.from(card.querySelectorAll<HTMLButtonElement>("[data-shot]"));
         for (const button of buttons) {
             button.addEventListener("click", (): void => {
                 if (picture === null || button.dataset.src === undefined) {
                     return;
                 }
-                picture.src = button.dataset.src;
-                picture.alt = button.dataset.alt ?? "";
+                // The clip's button brings the clip back; any other shows that screenshot and stops it.
+                const playsClip: boolean = clip !== null && button.dataset.video !== undefined;
+                if (clip !== null) {
+                    clip.hidden = !playsClip;
+                    if (playsClip && !still) {
+                        void clip.play().catch((): void => {});
+                    } else {
+                        clip.pause();
+                    }
+                }
+                picture.hidden = playsClip;
+                if (!playsClip) {
+                    picture.src = button.dataset.src;
+                    picture.alt = button.dataset.alt ?? "";
+                }
                 for (const other of buttons) {
                     other.setAttribute("aria-pressed", String(other === button));
                 }
@@ -423,7 +434,7 @@ const stays = CAREER.map((career: Career) => ({
         container-type: inline-size;
     }
 
-    /* A wide card takes the whole row, the picture or diagram on the left and the words on the right, so a
+    /* Every card takes the whole row (jmkang 11-30: one project a row, the same for all), the picture or diagram on the left and the words on the right, so a
        five-step chain has room to read across and no picture card is left alone in a row. On a narrow
        row they stack, the picture on top. */
     .job.wide {
@@ -537,7 +548,25 @@ const stays = CAREER.map((career: Career) => ({
     }
 
     /* The buttons give way on a narrow card instead of pushing the strip past its edge. */
+    /* The clip's button: a play triangle over its poster. */
+    .strip .play {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(8, 11, 18, 0.35);
+    }
+
+    .strip .play::before {
+        content: "";
+        border-left: 9px solid var(--text);
+        border-top: 6px solid transparent;
+        border-bottom: 6px solid transparent;
+        margin-left: 2px;
+    }
+
     .strip button {
+        position: relative;
         flex: 0 1 auto;
         width: 52px;
         min-width: 0;

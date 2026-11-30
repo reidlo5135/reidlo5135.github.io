@@ -158,12 +158,18 @@ const isWork: boolean = WORK_SLUGS.has(slugOf(root));
         font-size: 22px;
     }
 
-    .body :global(img) {
+    .body :global(img),
+    .body :global(video) {
         display: block;
         max-width: 100%;
         height: auto;
         border: 1px solid var(--border);
         border-radius: var(--radius);
+    }
+
+    /* A clip fills the column; a picture keeps its own size up to it. */
+    .body :global(video) {
+        width: 100%;
     }
 
     .body :global(figure:not(.diagram)) {

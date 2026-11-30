@@ -9,10 +9,12 @@ export interface Link {
     readonly icon: "github" | "linkedin" | "blog" | "mail";
 }
 
-/** A screenshot on an experience card. */
+/** A screenshot on an experience card; with `video`, the screenshot is that clip's poster and the clip plays. */
 export interface Shot {
     readonly src: string;
     readonly alt: Localized;
+    /** A short silent screen recording (WebM), looping on the card while it is in view. */
+    readonly video?: string;
 }
 
 /** One stage of a project's main data flow, drawn as a box on its card. */
@@ -181,6 +183,8 @@ export const CAREER: readonly Career[] = [
             {
                 mark: "app",
                 shots: [
+                    {
+                    },
                 ],
                 summary: {
                     ko: "로봇 한 대를 현장에 내보내기까지의 산출물 — 로봇 모델, 파라미터, 맵 · 월드, 작업, 시뮬레이션, 하드웨어 — 을 프로젝트 하나에서 단계별로 만들고, 버전을 매겨 릴리스로 묶는 엔지니어링 앱.",
@@ -206,6 +210,11 @@ export const CAREER: readonly Career[] = [
                 title: { ko: "Robot Engineering Studio (RES)", en: "Robot Engineering Studio (RES)" },
                 mark: "app",
                 shots: [
+                    {
+                        src: "/projects/res/tour.webp",
+                        video: "/projects/res/tour.webm",
+                        alt: { ko: "RES 시뮬레이션 로봇 관제 둘러보기(영상)", en: "RES on a simulation robot (video)" },
+                    },
                     { src: "/projects/res/dashboard-dark.webp", alt: { ko: "RES 관제 대시보드", en: "RES dashboard" } },
                     { src: "/projects/res/launcher-dark.webp", alt: { ko: "RES 함대 런처", en: "RES fleet launcher" } },
                     { src: "/projects/res/teleop.webp", alt: { ko: "RES 원격 운전", en: "RES teleoperation" } },
