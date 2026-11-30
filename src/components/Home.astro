@@ -8,8 +8,8 @@ import Flow from "./Flow.astro";
 import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, tenure } from "../i18n";
-import type { AiPractice, Career, CareerProject, Education, Localized, Shot, Skill, SkillGroup } from "../profile";
-import { AI_PRACTICE, CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS } from "../profile";
+import type { AiPractice, Career, CareerProject, Education, Localized, Shot, Skill, SkillGroup, SkillIcon } from "../profile";
+import { AI_PRACTICE, CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, workPagesIn } from "../projects";
 
@@ -123,8 +123,25 @@ const stays = CAREER.map((career: Career) => ({
                                                     ))}
                                                 </ul>
                                                 <div class="job-foot">
-                                                    <ul class="chips">
-                                                        {job.stack.map((item: string) => <li>{item}</li>)}
+                                                    <ul class="stack" aria-label={t.stack}>
+                                                        {job.stack.map((item: string) => {
+                                                            const icon: SkillIcon = stackIcon(item);
+                                                            return (
+                                                                <li data-tip={item}>
+                                                                    {"tile" in icon ? (
+                                                                        <img class="tile" src={icon.tile} alt={item} width="28" height="28" loading="lazy" decoding="async" />
+                                                                    ) : "logo" in icon ? (
+                                                                        <span class="tile drawn">
+                                                                            <img src={icon.logo} alt={item} width="16" height="16" loading="lazy" decoding="async" />
+                                                                        </span>
+                                                                    ) : (
+                                                                        <span class="tile drawn word" role="img" aria-label={item}>
+                                                                            {icon.word}
+                                                                        </span>
+                                                                    )}
+                                                                </li>
+                                                            );
+                                                        })}
                                                     </ul>
                                                     {page !== undefined && (
                                                         <span class="more" aria-hidden="true">
@@ -526,7 +543,8 @@ const stays = CAREER.map((career: Career) => ({
         outline-offset: 2px;
     }
 
-    /* The picture on top, as on the project cards; a strip of the other screens over its lower right. */
+    /* The picture on top, as on the project cards; a strip of the other screens centred along its bottom,
+       the same place on every card (jmkang 11-30). */
     .frame {
         position: relative;
     }
@@ -535,8 +553,9 @@ const stays = CAREER.map((career: Career) => ({
     .strip {
         position: absolute;
         z-index: 2;
-        right: 10px;
+        left: 50%;
         bottom: 10px;
+        transform: translateX(-50%);
         display: flex;
         gap: 6px;
         max-width: calc(100% - 20px);
@@ -597,7 +616,6 @@ const stays = CAREER.map((career: Career) => ({
 
     @media (max-width: 640px) {
         .strip {
-            right: 8px;
             bottom: 8px;
             gap: 4px;
             padding: 4px;
@@ -660,6 +678,63 @@ const stays = CAREER.map((career: Career) => ({
         align-items: flex-start;
         gap: 10px;
         padding-top: 6px;
+    }
+
+    /* The stack as small tool tiles (the skills panel's icons at 28px); the item's full name shows on hover. */
+    .stack {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .stack li {
+        position: relative;
+        z-index: 2;
+    }
+
+    .stack .tile {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+    }
+
+    .stack .drawn img {
+        width: 16px;
+        height: 16px;
+    }
+
+    .stack .word {
+        font-size: 8.5px;
+        letter-spacing: 0;
+    }
+
+    .stack li::after {
+        content: attr(data-tip);
+        position: absolute;
+        bottom: calc(100% + 6px);
+        left: 50%;
+        padding: 3px 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: #151a23;
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 11px;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, 2px);
+        transition:
+            opacity 0.12s,
+            transform 0.12s;
+    }
+
+    .stack li:hover::after {
+        opacity: 1;
+        transform: translate(-50%, 0);
     }
 
     .more {
