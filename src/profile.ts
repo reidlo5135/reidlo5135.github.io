@@ -213,7 +213,7 @@ export const CAREER: readonly Career[] = [
                     {
                         src: "/projects/res/tour.webp",
                         video: "/projects/res/tour.webm",
-                        alt: { ko: "RES 시뮬레이션 로봇 관제 둘러보기(영상)", en: "RES on a simulation robot (video)" },
+                        alt: { ko: "RES — 경로를 도는 로봇의 대시보드와 키보드 원격 운전(영상)", en: "RES — a robot on its route, then driven by keyboard (video)" },
                     },
                     { src: "/projects/res/dashboard-dark.webp", alt: { ko: "RES 관제 대시보드", en: "RES dashboard" } },
                     { src: "/projects/res/launcher-dark.webp", alt: { ko: "RES 함대 런처", en: "RES fleet launcher" } },
