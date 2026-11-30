@@ -204,7 +204,7 @@ export const CAREER: readonly Career[] = [
                         en: "2D map and 3D world, a task editor that attaches tasks to path nodes, and simulation with telemetry charts",
                     },
                 ],
-                stack: ["ROS 2", "Nav2"],
+                stack: ["React 19", "TypeScript", "C++17", "Three.js", "NestJS", "TypeORM", "PostgreSQL", "ROS 2 Jazzy", "Nav2", "Gazebo", "URDF", "WebSocket", "Node-API"],
             },
             {
                 title: { ko: "Robot Engineering Studio (RES)", en: "Robot Engineering Studio (RES)" },
@@ -269,7 +269,7 @@ export const CAREER: readonly Career[] = [
                         en: "One React screen shared by the web app and the Electron desktop app",
                     },
                 ],
-                stack: ["React 18", "TypeScript", "Three.js", "Electron", "MQTT.js", "WebSocket"],
+                stack: ["React 18", "TypeScript", "Three.js", "Electron", "MQTT.js", "WebSocket", "MCP", "Ollama"],
                 slug: "ros-rcs",
             },
             {
@@ -294,7 +294,7 @@ export const CAREER: readonly Career[] = [
                         en: "A Qt 6 operations app, an MQTT robot API, and an AI command handler (MCP) beside a local LLM",
                     },
                 ],
-                stack: ["ROS 2 Humble", "C++17", "BehaviorTree.CPP", "slam_toolbox", "Qt 6", "MQTT"],
+                stack: ["Qt 6", "C++17", "ROS 2 Humble", "slam_toolbox", "BehaviorTree.CPP", "MQTT", "Ollama"],
                 shots: [
                     {
                         src: "/projects/amr/drive.webp",
@@ -579,38 +579,72 @@ const BRAND: string = "https://cdn.simpleicons.org/";
 const skill = (label: string, id: string): Skill => ({ label, icon: { tile: `${SKILL}${id}` } });
 
 /**
- * A work card's stack item as a small tool icon, from the same sets as the skills panel; an item with
- * no icon of its own gets a short word on a drawn tile. The full item ("React 19") is its label.
+ * A work card's stack as small tool icons, from the same sets as the skills panel; an item with no icon
+ * of its own gets a short word on a drawn tile. The full item ("React 19") is its label.
+ *
+ * The table is also the order every card shows its stack in - the RES card's order, widened (jmkang
+ * 11-30): screen framework, language, graphics, server, ORM, database, app shell, robotics, links to the
+ * robot, AI, then tooling and data. An item the table doesn't know goes last, as a word.
  */
 const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
+    // screen framework
+    [/^React/, { tile: `${SKILL}react` }],
+    [/^Qt/, { tile: `${SKILL}qt` }],
+    // language
+    [/^TypeScript$/, { tile: `${SKILL}ts` }],
+    [/^C\+\+/, { tile: `${TECH_ICON}c++.png` }],
+    [/^C$/, { tile: `${TECH_ICON}c.png` }],
+    [/^Python/, { tile: `${SKILL}py` }],
+    // graphics
+    [/^Three\.js$/, { tile: `${SKILL}threejs` }],
+    // server
+    [/^NestJS$/, { tile: `${SKILL}nest` }],
+    // ORM
+    [/^TypeORM$/, { logo: `${BRAND}typeorm` }],
+    [/^Prisma$/, { tile: `${SKILL}prisma` }],
+    // database
+    [/^PostgreSQL$/, { tile: `${SKILL}postgres` }],
+    [/^MariaDB$/, { logo: `${BRAND}mariadb` }],
+    // app shell
+    [/^Electron$/, { tile: `${SKILL}electron` }],
+    [/^Capacitor$/, { logo: `${BRAND}capacitor` }],
+    // robotics
     [/^ROS 2/, { tile: `${SKILL}ros` }],
     [/^Nav2$/, { word: "Nav2" }],
     [/^(slam_toolbox|SLAM)$/, { word: "SLAM" }],
-    [/^MQTT/, { tile: `${TECH_ICON}mqtt.png` }],
-    [/^Docker$/, { tile: `${SKILL}docker` }],
-    [/^TypeScript$/, { tile: `${SKILL}ts` }],
-    [/^React/, { tile: `${SKILL}react` }],
-    [/^Three\.js$/, { tile: `${SKILL}threejs` }],
-    [/^Electron$/, { tile: `${SKILL}electron` }],
-    [/^Capacitor$/, { logo: `${BRAND}capacitor` }],
-    [/^Qt/, { tile: `${SKILL}qt` }],
-    [/^NestJS$/, { tile: `${SKILL}nest` }],
-    [/^PostgreSQL$/, { tile: `${SKILL}postgres` }],
-    [/^MariaDB$/, { logo: `${BRAND}mariadb` }],
-    [/^Prisma$/, { tile: `${SKILL}prisma` }],
-    [/^C\+\+/, { tile: `${TECH_ICON}c++.png` }],
-    [/^Python/, { tile: `${SKILL}py` }],
-    [/^Pandas$/, { logo: `${BRAND}pandas` }],
     [/^BehaviorTree/, { word: "BT" }],
-    [/^OpenAI/, { word: "AI" }],
+    [/^Gazebo$/, { word: "GZ" }],
+    [/^URDF/, { word: "URDF" }],
+    // links to the robot
+    [/^MQTT/, { tile: `${TECH_ICON}mqtt.png` }],
     [/^WebSocket$/, { word: "WS" }],
+    [/^Node-API$/, { word: "NAPI" }],
     [/^TCP\/IP$/, { word: "TCP" }],
+    [/^CAN$/, { word: "CAN" }],
+    [/^UART$/, { word: "UART" }],
+    // AI
+    [/^MCP$/, { logo: `${BRAND}modelcontextprotocol/ffffff` }],
+    [/^Ollama$/, { logo: `${BRAND}ollama/ffffff` }],
+    [/^OpenAI/, { word: "AI" }],
+    // tooling and data
+    [/^Docker$/, { tile: `${SKILL}docker` }],
+    [/^Pandas$/, { logo: `${BRAND}pandas` }],
     [/^JSON/, { word: "JSON" }],
 ];
+
+const stackRank = (item: string): number => {
+    const at: number = STACK_ICONS.findIndex(([pattern]: readonly [RegExp, SkillIcon]): boolean => pattern.test(item));
+    return at === -1 ? STACK_ICONS.length : at;
+};
 
 export function stackIcon(item: string): SkillIcon {
     const found: readonly [RegExp, SkillIcon] | undefined = STACK_ICONS.find(([pattern]: readonly [RegExp, SkillIcon]): boolean => pattern.test(item));
     return found !== undefined ? found[1] : { word: item };
+}
+
+/** A stack in the one order every card keeps (see STACK_ICONS). */
+export function orderedStack(stack: readonly string[]): string[] {
+    return [...stack].sort((a: string, b: string): number => stackRank(a) - stackRank(b));
 }
 
 export const SKILL_GROUPS: readonly SkillGroup[] = [

@@ -9,7 +9,7 @@ import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Link, Localized, Skill, SkillGroup } from "../profile";
-import { AI_PRACTICE, CAREER, INTRO, LINKS, PROFILE, SKILL_GROUPS } from "../profile";
+import { AI_PRACTICE, CAREER, INTRO, LINKS, PROFILE, SKILL_GROUPS, orderedStack } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
@@ -135,7 +135,7 @@ const labels = {
                                                 ))}
                                             </ul>
                                             <ul class="chips">
-                                                {job.stack.map((item: string) => <li>{item}</li>)}
+                                                {orderedStack(job.stack).map((item: string) => <li>{item}</li>)}
                                             </ul>
                                             {href !== undefined && (
                                                 <a class="more" href={href}>
