@@ -246,9 +246,9 @@ export const CAREER: readonly Career[] = [
                 title: { ko: "Robot Control System (RCS)", en: "Robot Control System (RCS)" },
                 mark: "app",
                 shots: [
-                    { src: "/projects/rcs/manual.webp", alt: { ko: "RCS Manual 탭 — 창고 지도 위 경유점 3개 경로 주행", en: "RCS Manual tab — a three-waypoint route across a warehouse map" } },
-                    { src: "/projects/rcs/manual-zoom.webp", alt: { ko: "RCS 로봇 추적 확대 — 로봇 모델 · 라이다 스캔 · 지역 코스트맵", en: "RCS follow-robot close-up — robot model, LiDAR scan, local costmap" } },
-                    { src: "/projects/rcs/ai.webp", alt: { ko: "RCS AI 탭 — 자연어 명령으로 목표 지점 주행", en: "RCS AI tab — driving to a goal from a natural-language request" } },
+                    { src: "/projects/rcs/manual.webp", alt: { ko: "RCS Manual 탭 — 시뮬레이션 로봇이 경유점 3개 경로를 주행하는 중", en: "RCS Manual tab — a simulation robot driving a three-waypoint route" } },
+                    { src: "/projects/rcs/ai.webp", alt: { ko: "RCS AI 탭 — 채팅으로 내린 주행 명령과 주행 이벤트", en: "RCS AI tab — a drive ordered in chat and its navigation events" } },
+                    { src: "/projects/rcs/ai-done.webp", alt: { ko: "RCS AI 탭 — 채팅으로 보낸 주행의 완료 보고", en: "RCS AI tab — the chat-ordered drive reported complete" } },
                 ],
                 period: "2026.04",
                 summary: {
