@@ -9,7 +9,7 @@ import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Education, Localized, Shot, Skill, SkillGroup, SkillIcon } from "../profile";
-import { AI_PRACTICE, CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS, orderedStack, stackIcon } from "../profile";
+import { AI_PRACTICE, CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS, iconStack, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, workPagesIn } from "../projects";
 
@@ -124,7 +124,7 @@ const stays = CAREER.map((career: Career) => ({
                                                 </ul>
                                                 <div class="job-foot">
                                                     <ul class="stack" aria-label={t.stack}>
-                                                        {orderedStack(job.stack).map((item: string) => {
+                                                        {iconStack(job.stack).map((item: string) => {
                                                             const icon: SkillIcon = stackIcon(item);
                                                             return (
                                                                 <li data-tip={item}>
@@ -134,11 +134,7 @@ const stays = CAREER.map((career: Career) => ({
                                                                         <span class="tile drawn">
                                                                             <img src={icon.logo} alt={item} width="16" height="16" loading="lazy" decoding="async" />
                                                                         </span>
-                                                                    ) : (
-                                                                        <span class="tile drawn word" role="img" aria-label={item}>
-                                                                            {icon.word}
-                                                                        </span>
-                                                                    )}
+                                                                    ) : null}
                                                                 </li>
                                                             );
                                                         })}
@@ -704,11 +700,6 @@ const stays = CAREER.map((career: Career) => ({
     .stack .drawn img {
         width: 16px;
         height: 16px;
-    }
-
-    .stack .word {
-        font-size: 8.5px;
-        letter-spacing: 0;
     }
 
     .stack li::after {
