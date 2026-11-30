@@ -671,6 +671,11 @@ export function orderedStack(stack: readonly string[]): string[] {
     return [...stack].sort((a: string, b: string): number => stackRank(a) - stackRank(b));
 }
 
+/** What a card draws: the ordered stack, without the items that have no real logo (Nav2, GZ, WS, ...). */
+export function iconStack(stack: readonly string[]): string[] {
+    return orderedStack(stack).filter((item: string): boolean => !("word" in stackIcon(item)));
+}
+
 export const SKILL_GROUPS: readonly SkillGroup[] = [
     {
         title: { ko: "로봇", en: "Robotics" },
