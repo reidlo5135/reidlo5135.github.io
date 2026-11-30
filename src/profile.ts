@@ -640,7 +640,7 @@ const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
     [/^Gazebo$/, { word: "GZ" }],
     [/^URDF/, { word: "URDF" }],
     // links to the robot
-    [/^MQTT/, { tile: `${TECH_ICON}mqtt.png` }],
+    [/^MQTT/, { logo: `${BRAND}mqtt/c45bc4` }],
     [/^WebSocket$/, { word: "WS" }],
     [/^Node-API$/, { word: "NAPI" }],
     [/^TCP\/IP$/, { word: "TCP" }],
@@ -678,7 +678,7 @@ export const SKILL_GROUPS: readonly SkillGroup[] = [
             skill("ROS 2 (rclcpp · rclpy)", "ros"),
             { label: "Nav2", icon: { word: "Nav2" } },
             { label: "SLAM", icon: { word: "SLAM" } },
-            { label: "MQTT", icon: { tile: `${TECH_ICON}mqtt.png` } },
+            { label: "MQTT", icon: { logo: `${BRAND}mqtt/c45bc4` } },
             skill("Docker", "docker"),
         ],
     },
