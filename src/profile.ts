@@ -76,8 +76,21 @@ export interface Skill {
     readonly icon: SkillIcon;
 }
 
+/** One line of proof under a skill area, linked to the work it comes from. */
+export interface SkillEvidence {
+    readonly text: Localized;
+    /** The work project's page, where there is one. */
+    readonly slug?: string;
+}
+
+/** An area under Skills: where I stand in one line, the work that shows it, and the tools. */
 export interface SkillGroup {
-    readonly title: Localized;
+    /** The anchor (#skills-<id>) and the menu entry under Skills. */
+    readonly id: string;
+    /** In English on both pages: technical terms stay as they are (jmkang 11-30). */
+    readonly title: string;
+    readonly level: Localized;
+    readonly evidence: readonly SkillEvidence[];
     readonly items: readonly Skill[];
 }
 
@@ -662,17 +675,125 @@ export function iconStack(stack: readonly string[]): string[] {
 
 export const SKILL_GROUPS: readonly SkillGroup[] = [
     {
-        title: { ko: "로봇", en: "Robotics" },
+        id: "robotics",
+        title: "Robotics",
+        level: {
+            ko: "ROS 2 로봇 소프트웨어를 3년 넘게 실차와 시뮬레이션에서 다뤘습니다. 내비게이션 스택을 직접 짜고, 차량 · 센서 인터페이스와 관제 연동을 맡았습니다.",
+            en: "Over three years of ROS 2 robot software on real vehicles and in simulation: a navigation stack written from scratch, vehicle and sensor interfaces, and links to fleet control.",
+        },
+        evidence: [
+            {
+                text: {
+                    ko: "Nav2 를 설정해 쓰는 대신 코스트맵 · 전역/지역 계획 · BT 내비게이터 · 복구 · 모션 제어를 C++17 로 직접 짠 내비게이션 스택",
+                    en: "A navigation stack with its own costmap, global and local planning, BT navigator, recovery and motion control in C++17, instead of configuring Nav2",
+                },
+                slug: "ros-amr-navigation",
+            },
+            {
+                text: {
+                    ko: "SocketCAN 차량 제어(50 ms 재전송 · 1 s 워치독), GPS · IMU UART 드라이버, Ackermann 모션 컨트롤러",
+                    en: "SocketCAN vehicle control (resent every 50 ms, 1 s watchdog), GPS and IMU UART drivers, an Ackermann motion controller",
+                },
+                slug: "ros-vehicle-control",
+            },
+            {
+                text: { ko: "GPS ↔ SLAM 좌표 정합 노드 — 현장마다 YAML 로 보정", en: "A GPS ↔ SLAM conversion node, calibrated per site in YAML" },
+                slug: "ros-gps-slam-conversion",
+            },
+            {
+                text: { ko: "외부 TCP/IP · MQTT 관제 명령을 ROS 2 작업으로 바꾸는 통합 컨트롤러", en: "An integrated controller turning TCP/IP and MQTT fleet commands into ROS 2 tasks" },
+                slug: "wavem-delivery-trial",
+            },
+            {
+                text: {
+                    ko: "ROS 2 파라미터를 구동 · 센서 · 위치 추정 · Nav2 계층으로 나눠 노드와 토픽 흐름으로 보여 주는 엔지니어링 도구",
+                    en: "An engineering tool that splits ROS 2 parameters into drive, sensor, localization and Nav2 layers and draws their nodes and topics",
+                },
+            },
+        ],
         items: [
             skill("ROS 2 (rclcpp · rclpy)", "ros"),
             { label: "Nav2", icon: { word: "Nav2" } },
             { label: "SLAM", icon: { word: "SLAM" } },
+            { label: "C++", icon: { tile: `${TECH_ICON}c++.png` } },
+            { label: "C", icon: { tile: `${TECH_ICON}c.png` } },
+            skill("Python", "py"),
             { label: "MQTT", icon: { logo: `${BRAND}mqtt/c45bc4` } },
             skill("Docker", "docker"),
         ],
     },
     {
-        title: { ko: "화면", en: "Front end" },
+        id: "backend",
+        title: "Backend",
+        level: {
+            ko: "로봇 데이터를 관리하는 서버를 도메인 모델과 API 부터 설계해 구현합니다. 데이터 적재 · 검증 파이프라인까지 맡았습니다.",
+            en: "Servers that manage robot data, designed from the domain model and the API down, and the pipelines that load and check data.",
+        },
+        evidence: [
+            {
+                text: {
+                },
+            },
+            {
+                text: { ko: "RES 관리 서버(NestJS · PostgreSQL)와, SLAM 지도를 3D 월드로 바꾸는 패키지", en: "The RES management server (NestJS, PostgreSQL) and a package that turns a SLAM map into a 3D world" },
+                slug: "res",
+            },
+            {
+                text: {
+                    ko: "Jira 를 묶은 사내 업무 시스템: 정책 · 권한 설계, RDBMS 연동과 API 설계(NestJS · Prisma · MariaDB)",
+                    en: "An internal business system on Jira: policy and permission design, RDBMS and API design (NestJS, Prisma, MariaDB)",
+                },
+                slug: "mn-business-system",
+            },
+            {
+                text: {
+                    ko: "엑셀 원본을 JSON/JSONL 로 바꾸는 Python ETL — 단계마다 검증 규칙, KPI 자동 리포트",
+                    en: "A Python ETL from raw spreadsheets to JSON/JSONL, with checks at each stage and automatic KPI reports",
+                },
+                slug: "mn-transport-analysis",
+            },
+        ],
+        items: [
+            skill("Node.js", "nodejs"),
+            skill("NestJS", "nest"),
+            { label: "TypeORM", icon: { logo: `${BRAND}typeorm` } },
+            skill("PostgreSQL", "postgres"),
+            skill("Spring Boot", "spring"),
+            skill("Java", "java"),
+            skill("Kotlin", "kotlin"),
+        ],
+    },
+    {
+        id: "frontend",
+        title: "Frontend",
+        level: {
+            ko: "운영자가 매일 쓰는 화면 — 관제 대시보드, 원격 운전, 엔지니어링 도구 — 을 React · Three.js 로 만들고, 한 소스를 웹 · 데스크톱 · 모바일에 싣습니다.",
+            en: "The screens operators use every day - fleet dashboards, teleoperation, engineering tools - in React and Three.js, one source shipped to web, desktop and mobile.",
+        },
+        evidence: [
+            {
+                text: { ko: "2D 지도 · 3D 월드 대시보드와, 기어가 곧 안전 잠금인 원격 운전 콕핏", en: "A 2D map and 3D world dashboard, and a teleoperation cockpit where the gear is the safety lock" },
+                slug: "res",
+            },
+            {
+                text: { ko: "GUI 한 소스를 웹 · Electron 데스크톱 · Capacitor 모바일에", en: "One GUI source on the web, on the desktop with Electron and on mobile with Capacitor" },
+                slug: "res",
+            },
+            {
+                text: { ko: "브라우저 안의 MQTT.js 로 브로커에 바로 붙는 3D 운영 콘솔", en: "A 3D operations console that talks to the broker straight from the browser with MQTT.js" },
+                slug: "ros-rcs",
+            },
+            {
+                text: {
+                    ko: "단계별 아티팩트 보드, 파라미터 계층 다이어그램, 경로 노드마다 작업을 붙이는 작업 편집기",
+                    en: "A per-stage artifact board, parameter layer diagrams, and a task editor that hangs tasks on route nodes",
+                },
+            },
+            {
+                text: { ko: "Qt 6 운영 앱", en: "A Qt 6 operations app" },
+                slug: "ros-amr-navigation",
+            },
+        ],
         items: [
             skill("TypeScript", "ts"),
             skill("React", "react"),
@@ -683,23 +804,33 @@ export const SKILL_GROUPS: readonly SkillGroup[] = [
         ],
     },
     {
-        title: { ko: "서버", en: "Back end" },
-        items: [
-            skill("NestJS", "nest"),
-            skill("Spring Boot", "spring"),
-            { label: "TypeORM", icon: { logo: `${BRAND}typeorm` } },
-            skill("PostgreSQL", "postgres"),
+        id: "ai",
+        title: "AI",
+        level: {
+            ko: "AI 를 제품 기능으로 넣는 일과, AI 에이전트를 팀으로 꾸려 개발하는 일을 함께 합니다.",
+            en: "AI built into products, and AI agents run as a team to build them.",
+        },
+        evidence: [
+            {
+                text: {
+                    ko: "채팅으로 내린 명령을 로봇 주행으로 잇는 MCP 서버와 로컬 LLM(Ollama) — RCS 의 AI 탭",
+                    en: "An MCP server and a local LLM (Ollama) that turn a chat command into a drive - the RCS AI tab",
+                },
+                slug: "ros-rcs",
+            },
+            {
+                text: { ko: "AMR 내비게이션 스택 곁의 AI 명령 처리기(MCP)", en: "An AI command handler (MCP) beside the AMR navigation stack" },
+                slug: "ros-amr-navigation",
+            },
+            {
+                text: { ko: "OpenAI API 로 DES 기반 KPI · 재무 · 현금흐름 분석 자동화", en: "DES-based KPI, finance and cash-flow analysis automated with the OpenAI API" },
+                slug: "mn-business-system",
+            },
         ],
-    },
-    {
-        title: { ko: "언어", en: "Languages" },
         items: [
-            { label: "C++", icon: { tile: `${TECH_ICON}c++.png` } },
-            { label: "C", icon: { tile: `${TECH_ICON}c.png` } },
-            skill("Python", "py"),
-            skill("TypeScript", "ts"),
-            skill("Java", "java"),
-            skill("Kotlin", "kotlin"),
+            { label: "MCP", icon: { logo: `${BRAND}modelcontextprotocol/ffffff` } },
+            { label: "Ollama", icon: { logo: `${BRAND}ollama/ffffff` } },
+            { label: "OpenAI API", icon: { word: "OpenAI" } },
         ],
     },
 ];
