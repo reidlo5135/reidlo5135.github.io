@@ -215,6 +215,8 @@ export const CAREER: readonly Career[] = [
                         video: "/projects/res/tour.webm",
                         alt: { ko: "RES — 경로를 도는 로봇의 대시보드와 키보드 원격 운전(영상)", en: "RES — a robot on its route, then driven by keyboard (video)" },
                     },
+                    { src: "/projects/res/route.webp", alt: { ko: "RES 경로 — ROUTE#144(곡률 사다리, 67노드)", en: "RES routes — ROUTE#144 (curvature ladder, 67 nodes)" } },
+                    { src: "/projects/res/statistics.webp", alt: { ko: "RES 통계 — 1,519회 주행의 지표 카드", en: "RES statistics — metric cards over 1,519 runs" } },
                     { src: "/projects/res/dashboard-dark.webp", alt: { ko: "RES 관제 대시보드", en: "RES dashboard" } },
                     { src: "/projects/res/launcher-dark.webp", alt: { ko: "RES 함대 런처", en: "RES fleet launcher" } },
                     { src: "/projects/res/teleop.webp", alt: { ko: "RES 원격 운전", en: "RES teleoperation" } },

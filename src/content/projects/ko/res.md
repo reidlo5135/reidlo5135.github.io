@@ -13,7 +13,7 @@ tab: 개요
 
 <figure>
 <video src="/projects/res/tour.webm" poster="/projects/res/tour.webp" width="1440" height="900" controls muted loop playsinline autoplay preload="metadata"></video>
-<figcaption>시뮬레이션 로봇 두 대에 붙은 채로 — TB3 #03 이 경로를 반복 주행하는 대시보드 → 경로 → 통계 → 로봇을 TB3 #04 로 바꿔 원격 운전 화면에서 키보드로 직접 운전해 창고 통로를 약 9 m 달림(D 기어 · 가속 · 브레이크 · P). 녹화 중에는 #04 로 가는 <code>/cmd_vel</code> 만 내보내고 다른 명령은 모두 막았다.</figcaption>
+<figcaption>시뮬레이션 로봇 두 대에 붙은 채로 — TB3 #03 이 경로를 반복 주행하는 대시보드(10초) → TB3 #04 를 원격 운전 화면에서 키보드로 직접 운전해 창고 통로를 달림(10초). 녹화 중에는 #04 로 가는 <code>/cmd_vel</code> 만 내보내고 다른 명령은 모두 막았다.</figcaption>
 </figure>
 
 <figure>
