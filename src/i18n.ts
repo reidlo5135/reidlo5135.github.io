@@ -7,6 +7,11 @@ interface Strings {
     readonly greeting: string;
     readonly about: string;
     readonly career: string;
+    /** The menu heading over the work and the research & side projects. */
+    readonly projectsMenu: string;
+    /** Under Skills > AI: what AI does inside the products, and how AI works in my engineering. */
+    readonly aiInProducts: string;
+    readonly aiInEngineering: string;
     readonly ai: string;
     readonly present: string;
     readonly details: string;
@@ -33,7 +38,10 @@ export const STRINGS: Record<Lang, Strings> = {
         title: "강준모 — 로보틱스 프로덕트 엔지니어",
         greeting: "기획부터 설계를 거쳐 구현까지, ROS 에서 백엔드를 거쳐 프론트엔드까지",
         about: "소개",
-        career: "실무 프로젝트",
+        career: "실무 경험",
+        projectsMenu: "프로젝트",
+        aiInProducts: "In products",
+        aiInEngineering: "In engineering",
         ai: "AI 활용",
         present: "현재",
         details: "프로젝트 페이지",
@@ -42,15 +50,15 @@ export const STRINGS: Record<Lang, Strings> = {
         flow: "데이터 흐름",
         pdf: "포트폴리오 PDF 다운로드",
         education: "학력",
-        projects: "연구 · 사이드 프로젝트",
+        projects: "연구 / 사이드",
         skills: "기술",
         personal: "개인",
         work: "업무",
         role: "역할",
         period: "기간",
         stack: "기술",
-        back: "← 연구 · 사이드 프로젝트",
-        backWork: "← 실무 프로젝트",
+        back: "← 연구 / 사이드",
+        backWork: "← 실무 경험",
         otherLang: "English",
         menu: "메뉴",
     },
@@ -58,7 +66,10 @@ export const STRINGS: Record<Lang, Strings> = {
         title: "Junmo Kang — Robotics Product Engineer",
         greeting: "From planning through design to build, from ROS through the back end to the front end",
         about: "About",
-        career: "Work projects",
+        career: "Work experience",
+        projectsMenu: "Projects",
+        aiInProducts: "In products",
+        aiInEngineering: "In engineering",
         ai: "Working with AI",
         present: "Present",
         details: "Project page",
@@ -67,15 +78,15 @@ export const STRINGS: Record<Lang, Strings> = {
         flow: "data flow",
         pdf: "Download the portfolio (PDF)",
         education: "Education",
-        projects: "Research & side projects",
+        projects: "Research / side",
         skills: "Skills",
         personal: "Personal",
         work: "Work",
         role: "Role",
         period: "Period",
         stack: "Stack",
-        back: "← Research & side projects",
-        backWork: "← Work projects",
+        back: "← Research / side",
+        backWork: "← Work experience",
         otherLang: "한국어",
         menu: "Menu",
     },

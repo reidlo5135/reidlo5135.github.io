@@ -8,7 +8,7 @@ import Flow from "./Flow.astro";
 import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, tenure } from "../i18n";
-import type { AiPractice, Career, CareerProject, Education, Localized, Shot, Skill, SkillGroup, SkillIcon } from "../profile";
+import type { AiPractice, Career, CareerProject, Education, Localized, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon } from "../profile";
 import { AI_PRACTICE, CAREER, EDUCATION, INTRO, PROFILE, SKILL_GROUPS, iconStack, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, workPagesIn } from "../projects";
@@ -174,28 +174,6 @@ const stays = CAREER.map((career: Career) => ({
     }
 
     {
-        AI_PRACTICE.length > 0 && (
-            <Panel id="ai" icon="cpu" title={t.ai}>
-                <ul class="practices">
-                    {AI_PRACTICE.map((practice: AiPractice) => (
-                        <li class="practice">
-                            <h3>{practice.title[lang]}</h3>
-                            <p>{practice.body[lang]}</p>
-                            {practice.points !== undefined && (
-                                <ul class="points">
-                                    {practice.points.map((point: Localized) => (
-                                        <li>{point[lang]}</li>
-                                    ))}
-                                </ul>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            </Panel>
-        )
-    }
-
-    {
         sideProjects.length > 0 && (
             <Panel id="projects" icon="folder" title={t.projects} aside={String(sideProjects.length)}>
                 <ul class="grid">
@@ -208,29 +186,73 @@ const stays = CAREER.map((career: Career) => ({
     }
 
     <Panel id="skills" icon="code" title={t.skills}>
-        <div class="skills">
+        {/* One area a row: where I stand, the work that shows it (each line opens that project), the tools. */}
+        <div class="areas">
             {
-                SKILL_GROUPS.map((group: SkillGroup) => (
-                    <div>
-                        <h3 class="label">{group.title[lang]}</h3>
-                        <ul class="tiles">
-                            {group.items.map((item: Skill) => (
-                                <li>
-                                    {"tile" in item.icon ? (
-                                        <img class="tile" src={item.icon.tile} alt="" width="48" height="48" loading="lazy" decoding="async" />
-                                    ) : "logo" in item.icon ? (
-                                        <span class="tile drawn">
-                                            <img src={item.icon.logo} alt="" width="28" height="28" loading="lazy" decoding="async" />
-                                        </span>
-                                    ) : (
-                                        <span class="tile drawn word">{item.icon.word}</span>
-                                    )}
-                                    <span class="name">{item.label}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                ))
+                SKILL_GROUPS.map((group: SkillGroup) => {
+                    // Under AI, how AI works in my engineering joins what AI does in the products.
+                    const practices: readonly AiPractice[] = group.id === "ai" ? AI_PRACTICE : [];
+                    return (
+                        <section class="area" id={`skills-${group.id}`}>
+                            <div class="area-text">
+                                <h3>{group.title}</h3>
+                                <p class="level">{group.level[lang]}</p>
+                                {practices.length > 0 && <h4 class="label">{t.aiInProducts}</h4>}
+                                <ul class="evidence">
+                                    {group.evidence.map((line: SkillEvidence) => {
+                                        const page: WorkPage | undefined = pageOf(line.slug);
+                                        return (
+                                            <li>
+                                                {page !== undefined ? (
+                                                    <a href={page.href} hreflang={page.korean ? "ko" : undefined}>
+                                                        {line.text[lang]}
+                                                    </a>
+                                                ) : (
+                                                    line.text[lang]
+                                                )}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                                {practices.length > 0 && (
+                                    <>
+                                        <h4 class="label">{t.aiInEngineering}</h4>
+                                        <ul class="evidence">
+                                            {practices.map((practice: AiPractice) => (
+                                                <li>
+                                                    <strong>{practice.title[lang]}</strong> — {practice.body[lang]}
+                                                    {practice.points !== undefined && (
+                                                        <ul>
+                                                            {practice.points.map((point: Localized) => (
+                                                                <li>{point[lang]}</li>
+                                                            ))}
+                                                        </ul>
+                                                    )}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </>
+                                )}
+                            </div>
+                            <ul class="tiles">
+                                {group.items.map((item: Skill) => (
+                                    <li>
+                                        {"tile" in item.icon ? (
+                                            <img class="tile" src={item.icon.tile} alt="" width="48" height="48" loading="lazy" decoding="async" />
+                                        ) : "logo" in item.icon ? (
+                                            <span class="tile drawn">
+                                                <img src={item.icon.logo} alt="" width="28" height="28" loading="lazy" decoding="async" />
+                                            </span>
+                                        ) : (
+                                            <span class="tile drawn word">{item.icon.word}</span>
+                                        )}
+                                        <span class="name">{item.label}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    );
+                })
             }
         </div>
     </Panel>
@@ -349,35 +371,6 @@ const stays = CAREER.map((career: Career) => ({
     }
 
     /* Ways of working with AI, as cards two to a row. */
-    .practices {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-        gap: 14px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .practice {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        padding: 18px 20px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        background: var(--surface-2);
-    }
-
-    .practice h3 {
-        margin: 0;
-        font-size: 16px;
-    }
-
-    .practice p {
-        margin: 0;
-        font-size: 14px;
-    }
-
     /* Each company on a rail: a dot at its name, the line running down past its projects. */
     .companies {
         display: flex;
@@ -788,15 +781,66 @@ const stays = CAREER.map((career: Career) => ({
         list-style: none;
     }
 
-    .skills {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px;
+    .areas {
+        display: flex;
+        flex-direction: column;
     }
 
-    .skills h3 {
-        margin: 0 0 10px;
+    /* An area: its words on the left, its tools on the right; a hairline between areas. */
+    .area {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+        padding: 22px 0;
+        border-top: 1px solid var(--border);
+        scroll-margin-top: 24px;
+    }
+
+    .area:first-child {
+        padding-top: 4px;
+        border-top: none;
+    }
+
+    .area h3 {
+        margin: 0 0 6px;
+        font-family: var(--mono);
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--brand);
+    }
+
+    .level {
+        margin: 0 0 12px;
+        font-size: 15px;
+    }
+
+    .area h4 {
+        margin: 14px 0 6px;
         font-weight: 500;
+    }
+
+    .evidence {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    .evidence a {
+        color: var(--muted);
+        text-decoration: underline;
+        text-decoration-color: var(--border);
+        text-underline-offset: 3px;
+    }
+
+    .evidence a:hover,
+    .evidence a:focus-visible {
+        color: var(--text);
+        text-decoration-color: var(--brand);
     }
 
     /* A tool as a tile with its name under it - the icon sets' 48px rounded tiles; a logo or a word
@@ -860,8 +904,9 @@ const stays = CAREER.map((career: Career) => ({
             gap: 4px;
         }
 
-        .skills {
+        .area {
             grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
         }
     }
 </style>

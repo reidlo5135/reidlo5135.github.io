@@ -4,7 +4,8 @@ import type { IconName } from "./Icon.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, pdfPath } from "../i18n";
 import type { Link } from "../profile";
-import { AI_PRACTICE, CAREER, LINKS, PROFILE } from "../profile";
+import type { SkillGroup } from "../profile";
+import { CAREER, LINKS, PROFILE, SKILL_GROUPS } from "../profile";
 import { sideProjectsIn } from "../projects";
 
 interface Props {
@@ -13,22 +14,38 @@ interface Props {
     readonly otherPath: string;
 }
 
+interface NavPart {
+    readonly id: string;
+    readonly label: string;
+}
+
 interface NavItem {
     readonly id: string;
     readonly label: string;
     readonly icon: IconName;
+    /** Entries under this one: the parts of its section. */
+    readonly children?: readonly NavPart[];
 }
 
 const { lang, otherPath }: Props = Astro.props;
 const t = STRINGS[lang];
 const home: string = homePath(lang);
+// About, Projects (work, then research & side) and Skills (one entry per area) - jmkang 11-30.
+const projectParts: readonly NavPart[] = [
+    ...(CAREER.length > 0 ? [{ id: "career", label: t.career }] : []),
+    // Only when the research & side projects panel is there.
+    ...((await sideProjectsIn(lang)).length > 0 ? [{ id: "projects", label: t.projects }] : []),
+];
+const firstPart: NavPart | undefined = projectParts[0];
 const nav: readonly NavItem[] = [
     { id: "about", label: t.about, icon: "user" },
-    ...(CAREER.length > 0 ? [{ id: "career", label: t.career, icon: "briefcase" } as const] : []),
-    ...(AI_PRACTICE.length > 0 ? [{ id: "ai", label: t.ai, icon: "cpu" } as const] : []),
-    // Only when the research & side projects panel is there.
-    ...((await sideProjectsIn(lang)).length > 0 ? [{ id: "projects", label: t.projects, icon: "folder" } as const] : []),
-    { id: "skills", label: t.skills, icon: "code" },
+    ...(firstPart !== undefined ? [{ id: firstPart.id, label: t.projectsMenu, icon: "folder", children: projectParts } as const] : []),
+    {
+        id: "skills",
+        label: t.skills,
+        icon: "code",
+        children: SKILL_GROUPS.map((group: SkillGroup): NavPart => ({ id: `skills-${group.id}`, label: group.title })),
+    },
 ];
 ---
 
@@ -53,6 +70,15 @@ const nav: readonly NavItem[] = [
                         <a href={`${home}#${item.id}`}>
                             <Icon name={item.icon} /> {item.label}
                         </a>
+                        {item.children !== undefined && (
+                            <ul class="sub">
+                                {item.children.map((child: NavPart) => (
+                                    <li>
+                                        <a href={`${home}#${child.id}`}>{child.label}</a>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </li>
                 ))
             }
@@ -182,6 +208,19 @@ const nav: readonly NavItem[] = [
         color: var(--text);
     }
 
+    /* The parts of a section, hung under its entry on a thin rail. */
+    nav .sub {
+        gap: 0;
+        margin: 2px 0 6px 19px;
+        padding-left: 12px;
+        border-left: 1px solid var(--border);
+    }
+
+    nav .sub a {
+        padding: 5px 10px;
+        font-size: 13.5px;
+    }
+
     .foot {
         display: flex;
         align-items: center;
@@ -240,6 +279,11 @@ const nav: readonly NavItem[] = [
 
         nav a {
             white-space: nowrap;
+        }
+
+        /* The menu row keeps the sections; their parts are a scroll away on the page. */
+        nav .sub {
+            display: none;
         }
     }
 </style>
