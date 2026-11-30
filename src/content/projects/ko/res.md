@@ -2,10 +2,13 @@
 title: Robot Engineering Studio
 summary: 여러 대의 ROS 2 · Nav2 로봇을 한 곳에서 관제하고, 시운전하고, 원격으로 운전하는 엔지니어링 · 운영 도구. GUI 한 소스를 웹 · 데스크톱 · 모바일에 싣고, 관리 서버와 SLAM 지도를 3D 월드로 바꾸는 패키지를 함께 만들었다.
 period: 2026-08 ~ 2026-10
-role: 혼자 기획 · 설계, Claude Code 와 함께 구현 (GUI · 서버 · 3D 월드 빌더)
+role: 혼자 기획 · 설계, Claude Code 와 함께 구현 (GUI · 서버 · 3D 월드 빌더 · 로봇 런타임 NRR)
 kind: personal
-stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor, ROS 2]
+stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor, ROS 2 Jazzy, C++17]
 order: 1
+links:
+  - label: GitHub
+    href: https://github.com/reidlo5135/robot-engineering-studio
 category: application
 cover: /projects/res/dashboard-dark.webp
 tab: 개요
