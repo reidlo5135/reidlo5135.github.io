@@ -215,7 +215,43 @@ export interface AiPractice {
     readonly points?: readonly Localized[];
 }
 
-export const AI_PRACTICE: readonly AiPractice[] = [];
+export const AI_PRACTICE: readonly AiPractice[] = [
+    {
+        title: { ko: "역할별 세션 팀", en: "A team of sessions, one role each" },
+        body: {
+            ko: "Claude Code 세션마다 담당(프론트엔드 · 백엔드 · 비전 등)을 맡기고, 세션끼리 메시지로 요청 · 회신하며 한 목표를 나눠 맡게 합니다. 이 포트폴리오의 RES 녹화도 화면 세션이 백엔드 세션에 시뮬레이션 로봇 배치를 부탁해 진행했습니다.",
+            en: "Each Claude Code session gets a role (front end, back end, vision and so on), and the sessions split one goal between them, asking and answering each other in messages. The RES recordings on this site were made that way: the screen session asked the back-end session to place the simulation robots.",
+        },
+    },
+    {
+        title: { ko: "결정은 문서로", en: "Decisions live in documents" },
+        body: {
+            ko: "결정 기록과 설계 문서를 사내 위키에 두고, 세션은 그 문서를 근거로 일합니다. 위키에 반영하는 일은 제 허락 뒤에만 합니다.",
+            en: "Decision records and design documents sit in the team wiki, and the sessions work from them. Nothing is written back to the wiki without my say-so.",
+        },
+    },
+    {
+        title: { ko: "바깥으로 나가는 일은 매번 승인", en: "Anything that leaves the machine is approved each time" },
+        body: {
+            ko: "실물 로봇 송신, 위키 반영, 공개 저장소 push 는 매번 제가 승인합니다. 세션이 일하며 배운 규칙(공유 체크아웃의 커밋 범위 등)은 세션 메모리에 쌓아 다음 세션이 이어받습니다.",
+            en: "Sending to a real robot, writing to the wiki and pushing to a public repo each wait for my approval. Rules a session learns on the job (such as what a commit may touch in a shared checkout) go into session memory for the next session.",
+        },
+    },
+    {
+        title: { ko: "증거로 검증", en: "Proof, not reports" },
+        body: {
+            ko: "스크린샷 · 측정 · 겹쳐 보기로 확인한 것만 완료로 봅니다. RCS 지도에서 책상이 겹쳐 보인 것도, 화면을 실제 벽과 겹쳐 보고서야 원인이 SLAM 이 아니라 화면 코드라는 것을 찾았습니다.",
+            en: "Only what a screenshot, a measurement or an overlay shows counts as done. Doubled desks on the RCS map were traced that way: laying the screen over the real walls showed the cause was the drawing code, not SLAM.",
+        },
+    },
+    {
+        title: { ko: "큰 점검은 여러 에이전트로", en: "Large checks run as many agents" },
+        body: {
+            ko: "저장소 감사 같은 큰 점검은 여러 에이전트에 나눠 맡기고, 결과를 서로 교차 검증하게 합니다.",
+            en: "Large checks such as a repository audit are split across many agents, and their findings are checked against each other.",
+        },
+    },
+];
 
 /** The IEA card, kept whole while IEA stays off the site (IEA_VISIBLE). */
 const IEA_PROJECT: CareerProject = {
