@@ -26,7 +26,7 @@ tab: Overview
 
 ## What it is for
 
-Every robot runs its own NRR (Native Robot Runtime). The NRR drives that robot and is the authority on its state. For one robot, that is enough.
+Every robot runs its own NRR (Native Robot Runtime). The NRR drives that robot and is the authority on its state. The NRR is built here too, as part of RES: a C++17 ROS 2 runtime - an rcl-only SDK under two processes, core (REST, run DB, Nav2 command) and stream (WebSocket, MQTT, rosbag2 capture) - and it is what simulation robots run on. For one robot, that is enough.
 
 With several robots, questions appear that no single NRR can answer. Which robots exist? Which are answering? Is each one the robot we think it is? What does the fleet look like right now? RES is where those questions get answered.
 

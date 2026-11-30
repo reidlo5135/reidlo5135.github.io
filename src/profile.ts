@@ -271,8 +271,12 @@ export const CAREER: readonly Career[] = [
                         ko: "NestJS · PostgreSQL 관리 서버와, SLAM 지도를 3D 월드로 바꾸는 패키지",
                         en: "A NestJS · PostgreSQL management server, and a package that turns a SLAM map into a 3D world",
                     },
+                    {
+                        ko: "로봇 쪽 NRR(Native Robot Runtime)까지 직접: ROS 2 로봇을 REST · WebSocket · MQTT 로 여는 C++17 런타임 — rcl 전담 SDK 와 core(REST · 주행 기록 DB · Nav2 지휘) · stream(WebSocket · MQTT) 두 프로세스. 시뮬레이션 로봇은 이것으로 돌린다",
+                        en: "The robot side too - the NRR (Native Robot Runtime): a C++17 runtime that opens a ROS 2 robot over REST, WebSocket and MQTT, with an rcl-only SDK and two processes, core (REST, run DB, Nav2 command) and stream (WebSocket, MQTT). Simulation robots run on it",
+                    },
                 ],
-                stack: ["React 19", "Node.js", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor", "ROS 2"],
+                stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor", "ROS 2"],
                 slug: "res",
             },
             {
