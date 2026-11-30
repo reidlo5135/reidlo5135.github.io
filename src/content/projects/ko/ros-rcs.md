@@ -4,7 +4,7 @@ summary: MQTT 브로커에 WebSocket 으로 바로 붙어 AMR 의 지도 · 코�
 period: 2026-04
 role: 혼자 설계 · 구현, 일부 Claude Code 와 함께
 kind: personal
-stack: [React 18, TypeScript, Three.js, Vite, Electron 33, MQTT.js, WebSocket, npm workspaces]
+stack: [React 18, TypeScript, Three.js, Vite, Electron 33, MQTT.js, WebSocket, MCP (TypeScript SDK), Ollama, Zod, npm workspaces]
 order: 10
 category: application
 links:
@@ -18,6 +18,11 @@ RCS(Robot Control System)는 AMR 을 지켜보고 움직이는 운영 콘솔이�
 React 화면 하나를 웹 앱과 Electron 데스크톱 앱이 함께 쓴다. Electron 은 창을 띄우는 껍데기일 뿐이고, 통신과 그리기는 모두 화면 쪽에서 한다.
 
 이 페이지는 Electron 줄(0.1.0 ~ 0.1.8)만 다룬다. README 의 토픽 목록과 폴더 구조는 0.1.0 무렵의 것이라, 설명은 0.1.8 코드를 따랐다.
+
+<figure>
+<video src="/projects/rcs/drive.webm" poster="/projects/rcs/drive.webp" width="1440" height="900" controls muted loop playsinline autoplay preload="metadata"></video>
+<figcaption>Manual 화면에서 본 주행(8배속). 로봇은 사무실 Gazebo 월드의 원점에서 출발하고, <code>slam_toolbox</code> 가 지도를 처음부터 그려 가는 동안 경유점 다섯 개로 복도 한 바퀴를 돈다. 목표는 스택의 <code>/navigate_to_pose</code> 액션으로 보냈고, 화면은 MQTT 로 받은 지도 · 코스트맵 · 경로 · 스캔 · 주행 상태를 그대로 그린다.</figcaption>
+</figure>
 
 <figure>
 <img src="/projects/rcs/manual.webp" alt="RCS Manual 화면" width="2160" height="1350" loading="lazy">
