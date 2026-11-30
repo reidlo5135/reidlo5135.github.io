@@ -2,10 +2,13 @@
 title: Robot Engineering Studio
 summary: An engineering and operations tool to supervise, commission and drive many ROS 2 / Nav2 robots from one place. One GUI codebase ships to web, desktop and mobile, alongside a management server and a package that turns SLAM maps into 3D worlds.
 period: 2026-08 – 2026-10
-role: Solo — planning and design, built with Claude Code (GUI, server, 3D world builder)
+role: Solo — planning and design, built with Claude Code (GUI, server, 3D world builder, NRR robot runtime)
 kind: personal
-stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor, ROS 2]
+stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor, ROS 2 Jazzy, C++17]
 order: 1
+links:
+  - label: GitHub
+    href: https://github.com/reidlo5135/robot-engineering-studio
 category: application
 cover: /projects/res/dashboard-dark.webp
 tab: Overview
