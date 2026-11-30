@@ -21,7 +21,7 @@ React 화면 하나를 웹 앱과 Electron 데스크톱 앱이 함께 쓴다. El
 
 <figure>
 <img src="/projects/rcs/manual.webp" alt="RCS Manual 화면" width="2160" height="1350" loading="lazy">
-<figcaption>Manual 화면 — 가운데에 위에서 내려다본 지도와 전역 · 지역 코스트맵, 경유점 세 개와 전역 · 지역 경로, 왼쪽에 연결 · 명령 · 레이어 패널, 오른쪽에 주행 상태 · 이벤트 · 조이스틱. 0.1.8 을 로컬에서 띄우고, 로봇 쪽은 실제 스택 — ros-amr-navigation 의 내비게이션과 MQTT 서버, slam_toolbox — 을 Gazebo 의 TurtleBot3 시뮬레이션에 올려 붙인 채 찍었다. 지도는 로봇이 돌아다니며 그린 것이고, 경로는 화면에서 보낸 경유점을 실제로 주행한 것이다.</figcaption>
+<figcaption>Manual 화면 — 가운데에 위에서 내려다본 지도와 전역 · 지역 코스트맵, 경유점 세 개와 전역 · 지역 경로, 왼쪽에 연결 · 명령 · 레이어 패널, 오른쪽에 주행 상태 · 이벤트 · 조이스틱. 0.1.8 을 로컬에서 띄우고, 로봇 쪽은 실제 스택 — ros-amr-navigation 의 내비게이션과 MQTT 서버, slam_toolbox — 을 붙였다. 로봇은 사무실 SLAM 지도의 벽을 그대로 세운 Gazebo 월드 안의 TurtleBot3 이고, 화면의 지도는 그 로봇이 복도를 돌며 새로 그린 것이다. 경유점 네 개로 복도 한 바퀴를 실제로 주행하는 중에 찍었다.</figcaption>
 </figure>
 
 ## 무엇을 위한 콘솔인가
@@ -81,7 +81,7 @@ README 는 시뮬레이션 런타임도 목표로 적었다. 0.1.8 까지 시뮬
 
 <figure>
 <img src="/projects/rcs/ai.webp" alt="RCS AI 탭 — 채팅으로 내린 주행 명령과 주행 이벤트" width="2160" height="1350" loading="lazy">
-<figcaption>AI 탭 — 채팅에 "burger1 을 map 기준 x=0.2, y=-0.45 로 보내줘" 라고 쓰면, 채팅 서버가 로컬 LLM(Ollama · qwen3 8B)으로 명령을 해석해 로봇에 주행 목표를 보내고, 명령 전송 · 주행 시작 · 남은 거리 · 완료가 같은 타임라인에 쌓인다. 오른쪽 장면은 그동안 로봇이 지나간 경로. 위 Manual 화면과 같은 실제 스택에 붙여 찍었다.</figcaption>
+<figcaption>AI 탭 — 채팅에 "burger1 을 map 기준 x=3.0, y=0 으로 보내줘" 라고 쓰면, 채팅 서버가 로컬 LLM(Ollama · qwen3 8B)으로 명령을 해석해 로봇에 주행 목표를 보내고, 명령 전송 · 주행 시작 · 남은 거리 · 완료가 같은 타임라인에 쌓인다. 오른쪽 장면은 사무실 복도와 로봇이 지나간 경로. 위 Manual 화면과 같은 실제 스택 · 같은 사무실 월드에 붙여 찍었다.</figcaption>
 </figure>
 
 ## 한눈에 보는 구조
