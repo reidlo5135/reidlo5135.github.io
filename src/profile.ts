@@ -589,6 +589,41 @@ const BRAND: string = "https://cdn.simpleicons.org/";
 
 const skill = (label: string, id: string): Skill => ({ label, icon: { tile: `${SKILL}${id}` } });
 
+/**
+ * A work card's stack item as a small tool icon, from the same sets as the skills panel; an item with
+ * no icon of its own gets a short word on a drawn tile. The full item ("React 19") is its label.
+ */
+const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
+    [/^ROS 2/, { tile: `${SKILL}ros` }],
+    [/^Nav2$/, { word: "Nav2" }],
+    [/^(slam_toolbox|SLAM)$/, { word: "SLAM" }],
+    [/^MQTT/, { tile: `${TECH_ICON}mqtt.png` }],
+    [/^Docker$/, { tile: `${SKILL}docker` }],
+    [/^TypeScript$/, { tile: `${SKILL}ts` }],
+    [/^React/, { tile: `${SKILL}react` }],
+    [/^Three\.js$/, { tile: `${SKILL}threejs` }],
+    [/^Electron$/, { tile: `${SKILL}electron` }],
+    [/^Capacitor$/, { logo: `${BRAND}capacitor` }],
+    [/^Qt/, { tile: `${SKILL}qt` }],
+    [/^NestJS$/, { tile: `${SKILL}nest` }],
+    [/^PostgreSQL$/, { tile: `${SKILL}postgres` }],
+    [/^MariaDB$/, { logo: `${BRAND}mariadb` }],
+    [/^Prisma$/, { tile: `${SKILL}prisma` }],
+    [/^C\+\+/, { tile: `${TECH_ICON}c++.png` }],
+    [/^Python/, { tile: `${SKILL}py` }],
+    [/^Pandas$/, { logo: `${BRAND}pandas` }],
+    [/^BehaviorTree/, { word: "BT" }],
+    [/^OpenAI/, { word: "AI" }],
+    [/^WebSocket$/, { word: "WS" }],
+    [/^TCP\/IP$/, { word: "TCP" }],
+    [/^JSON/, { word: "JSON" }],
+];
+
+export function stackIcon(item: string): SkillIcon {
+    const found: readonly [RegExp, SkillIcon] | undefined = STACK_ICONS.find(([pattern]: readonly [RegExp, SkillIcon]): boolean => pattern.test(item));
+    return found !== undefined ? found[1] : { word: item };
+}
+
 export const SKILL_GROUPS: readonly SkillGroup[] = [
     {
         title: { ko: "로봇", en: "Robotics" },
