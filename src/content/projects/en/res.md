@@ -13,7 +13,7 @@ tab: Overview
 
 <figure>
 <video src="/projects/res/tour.webm" poster="/projects/res/tour.webp" width="1440" height="900" controls muted loop playsinline autoplay preload="metadata"></video>
-<figcaption>Attached to a simulation robot (TB3 #03) — dashboard → teleoperation → routes → statistics → dashboard. Recorded read-only, so no command reached the robot.</figcaption>
+<figcaption>Attached to two simulation robots — the dashboard while TB3 #03 laps a route → routes → statistics → the robot picker switches to TB3 #04 and the teleoperation page drives it by keyboard (D, throttle, steering, brake, P). While recording, only <code>/cmd_vel</code> to #04 left the browser; every other command was blocked.</figcaption>
 </figure>
 
 <figure>
