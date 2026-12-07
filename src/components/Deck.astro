@@ -13,7 +13,7 @@ import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Case, FlowStep, Link, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, CAREER, INTRO, LINKS, PRINCIPLES, PROFILE, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, stackIcon } from "../profile";
+import { AI_FLOW, AI_PRACTICE, CAREER, INTRO, LINKS, PRINCIPLES, PROFILE, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, shotSrc, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
@@ -26,7 +26,7 @@ const t = STRINGS[lang];
 const site: URL = Astro.site ?? new URL("https://reidlo5135.github.io");
 /** Links in a PDF must be whole URLs: a path would resolve against wherever the PDF was opened. */
 const absolute = (path: string): string => new URL(path, site).href;
-const shown = (url: string): string => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+const shown = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 const pageOf = await workPagesIn(lang);
 const sideProjects: CollectionEntry<"projects">[] = await sideProjectsIn(lang);
 const thisMonth: string = monthInSeoul(new Date());
@@ -152,9 +152,12 @@ const opensSection = (index: number): boolean => {
 const sized = (src: string | undefined, width: number): string | undefined => (src === undefined ? undefined : `${src}?w=${width}`);
 
 const hrefOf = (page: WorkPage | undefined): string | undefined => (page === undefined ? undefined : absolute(page.href));
-/** A clip's caption for its still: a PDF cannot play it, so "(영상, 8배속)" · "(video, 8x)" goes. */
+/**
+ * A clip's caption for its still: a PDF cannot play it, so "(영상, 8배속)" · "(video, 8x)" goes, and where
+ * the first frame shows less than the clip (shot.still), the caption says what the frame shows.
+ */
 const stillCaption = (shot: Shot): string =>
-    shot.video === undefined ? shot.alt[lang] : shot.alt[lang].replace(/\s*\((?:영상|video)[^)]*\)\s*$/i, "");
+    shot.still?.[lang] ?? (shot.video === undefined ? shot.alt[lang] : shot.alt[lang].replace(/\s*\((?:영상|video)[^)]*\)\s*$/i, ""));
 ---
 
 <!doctype html>
@@ -365,7 +368,7 @@ const stillCaption = (shot: Shot): string =>
                                                 <li class="card">
                                                     <a href={`#${anchor(at)}`}>
                                                         <span class="mini">
-                                                            <Thumb seed={job.title.en} mark={job.mark} src={sized(first?.src, 480)} alt="" eager />
+                                                            <Thumb seed={job.title.en} mark={job.mark} src={sized(first === undefined ? undefined : shotSrc(first, lang), 480)} alt="" eager />
                                                         </span>
                                                         <span class="mini-text">
                                                             <span class="mini-head">
@@ -402,19 +405,16 @@ const stillCaption = (shot: Shot): string =>
                                                             </div>
                                                         </Thumb>
                                                     ) : (
-                                                        <Thumb seed={job.title.en} mark={job.mark} src={first?.src} alt={first === undefined ? undefined : stillCaption(first)} eager />
-                                                    )}
-                                                    {shots.length > 1 && (
-                                                        <ul class="strip">
-                                                            {shots.slice(1).map((shot: Shot) => (
-                                                                <li>
-                                                                    <img src={sized(shot.src, 320)} alt={shot.alt[lang]} width="2160" height="1350" loading="eager" decoding="sync" />
-                                                                </li>
-                                                            ))}
-                                                        </ul>
+                                                        <Thumb
+                                                            seed={job.title.en}
+                                                            mark={job.mark}
+                                                            src={first === undefined ? undefined : shotSrc(first, lang)}
+                                                            alt={first === undefined ? undefined : stillCaption(first)}
+                                                            eager
+                                                        />
                                                     )}
                                                 </div>
-                                                {first !== undefined && <p class="caption label">{stillCaption(first)}</p>}
+                                                {first !== undefined && first.withheld !== true && <p class="caption label">{stillCaption(first)}</p>}
                                             </div>
                                             <div class="job-body">
                                                 <p class="label eyebrow">
@@ -472,7 +472,7 @@ const stillCaption = (shot: Shot): string =>
                                                         <Thumb seed={slug} mark={project.data.category === "ros-package" ? "ros" : "app"} src={sized(project.data.cover, 900)} eager />
                                                         <span class="side-body">
                                                             <span class="label">
-                                                                {project.data.kind === "personal" ? t.personal : t.work} · {project.data.period}
+                                                                {project.data.kind === "personal" ? t.personal : t.work} · {project.data.period.replaceAll("-", ".")}
                                                             </span>
                                                             <strong>{project.data.title}</strong>
                                                             <span class="side-summary">{project.data.summary}</span>
@@ -665,6 +665,30 @@ const stillCaption = (shot: Shot): string =>
                 );
             })
         }
+        {/* Words joined by a middle dot (제어·영상) and a closing bracket with its particle (LLM(Ollama)으로)
+            stay on one line: the browser would otherwise start a line with "·" or "으로". */}
+        <script is:inline>
+            const joined = /[^\s·]+(?:·[^\s·]+)+|[^\s()]*\([^()\s]*\)[가-힣]+/g;
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            const texts = [];
+            while (walker.nextNode()) texts.push(walker.currentNode);
+            for (const text of texts) {
+                if (text.parentElement?.closest("script, style, .bar") || !joined.test(text.data)) continue;
+                joined.lastIndex = 0;
+                const parts = document.createDocumentFragment();
+                let at = 0;
+                for (const match of text.data.matchAll(joined)) {
+                    parts.append(text.data.slice(at, match.index));
+                    const word = document.createElement("span");
+                    word.style.whiteSpace = "nowrap";
+                    word.textContent = match[0];
+                    parts.append(word);
+                    at = match.index + match[0].length;
+                }
+                parts.append(text.data.slice(at));
+                text.replaceWith(parts);
+            }
+        </script>
     </body>
 </html>
 
@@ -758,6 +782,37 @@ const stillCaption = (shot: Shot): string =>
     h3,
     h4 {
         white-space: pre-wrap;
+        text-wrap: balance;
+    }
+
+    /* No line ends on one lonely word: the browser evens out a paragraph's last lines. */
+    .body p,
+    .body li,
+    .body dd {
+        text-wrap: pretty;
+    }
+
+    /* The later sections fill their panel: the title on top, the list taking the height that is left
+       (its rows stretch), so no slide ends half empty. */
+    .cases-grid,
+    .spec-grid,
+    .principles-grid,
+    .ai-grid,
+    .skills-grid,
+    .side-grid {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .case-list,
+    .chain-notes,
+    .principles-grid .practices,
+    .practices.three,
+    .areas,
+    .cards {
+        flex: 1;
+        min-height: 0;
     }
 
     .bar,
@@ -1070,9 +1125,17 @@ const stillCaption = (shot: Shot): string =>
         border-radius: inherit;
     }
 
+    /* The picture fills its column, however tall the card's words make the row - never wider. */
+    .mini {
+        display: block;
+        min-height: 150px;
+        overflow: hidden;
+    }
+
     .mini :global(.thumb) {
+        width: 100%;
         height: 100%;
-        aspect-ratio: 16 / 10;
+        aspect-ratio: auto;
         border-bottom: 0;
         border-right: 1px solid var(--border);
     }
@@ -1157,40 +1220,6 @@ const stillCaption = (shot: Shot): string =>
     .caption {
         margin: 0;
         font-size: 15px;
-    }
-
-    /* The other screens as a strip along the bottom of the picture, centred - where the home page's
-       cards keep it. */
-    .strip {
-        position: absolute;
-        left: 50%;
-        bottom: 14px;
-        display: flex;
-        gap: 8px;
-        margin: 0;
-        padding: 6px;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        background: rgba(8, 11, 18, 0.78);
-        list-style: none;
-        transform: translateX(-50%);
-    }
-
-    .strip li {
-        width: 104px;
-        overflow: hidden;
-        aspect-ratio: 16 / 10;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: var(--bg);
-    }
-
-    .strip img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: top left;
     }
 
     .job-body {
@@ -1312,8 +1341,8 @@ const stillCaption = (shot: Shot): string =>
 
     .side-summary {
         color: var(--muted);
-        font-size: 17px;
-        line-height: 1.55;
+        font-size: 18px;
+        line-height: 1.6;
     }
 
     .chips {
@@ -1332,26 +1361,30 @@ const stillCaption = (shot: Shot): string =>
     }
 
     /* Skills: two areas side by side, each its words then its tools. */
+    /* The two cards sit in the middle of the panel, as tall as the longer one. */
     .areas {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: center;
         gap: 32px;
     }
 
     .area {
-        padding: 32px 36px;
+        display: flex;
+        flex-direction: column;
+        padding: 36px 40px;
     }
 
     .area h3 {
-        margin: 0 0 8px;
+        margin: 0 0 12px;
         color: var(--brand);
         font-family: var(--mono);
-        font-size: 28px;
+        font-size: 30px;
     }
 
     .level {
-        margin: 0 0 18px;
-        font-size: 21px;
+        margin: 0 0 22px;
+        font-size: 22px;
     }
 
     .area h4 {
@@ -1363,12 +1396,17 @@ const stillCaption = (shot: Shot): string =>
     .evidence {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 10px;
         margin: 0;
         padding-left: 22px;
         color: var(--muted);
-        font-size: 18px;
+        font-size: 20px;
         line-height: 1.6;
+    }
+
+    /* At least this much between the evidence and the tools, which sit at the card's bottom. */
+    .area .evidence {
+        margin-bottom: 36px;
     }
 
     .evidence a {
@@ -1377,11 +1415,12 @@ const stillCaption = (shot: Shot): string =>
         text-decoration-color: var(--border);
     }
 
+    /* The tools sit at the bottom of the card, one row: a tile is as wide as its name. */
     .tiles {
         display: flex;
         flex-wrap: wrap;
-        gap: 16px 14px;
-        margin: 24px 0 0;
+        gap: 16px 18px;
+        margin: auto 0 0;
         padding: 20px 0 0;
         border-top: 1px solid var(--border);
         list-style: none;
@@ -1392,7 +1431,7 @@ const stillCaption = (shot: Shot): string =>
         flex-direction: column;
         align-items: center;
         gap: 6px;
-        width: 84px;
+        min-width: 64px;
     }
 
     .tile {
@@ -1423,9 +1462,10 @@ const stillCaption = (shot: Shot): string =>
 
     .tiles .name {
         color: var(--muted);
-        font-size: 13px;
+        font-size: 14px;
         line-height: 1.35;
         text-align: center;
+        white-space: nowrap;
     }
 
     /* AI in engineering: the ways of working as cards, two to a row. */
@@ -1443,15 +1483,15 @@ const stillCaption = (shot: Shot): string =>
     }
 
     .practice h3 {
-        margin: 0 0 12px;
+        margin: 0 0 14px;
         color: var(--brand);
-        font-size: 26px;
+        font-size: 28px;
     }
 
     .practice p {
         margin: 0;
         color: var(--muted);
-        font-size: 19px;
+        font-size: 21px;
         line-height: 1.65;
     }
 
@@ -1460,28 +1500,34 @@ const stillCaption = (shot: Shot): string =>
         font-size: 16px;
     }
 
+    /* Five ways of working: three cards over two, the row filled both times. */
     .practices.three {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 18px;
-        margin-top: 22px;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 20px;
+        margin-top: 24px;
     }
 
     .practices.three .practice {
-        padding: 22px 26px;
+        grid-column: span 2;
+        padding: 26px 30px;
+    }
+
+    .practices.three .practice:nth-child(n + 4) {
+        grid-column: span 3;
     }
 
     .practices.three .practice h3 {
-        font-size: 21px;
+        font-size: 25px;
     }
 
     .practices.three .practice p {
-        font-size: 16px;
+        font-size: 20px;
     }
 
     .practice .where {
-        margin-top: 12px;
+        margin-top: 16px;
         color: var(--text);
-        font-size: 17px;
+        font-size: 19px;
     }
 
     .practice .more {
@@ -1508,8 +1554,8 @@ const stillCaption = (shot: Shot): string =>
     .case {
         display: flex;
         flex-direction: column;
-        gap: 18px;
-        padding: 32px 36px;
+        gap: 22px;
+        padding: 34px 38px;
     }
 
     .case-head {
@@ -1522,13 +1568,13 @@ const stillCaption = (shot: Shot): string =>
 
     .case-head h3 {
         margin: 0;
-        font-size: 27px;
+        font-size: 29px;
     }
 
     .steps {
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 20px;
         margin: 0;
     }
 
@@ -1541,14 +1587,24 @@ const stillCaption = (shot: Shot): string =>
     .step dt {
         padding-top: 3px;
         color: var(--brand);
-        font-size: 15px;
+        font-size: 16px;
     }
 
     .step dd {
         margin: 0;
         color: var(--muted);
-        font-size: 19px;
+        font-size: 21px;
         line-height: 1.6;
+    }
+
+    /* English runs longer: a size that keeps two cases on a slide. */
+    :global(html[lang="en"]) .step dd {
+        font-size: 18px;
+        line-height: 1.55;
+    }
+
+    :global(html[lang="en"]) .steps {
+        gap: 14px;
     }
 
     .case-foot {
@@ -1569,9 +1625,9 @@ const stillCaption = (shot: Shot): string =>
 
     /* From spec to code: the chain of IDs as a flow, each link explained under it. */
     .lead {
-        margin: -12px 0 24px;
+        margin: -12px 0 28px;
         color: var(--muted);
-        font-size: 20px;
+        font-size: 22px;
     }
 
     .spec-grid .frame :global(.thumb.diagram) {
@@ -1582,15 +1638,19 @@ const stillCaption = (shot: Shot): string =>
     .chain-notes {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px 40px;
-        margin: 26px 0 0;
-        padding-left: 24px;
+        grid-template-rows: repeat(3, auto);
+        grid-auto-flow: column;
+        align-content: space-evenly;
+        gap: 24px 56px;
+        margin: 28px 0 0;
+        padding-left: 28px;
         color: var(--muted);
-        font-size: 18px;
+        font-size: 21px;
+        line-height: 1.6;
     }
 
     .chain-notes code {
         color: var(--brand);
-        font-size: 16px;
+        font-size: 18px;
     }
 </style>

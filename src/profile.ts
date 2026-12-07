@@ -11,11 +11,38 @@ export interface Link {
 
 /** A screenshot on an experience card; with `video`, the screenshot is that clip's poster and the clip plays. */
 export interface Shot {
-    readonly src: string;
+    /** One picture, or one per language (a picture with words in it). */
+    readonly src: string | Localized;
     readonly alt: Localized;
     /** A short silent screen recording (WebM), looping on the card while it is in view. */
     readonly video?: string;
+    /** What the clip's first frame shows, where it differs from the clip (the PDF prints only the frame). */
+    readonly still?: Localized;
+    /** A card that says the material is withheld: its words are the picture's, so it gets no caption. */
+    readonly withheld?: boolean;
 }
+
+/** A shot's picture in a language. */
+export const shotSrc = (shot: Shot, lang: Lang): string => (typeof shot.src === "string" ? shot.src : shot.src[lang]);
+
+/**
+ * The card for work whose material the client keeps confidential: vehicle footage and control screens
+ * (the WaveM field work), or operations data and analysis screens (client K's fleet). In both languages.
+ */
+const withheld = (what: "footage" | "data"): Shot => ({
+    src: { ko: `/projects/confidential/${what}-ko.webp`, en: `/projects/confidential/${what}-en.webp` },
+    alt:
+        what === "footage"
+            ? {
+                  ko: "고객사 보안 정책에 따라 실차 주행 영상과 관제 화면은 비공개",
+                  en: "On-site vehicle footage and control screens withheld under the client's security policy",
+              }
+            : {
+                  ko: "고객사 보안 정책에 따라 운영 데이터와 분석 화면은 비공개",
+                  en: "The client's operations data and analysis screens withheld under its security policy",
+              },
+    withheld: true,
+});
 
 /** One stage of a project's main data flow, drawn as a box on its card. */
 export interface FlowStep {
@@ -101,12 +128,12 @@ export const PROFILE = {
     role: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" } satisfies Localized,
     /** The line above the home page's heading and the PDF's name. */
     eyebrow: "END-TO-END ROBOTICS PRODUCT ENGINEER · ROS 2 · FULL STACK · AI AGENTS",
-    company: { ko: "MX On Co., Ltd.", en: "MX On Co., Ltd." } satisfies Localized,
+    company: { ko: "(주)엠엑스온", en: "MX On Co., Ltd." } satisfies Localized,
     location: { ko: "경기 안양", en: "Anyang, Korea" } satisfies Localized,
     /** The home page's meta description. */
     description: {
         ko: "기획·설계부터 구현까지, ROS부터 백엔드·프론트엔드까지 로봇 소프트웨어를 End-to-End로 개발합니다. AI 에이전트를 역할별 팀으로 구성해 함께 일합니다.",
-        en: "Robot software end to end: from planning through design to build, from ROS through the back end to the front end, with AI agents working as a team.",
+        en: "Robot software end to end: from planning and design to the code, from ROS through the back end to the front end, with AI agents working as a team.",
     } satisfies Localized,
 };
 
@@ -125,9 +152,9 @@ export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
     ],
     en: [
         "I start by deciding what to build: specifications that tie screens, features, interfaces, states and exceptions into one ID scheme, with every decision and its reason kept in documents and commits.",
-        "I work on the robot side in ROS 2 (rclcpp · rclpy), and design and build the servers that manage robot data and the screens people use: engineering tools, fleet control and teleoperation.",
+        "I work on the robot side in ROS 2 (rclcpp and rclpy), and design and build the servers that manage robot data and the screens people use: engineering tools, fleet control and teleoperation.",
         "A screen should show facts, and a control should move the way the hand expects. I keep design decisions in diagrams and documents so the people I work with see the same picture.",
-        "I work with AI agents as a team: each session gets a role and a team, the roles debate their way to one shared goal, and I keep the direction and the final call.",
+        "I work with AI agents as a team: each session takes one role, the sessions review each other's work toward one shared goal, and I keep the direction and the final call.",
     ],
 };
 
@@ -200,14 +227,14 @@ export const AI_PRACTICE: readonly AiPractice[] = [
         title: { ko: "역할별 멀티 세션 협업", en: "A team of sessions, one role each" },
         body: {
             ko: "Claude Code 세션마다 프론트엔드·백엔드·비전 등 역할을 나누어 맡기고, 세션 간 메시지로 요청과 응답을 주고받으며 하나의 목표를 분담합니다. 이 포트폴리오의 RES 시연 녹화도 프론트엔드 세션이 백엔드 세션에 시뮬레이션 로봇 배치를 요청해 함께 진행했습니다.",
-            en: "Each Claude Code session gets a role (front end, back end, vision and so on), and the sessions split one goal between them, asking and answering each other in messages. The RES recordings on this site were made that way: the screen session asked the back-end session to place the simulation robots.",
+            en: "Each Claude Code session gets a role (front end, back end, vision and so on), and the sessions split one goal between them, asking and answering each other in messages. The RES recordings in this portfolio were made that way: the screen session asked the back-end session to place the simulation robots.",
         },
     },
     {
         title: { ko: "문서 기반 의사결정", en: "Decisions live in documents" },
         body: {
-            ko: "의사결정 기록과 설계 문서를 사내 위키에 관리하고, 각 세션은 해당 문서를 근거로 작업합니다. 위키 반영은 반드시 제 검토와 승인 이후에만 진행합니다.",
-            en: "Decision records and design documents sit in the team wiki, and the sessions work from them. Nothing is written back to the wiki without my say-so.",
+            ko: "의사결정 기록과 설계 문서를 사내 위키에 관리하고, 각 세션은 해당 문서를 근거로 작업합니다. 작업이 끝나면 바뀐 결정과 그 근거를 문서와 커밋에 남깁니다.",
+            en: "Decision records and design documents sit in the team wiki, and the sessions work from them. When a piece of work ends, what changed and why goes back into the documents and the commits.",
         },
     },
     {
@@ -220,15 +247,15 @@ export const AI_PRACTICE: readonly AiPractice[] = [
     {
         title: { ko: "근거 기반 검증", en: "Proof, not reports" },
         body: {
-            ko: "텍스트 보고가 아닌 스크린샷·실측 데이터·오버레이 비교로 직접 확인한 결과만 완료로 인정합니다. RCS 지도에서 책상이 이중으로 겹쳐 보였던 문제도 렌더링 화면을 실제 벽면 구조와 겹쳐 비교한 끝에 원인이 SLAM이 아니라 화면 렌더링 코드에 있음을 규명했습니다.",
-            en: "Only what a screenshot, a measurement or an overlay shows counts as done. Doubled desks on the RCS map were traced that way: laying the screen over the real walls showed the cause was the drawing code, not SLAM.",
+            ko: "텍스트 보고가 아닌 스크린샷·실측 데이터·오버레이 비교로 직접 확인한 결과만 완료로 인정합니다. RCS 지도의 책상 이중 표시 문제(문제 해결 참고)도 화면을 실제 벽면과 겹쳐 보며 원인을 찾았습니다.",
+            en: "Only what a screenshot, a measurement or an overlay shows counts as done. The doubled desks on the RCS map (see Troubleshooting) were found that way, by laying the screen over the real walls.",
         },
     },
     {
         title: { ko: "대규모 점검의 병렬 교차 검증", en: "Large checks run as many agents" },
         body: {
-            ko: "저장소 전체 감사처럼 범위가 큰 점검 작업은 여러 에이전트에 분할 배정하고, 도출된 결과를 서로 교차 검증하도록 구성합니다.",
-            en: "Large checks such as a repository audit are split across many agents, and their findings are checked against each other.",
+            ko: "저장소 전체 감사처럼 범위가 큰 점검은 여러 에이전트에 나눠 맡기고, 결과를 서로 교차 검증하게 합니다. 포트폴리오 PDF도 한·영 두 벌을 에이전트 여섯이 나눠 검토하고, 지적마다 다른 에이전트가 원본 해상도로 다시 확인한 것만 고쳤습니다.",
+            en: "Large checks such as a repository audit are split across many agents, and their findings are checked against each other. This portfolio's PDFs were reviewed that way: six agents split the Korean and English decks, and only the findings another agent confirmed at full resolution were fixed.",
         },
     },
 ];
@@ -268,7 +295,7 @@ export const CAREER: readonly Career[] = [
         // 확인 필요: 입사 월. 모빌리티네트웍스가 2026-01 에 끝나고 첫 프로젝트가 2026-03 에 시작해서 2026-02 로 두었다.
         start: "2026-02",
         summary: {
-            ko: "로봇 엔지니어링 도구와 관제·원격 운전 화면부터 하단의 AMR 내비게이션 스택까지 기획·설계·구현 전 과정을 맡고 있습니다.",
+            ko: "로봇 엔지니어링 도구와 관제·원격 운전 화면부터 로봇 쪽 AMR 내비게이션 스택까지 기획·설계·구현 전 과정을 맡고 있습니다.",
             en: "I own robot engineering tools, fleet control and teleoperation screens, and the AMR navigation stack beneath them, from planning to implementation.",
         },
         projects: [
@@ -281,6 +308,7 @@ export const CAREER: readonly Career[] = [
                         src: "/projects/res/tour.webp",
                         video: "/projects/res/tour.webm",
                         alt: { ko: "RES — 경로 주행 대시보드 및 키보드 원격 운전 시연(영상)", en: "RES — a robot on its route, then driven by keyboard (video)" },
+                        still: { ko: "RES — 2D 지도·3D 월드와 주행 지표를 함께 보는 경로 주행 대시보드", en: "RES — the route dashboard: 2D map, 3D world and drive metrics on one screen" },
                     },
                     { src: "/projects/res/route.webp", alt: { ko: "RES 경로 — ROUTE#144 (Curvature Ladder, 67노드)", en: "RES routes — ROUTE#144 (curvature ladder, 67 nodes)" } },
                     { src: "/projects/res/statistics.webp", alt: { ko: "RES 통계 — 1,519회 주행 지표 카드", en: "RES statistics — metric cards over 1,519 runs" } },
@@ -291,25 +319,25 @@ export const CAREER: readonly Career[] = [
                 ],
                 period: "2026.08 – 2026.10",
                 summary: {
-                    ko: "여러 대의 ROS 2·Nav2 로봇을 한 곳에서 관제·시운전·원격 운전하는 엔지니어링·운영 도구. 단일 GUI 코드베이스로 웹·데스크톱·모바일을 모두 지원한다.",
-                    en: "An engineering and operations tool to monitor, commission and teleoperate many ROS 2 · Nav2 robots from one place, with one GUI source shipped to web, desktop and mobile.",
+                    ko: "여러 대의 ROS 2·Nav2 로봇을 한 곳에서 관제·시운전·원격 운전하는 엔지니어링·운영 도구. 단일 GUI 코드베이스로 웹·데스크톱·모바일을 모두 지원.",
+                    en: "An engineering and operations tool to monitor, commission and teleoperate many ROS 2 and Nav2 robots from one place, with one GUI source shipped to web, desktop and mobile.",
                 },
                 points: [
                     {
-                        ko: "화면·기능·인터페이스·상태·예외를 단일 ID 체계로 연결하는 정의서와 설계 문서를 단독 기획·작성",
-                        en: "Planned and wrote the specifications and design documents alone, tying screens, features, interfaces, states and exceptions into one ID scheme",
+                        ko: "화면·기능·인터페이스·상태·예외를 하나의 ID 체계로 연결하는 명세서와 설계 문서를 단독 기획·작성",
+                        en: "Sole author of the specifications and design documents, which tie screens, features, interfaces, states and exceptions into one ID scheme",
                     },
                     {
                         ko: "플리트 런처, 2D 지도·3D 월드 대시보드, 기어 상태를 안전 잠금으로 연동한 원격 운전 콕핏, 주행 이력·통계·파라미터 자동 튜닝 구현",
-                        en: "Fleet launcher, 2D map and 3D world dashboard, a teleoperation cockpit whose gears are the safety lock, run history, statistics and automatic parameter tuning",
+                        en: "Fleet launcher, 2D map and 3D world dashboard, a teleoperation cockpit where the gear is the safety gate, run history, statistics and automatic parameter tuning",
                     },
                     {
                         ko: "NestJS·PostgreSQL 기반 관리 서버 및 SLAM 지도를 3D 월드로 변환하는 빌더 패키지 개발",
-                        en: "A NestJS · PostgreSQL management server, and a package that turns a SLAM map into a 3D world",
+                        en: "A NestJS and PostgreSQL management server, and a package that turns a SLAM map into a 3D world",
                     },
                     {
-                        ko: "로봇 측 NRR(Native Robot Runtime)까지 직접 개발: ROS 2 로봇을 REST·WebSocket·MQTT로 연동하는 C++17 런타임으로, rcl 전담 SDK 위에 core(REST·주행 기록 DB·Nav2 제어)와 stream(WebSocket·MQTT) 두 프로세스를 구성해 시뮬레이션 로봇 구동에 활용",
-                        en: "The robot side too - the NRR (Native Robot Runtime): a C++17 runtime that opens a ROS 2 robot over REST, WebSocket and MQTT, with an rcl-only SDK and two processes, core (REST, run DB, Nav2 command) and stream (WebSocket, MQTT). Simulation robots run on it",
+                        ko: "로봇 쪽 런타임 NRR(Native Robot Runtime)까지 직접 개발: ROS 2 로봇을 REST·WebSocket·MQTT로 여는 C++17 런타임으로, 제어·주행 기록 프로세스와 스트리밍 프로세스를 분리해 시뮬레이션 로봇 구동에 사용",
+                        en: "Also built the robot-side runtime, NRR (Native Robot Runtime): a C++17 runtime that exposes a ROS 2 robot over REST, WebSocket and MQTT, with control and run logging in one process and streaming in another; the simulation robots run on it",
                     },
                 ],
                 stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor", "ROS 2"],
@@ -368,8 +396,8 @@ export const CAREER: readonly Career[] = [
                         en: "Lifecycle nodes with their own manager, and a startup that copes with a map arriving late or changing",
                     },
                     {
-                        ko: "Qt 6 운영 앱, MQTT 로봇 API, 로컬 LLM과 연동한 AI 명령 처리기(MCP) 개발",
-                        en: "A Qt 6 operations app, an MQTT robot API, and an AI command handler (MCP) beside a local LLM",
+                        ko: "Qt 6 운영 앱, MQTT 로봇 API, 채팅 명령을 규칙으로 해석해 주행으로 잇는 명령 처리기 개발(로컬 LLM은 안내 답변만 하고 명령을 실행하지 않음)",
+                        en: "A Qt 6 operations app, an MQTT robot API, and a command processor that reads chat commands by rules and turns them into drives (the local LLM only answers in text; its replies are never run)",
                     },
                 ],
                 stack: ["Qt 6", "C++17", "ROS 2 Humble", "slam_toolbox", "BehaviorTree.CPP", "MQTT", "Ollama"],
@@ -377,7 +405,7 @@ export const CAREER: readonly Career[] = [
                     {
                         src: "/projects/amr/drive.webp",
                         video: "/projects/amr/drive.webm",
-                        alt: { ko: "RViz2 — 사무실 지도 위 복도 일주 주행(영상, 8배속)", en: "RViz2 — driving a loop around the office corridor (video, 8x)" },
+                        alt: { ko: "RViz2 — 실시간 SLAM 지도 위 7개 경유점 순환 주행(영상, 8배속)", en: "RViz2 — a seven-waypoint loop on a live SLAM map (video, 8x)" },
                     },
                     { src: "/projects/amr/rviz.webp", alt: { ko: "RViz2 — 코스트맵, 전역 경로 및 레이저 스캔 시각화", en: "RViz2 — costmaps, global path and laser scan" } },
                 ],
@@ -397,65 +425,70 @@ export const CAREER: readonly Career[] = [
         role: { ko: "부설연구소 · 연구원", en: "R&D center · Researcher" },
         start: "2025-07",
         end: "2026-01",
+        // jmkang 12-07: K사 runs cash and medicine transport and wanted its ageing fleet replaced and fewer
+        // guards; Mobility Networks (EV distribution) and C사 (FMS, route-optimization AI) took it on together.
+        // Only Mobility Networks could reach K사's database and servers - C사 could not.
         summary: {
-            ko: "현금 수송 운영 데이터를 ETL 파이프라인과 KPI 리포트로 표준화하고, Jira 기반 사내 업무 시스템과 DES 분석 자동화 AI Agent를 개발했습니다. 물류 관제 솔루션의 DES 시뮬레이션·분석 아키텍처도 함께 설계했습니다.",
-            en: "Standardized cash-logistics operations data into an ETL pipeline and KPI reports, built a Jira-based internal business system and an AI agent that automates DES analysis, and designed the DES simulation and analysis architecture for a logistics control solution.",
+            ko: "전기차 유통사인 회사가 K사 현금·의약품 수송 차량의 노후 교체와 운영 효율화 사업에 참여하면서, K사 운행 데이터로 차량 효율성 분석 시스템을 개발하고 C사의 경로 최적화 AI·FMS 배차 엔진과 K사 데이터를 잇는 연동 브리지를 맡았습니다.",
+            en: "The company, an EV distributor, joined client K's project to renew its ageing cash and medicine transport fleet and run it more efficiently. I built the fleet efficiency analysis on K's trip data, and the bridge between that data and partner C's route-optimization AI and FMS dispatch engine.",
         },
         projects: [
             {
-                title: { ko: "사내 업무 시스템 웹 서비스", en: "Internal business system web service" },
-                slug: "mn-business-system",
+                title: { ko: "K사 현금·의약품 수송 차량 FMS 연동 브리지 개발", en: "Client K: FMS integration bridge for a cash and medicine transport fleet" },
+                slug: "mn-fms-bridge",
                 mark: "app",
-                period: "2025.12 – 2026.01",
+                period: "2025.11 – 2026.01",
                 summary: {
-                    ko: "Jira와 사내 데이터를 통합해 일정·업무·조직 운영 지표를 한 화면에서 조회하는 React 대시보드와 백엔드 서버, 그리고 DES 분석을 자동화하는 AI Agent.",
-                    en: "A React dashboard and its back end that bring Jira and internal data together to show schedules, work and organization metrics on one screen, with an AI agent that offers DES analysis as a feature.",
+                    ko: "K사 DB·서버에 접근할 수 없는 C사의 경로 최적화 AI·FMS 배차 엔진에, K사 차량 운행 데이터와 효율성 분석 결과를 넘기는 중간 어댑터·브리지.",
+                    en: "Partner C's route-optimization AI and FMS dispatch engine could not reach client K's database or servers. This adapter sat between them and passed K's fleet data and efficiency results across.",
                 },
                 points: [
                     {
-                        ko: "Jira API 연동 및 캘린더·HR·ERP 성격의 업무 도메인 요구사항 정의, 정책·권한 체계 설계",
-                        en: "Jira API integration, and requirements, policies and permissions for calendar, HR and ERP-like domains",
+                        ko: "K사 DB·서버 권한이 모빌리티네트웍스에만 있는 3사 구조에서, C사 엔진이 K사 시스템에 직접 닿지 않고 브리지를 거쳐서만 데이터를 받도록 연동 경계 설계",
+                        en: "Set the integration boundary in a three-company setup where only Mobility Networks could reach client K's database and servers: partner C's engine gets K's data only through the bridge, never directly",
                     },
                     {
-                        ko: "데이터 적재·가공, 비즈니스 로직, RDBMS 연동 및 API 설계와 현황·지표·업무 흐름을 시각화한 React SPA 구현",
-                        en: "Data loading and processing, business logic, RDBMS integration and API design, and a React SPA for status, metrics and workflow",
+                        ko: "K사 MSSQL의 차량 GPS 좌표·임무 시작/종료 시각 등 운행 기록을 C사 경로 최적화 AI·FMS 배차 엔진이 받는 형식으로 변환·전달하는 어댑터 개발",
+                        en: "An adapter that turns K's MSSQL trip records, such as vehicle GPS positions and mission start and end times, into the input of C's route-optimization AI and FMS dispatch engine",
                     },
                     {
-                        ko: "OpenAI API로 DES 기반 KPI·재무·현금흐름 분석을 자동화해 리포트 작성 및 의사결정 리드타임 단축",
-                        en: "Automated DES-based KPI, finance and cash-flow analysis with the OpenAI API, shortening report and decision lead time",
+                        ko: "OEE·CTE·FEE 효율성 분석 결과를 배차 최적화의 기준 지표로 C사에 제공",
+                        en: "Handed C the OEE, CTE and FEE efficiency results as the baseline for dispatch optimization",
                     },
                 ],
-                stack: ["NestJS", "Node.js", "MariaDB", "Prisma", "React", "OpenAI API"],
+                stack: ["MSSQL", "Python"],
+                shots: [withheld("data")],
                 flow: [
-                    { label: { ko: "Jira·사내 데이터", en: "Jira · internal data" }, sub: "Jira API · RDBMS" },
-                    { label: { ko: "백엔드", en: "Back end" }, sub: "NestJS · Prisma", key: true },
-                    { label: { ko: "AI Agent", en: "AI agent" }, sub: "OpenAI · DES", key: true },
-                    { label: { ko: "대시보드", en: "Dashboard" }, sub: "React SPA", key: true },
+                    { label: { ko: "K사 운행 DB", en: "Client K trip DB" }, sub: "MSSQL" },
+                    { label: { ko: "연동 브리지", en: "Bridge" }, sub: "transform · relay", key: true },
+                    { label: { ko: "경로 최적화 엔진", en: "Route optimizer" }, sub: "C사 AI" },
+                    { label: { ko: "FMS 배차", en: "FMS dispatch" }, sub: "C사 FMS" },
                 ],
             },
             {
-                title: { ko: "K사 현금·의약품 수송 사업 효율성 분석", en: "Cash and medicine transport efficiency analysis (client K)" },
+                title: { ko: "K사 현금·의약품 수송 차량 효율성 분석 시스템 개발", en: "Client K: efficiency analysis for a cash and medicine transport fleet" },
                 slug: "mn-transport-analysis",
                 mark: "app",
-                period: "2025.10 – 2025.12",
+                period: "2025.08 – 2025.11",
                 summary: {
-                    ko: "현장 운영 엑셀 원본을 Python ETL로 표준 JSON/JSONL 형식으로 변환하고, OEE·CTE·FEE KPI 산출부터 리포트 생성까지 자동화한 분석 파이프라인.",
-                    en: "An analysis pipeline that turns field operations' raw Excel into standard JSON/JSONL with Python ETL, computes OEE, CTE and FEE KPIs, and produces reports automatically.",
+                    ko: "K사 수송 차량 운행 DB(MSSQL)의 GPS 좌표·임무 시작/종료 시각 등을 Python ETL로 정제해, OEE·CTE·FEE 세 가지 효율 지표와 리포트를 자동 산출하는 분석 시스템.",
+                    en: "An analysis system that cleans client K's fleet trip database (MSSQL), such as GPS positions and mission start and end times, with a Python ETL, and computes three efficiency KPIs, OEE, CTE and FEE, with reports.",
                 },
                 points: [
                     {
-                        ko: "엑셀 원본 데이터 수집·정제 및 ETL 파이프라인 설계·구현, ETL 단계 내 데이터 검증 규칙 도입으로 KPI 신뢰도 확보",
-                        en: "Collected and cleaned the raw Excel and built the ETL pipeline, with validation rules in the ETL stage for trustworthy KPIs",
+                        ko: "K사 MSSQL 운행 DB에서 차량 GPS 좌표·임무 시작/종료 시각 등을 추출·정제하는 Python ETL과 단계별 데이터 검증 규칙 구현",
+                        en: "A Python ETL that extracts and cleans vehicle GPS positions, mission start and end times and more from K's MSSQL trip database, with checks at each stage",
                     },
                     {
-                        ko: "OEE·CTE·FEE 산출 로직과 자동 리포트 생성 체계를 구축해 반복 분석의 재현성과 일관성 확보",
-                        en: "OEE, CTE and FEE calculation with automatic reports, making repeated analysis reproducible and consistent",
+                        ko: "OEE(종합 가동 효율)·CTE(운행 주기 효율)·FEE(재무 효율) 산출 로직과 자동 리포트로 반복 분석의 재현성 확보",
+                        en: "OEE (overall equipment effectiveness), CTE (cycle time efficiency) and FEE (financial efficiency), computed with automatic reports so a rerun gives the same answer",
                     },
                 ],
-                stack: ["Python 3.12", "Pandas", "JSON/JSONL"],
+                stack: ["Python 3.12", "Pandas", "MSSQL", "JSON/JSONL"],
+                shots: [withheld("data")],
                 flow: [
-                    { label: { ko: "엑셀 원본", en: "Raw Excel" }, sub: ".xlsx" },
-                    { label: { ko: "정제·검증", en: "Clean · validate" }, sub: "Pandas", key: true },
+                    { label: { ko: "K사 운행 DB", en: "Client K trip DB" }, sub: "MSSQL" },
+                    { label: { ko: "정제·검증", en: "Cleaning" }, sub: "Pandas", key: true },
                     { label: { ko: "표준화", en: "Standardize" }, sub: "JSON/JSONL", key: true },
                     { label: { ko: "KPI 산출", en: "KPIs" }, sub: "OEE · CTE · FEE", key: true },
                     { label: { ko: "리포트", en: "Report" } },
@@ -469,12 +502,12 @@ export const CAREER: readonly Career[] = [
         start: "2023-02",
         end: "2025-07",
         summary: {
-            ko: "실외 자율주행 차량과 무인 이동체의 ROS 2 소프트웨어 — 관제 연동(MQTT·TCP/IP), GPS ↔ SLAM 좌표 정합, Nav2 주행 제어, CAN·UART 차량·센서 인터페이스 — 를 개발하고 실차 실증까지 완료했습니다.",
-            en: "Built ROS 2 software for outdoor autonomous vehicles and unmanned ground vehicles — control-center links (MQTT, TCP/IP), GPS ↔ SLAM alignment, Nav2 driving control, CAN and UART vehicle and sensor interfaces — through to on-vehicle trials.",
+            ko: "실외 자율주행 차량과 무인 이동체의 ROS 2 소프트웨어를 개발하고 실차 실증까지 완료했습니다. 관제 연동(MQTT·TCP/IP), GPS ↔ SLAM 좌표 정합, Nav2 주행 제어, CAN·UART 차량·센서 인터페이스를 맡았습니다.",
+            en: "Built ROS 2 software for outdoor autonomous vehicles and unmanned ground vehicles, through to on-vehicle trials: control-center links (MQTT, TCP/IP), GPS ↔ SLAM alignment, Nav2 driving control, and CAN and UART vehicle and sensor interfaces.",
         },
         projects: [
             {
-                title: { ko: "M사 자율·추종 주행 골프 카트", en: "Autonomous and follow-me golf cart (client M)" },
+                title: { ko: "M사 자율·추종 주행 골프 카트", en: "Client M: autonomous and follow-me golf cart" },
                 mark: "ros",
                 period: "2024.10 – 2025.07",
                 summary: {
@@ -484,7 +517,7 @@ export const CAREER: readonly Career[] = [
                 points: [
                     {
                         ko: "SocketCAN 양방향 CAN 매니저: 가속·조향·제동 명령을 50ms 주기로 재전송하고 1초 이상 수신이 끊기면 워치독으로 정지하며, MCU·BMS·주행계 프레임을 단일 차량 상태 토픽으로 통합",
-                        en: "A two-way SocketCAN manager: accelerate, steering and brake commands re-sent every 50 ms and stopped by a watchdog after 1 s of silence, and MCU, BMS and odometer frames gathered into one vehicle-status topic",
+                        en: "A two-way SocketCAN manager: throttle, steering and brake commands re-sent every 50 ms and stopped by a watchdog after 1 s of silence, and MCU, BMS and odometer frames gathered into one vehicle-status topic",
                     },
                     {
                         ko: "/cmd_vel 명령을 증분 PID 속도 제어와 Ackermann 조향각으로 변환하는 모션 컨트롤러 리팩터링",
@@ -524,13 +557,13 @@ export const CAREER: readonly Career[] = [
                 slug: "ros-vehicle-control",
             },
             {
-                title: { ko: "H사 5G 기반 무인 차량 제어·영상 수집 시스템", en: "5G unmanned vehicle control and video collection (client H)" },
+                title: { ko: "H사 5G 기반 무인 차량 제어·영상 수집 시스템", en: "Client H: 5G unmanned vehicle control and video collection" },
                 slug: "wavem-5g-vehicle",
                 mark: "ros",
                 period: "2024.07 – 2024.08",
                 summary: {
-                    ko: "외부 관제 서버의 명령에 따라 차량을 제어하고 수행 상태를 회신하는 ROS 2 시스템.",
-                    en: "A ROS 2 system that drives the vehicle on commands from an external control server and reports back.",
+                    ko: "외부 관제 서버의 명령에 따라 차량을 제어하고 수행 상태를 회신하는 ROS 2 시스템. 이 중 관제 연동·주행 제어·실행 관리를 담당.",
+                    en: "A ROS 2 system that drives the vehicle on commands from an external control server and reports back; my part was the control-center link, driving control and process management.",
                 },
                 points: [
                     {
@@ -547,15 +580,7 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "Python", "MQTT"],
-                shots: [
-                    {
-                        src: "/projects/wavem/confidential.webp",
-                        alt: {
-                            ko: "고객사 보안 정책에 따라 실차 주행 영상 및 관제 화면 비공개",
-                            en: "On-site vehicle footage and control screens withheld under client security policy",
-                        },
-                    },
-                ],
+                shots: [withheld("footage")],
                 flow: [
                     { label: { ko: "관제 서버", en: "Control server" }, sub: "MQTT", both: true },
                     { label: { ko: "ROS 2–MQTT 브리지", en: "ROS 2–MQTT bridge" }, sub: "start · stop · pause", key: true },
@@ -564,7 +589,7 @@ export const CAREER: readonly Career[] = [
                 ],
             },
             {
-                title: { ko: "K사 반도체 특화 자율주행 배송 차량 실증", en: "Autonomous delivery vehicle trial for semiconductor sites (client K)" },
+                title: { ko: "K사 반도체 특화 자율주행 배송 차량 실증", en: "Client K: autonomous delivery vehicle trial at semiconductor sites" },
                 slug: "wavem-delivery-trial",
                 mark: "ros",
                 period: "2024.01 – 2024.12",
@@ -583,7 +608,7 @@ export const CAREER: readonly Career[] = [
                     },
                     {
                         ko: "Docker 기반 통합 실행 환경 구축 및 명령 처리·전송·보고 단계별 예외 처리와 로깅 체계화",
-                        en: "Docker-based integrated runs, with exception handling and logging at each step of command, transmission and report",
+                        en: "One Docker environment to run the whole system, with error handling and logging at each step: receiving a command, sending it on, reporting back",
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "Python", "TCP/IP", "MQTT", "React", "Docker"],
@@ -605,12 +630,12 @@ export const CAREER: readonly Career[] = [
                 ],
             },
             {
-                title: { ko: "H사 생산성 향상 과제 검증용 무인 이동체", en: "Unmanned vehicle for a productivity project (client H)" },
+                title: { ko: "H사 생산성 향상 과제 검증용 무인 이동체", en: "Client H: unmanned vehicle for a productivity project" },
                 mark: "ros",
                 period: "2023.07 – 2024.12",
                 summary: {
-                    ko: "ROS 2 자율주행 차량의 실내·실차 관제 연동 및 주행 제어 시스템 개발과 실차 적용 검증 완료.",
-                    en: "Control-center links and driving control for a ROS 2 autonomous vehicle, indoors and on the vehicle, through to on-vehicle validation.",
+                    ko: "ROS 2 자율주행 차량의 관제 연동·주행 제어 시스템 개발, 실내 시험부터 실차 적용 검증까지 완료.",
+                    en: "Control-center links and driving control for a ROS 2 autonomous vehicle, from indoor tests through to validation on the real vehicle.",
                 },
                 points: [
                     {
@@ -619,7 +644,7 @@ export const CAREER: readonly Career[] = [
                     },
                     {
                         ko: "GPS ↔ SLAM 좌표 변환 노드: 지도 하단 양 끝점의 경위도로 방위각을, 기준점 2개로 축별 m/px를 산출해 현장별 YAML로 보정 (C++로 초기 개발 후 Python으로 재작성)",
-                        en: "A GPS ↔ SLAM conversion node: map heading from the GPS ends of the map's bottom edge and per-axis m/px from two reference points, calibrated per site in YAML (started in C++, rewritten in Python)",
+                        en: "A GPS ↔ SLAM alignment node: the map's heading from the GPS positions at both ends of its bottom edge, per-axis m/px from two reference points, calibrated per site in YAML (started in C++, rewritten in Python)",
                     },
                     {
                         ko: "Nav2에 주행 목표(goal)를 전송하고 도달·중단 상황에 따른 후속 동작과 관제 회신 로직을 구현한 제어 노드",
@@ -631,26 +656,18 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Foxy", "C++14", "Python", "MQTT", "Nav2", "React"],
-                shots: [
-                    {
-                        src: "/projects/wavem/confidential.webp",
-                        alt: {
-                            ko: "고객사 보안 정책에 따라 실차 주행 영상 및 관제 화면 비공개",
-                            en: "On-site vehicle footage and control screens withheld under client security policy",
-                        },
-                    },
-                ],
+                shots: [withheld("footage")],
                 flow: [
                     { label: { ko: "관제 서버", en: "Control server" }, sub: "MQTT", both: true },
                     { label: { ko: "MQTT ↔ ROS 2 브리지", en: "MQTT ↔ ROS 2 bridge" }, sub: "rclcpp", key: true },
-                    { label: { ko: "GPS → SLAM 변환", en: "GPS → SLAM" }, sub: "/gps_slam_converter", key: true },
+                    { label: { ko: "GPS ↔ SLAM 정합", en: "GPS ↔ SLAM" }, sub: "/gps_slam_converter", key: true },
                     { label: { ko: "goal 제어", en: "Goal control" }, sub: "Nav2", key: true },
                     { label: { ko: "결과 회신", en: "Result report" }, sub: "reached · aborted" },
                 ],
                 slug: "ros-gps-slam-conversion",
             },
             {
-                title: { ko: "H사 무인 지상 차량", en: "Unmanned ground vehicle (client H)" },
+                title: { ko: "H사 무인 지상 차량", en: "Client H: unmanned ground vehicle" },
                 slug: "wavem-ugv",
                 mark: "ros",
                 period: "2023.05 – 2024.12",
@@ -673,15 +690,7 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Foxy", "C++14", "Python", "MQTT"],
-                shots: [
-                    {
-                        src: "/projects/wavem/confidential.webp",
-                        alt: {
-                            ko: "고객사 보안 정책에 따라 실차 주행 영상 및 관제 화면 비공개",
-                            en: "On-site vehicle footage and control screens withheld under client security policy",
-                        },
-                    },
-                ],
+                shots: [withheld("footage")],
                 flow: [
                     { label: { ko: "태블릿 관제", en: "Tablet console" }, sub: "Android · MQTT", both: true },
                     { label: { ko: "MQTT 브리지", en: "MQTT bridge" }, sub: "MQTT ↔ ROS 2", key: true },
@@ -890,17 +899,17 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "Jira 연동 사내 업무 시스템: 정책·권한 설계, RDBMS 연동 및 API 설계(NestJS·Prisma·MariaDB)",
-                    en: "An internal business system on Jira: policy and permission design, RDBMS and API design (NestJS, Prisma, MariaDB)",
+                    ko: "수송 차량 운행 DB(MSSQL)를 표준 JSON/JSONL로 정제하는 Python ETL — 단계별 검증 규칙과 KPI 자동 리포트",
+                    en: "A Python ETL that cleans a fleet's trip database (MSSQL) into JSON/JSONL, with checks at each stage and automatic KPI reports",
                 },
-                slug: "mn-business-system",
+                slug: "mn-transport-analysis",
             },
             {
                 text: {
-                    ko: "엑셀 원본을 표준 JSON/JSONL로 변환하는 Python ETL — 단계별 검증 규칙 및 KPI 자동 리포트",
-                    en: "A Python ETL from raw spreadsheets to JSON/JSONL, with checks at each stage and automatic KPI reports",
+                    ko: "협력사가 접근할 수 없는 고객사 운행 DB의 데이터를 협력사 엔진 형식으로 변환·전달하는 FMS 연동 브리지",
+                    en: "An FMS bridge that converts trip data from a client database the partner cannot reach and passes it to the partner's engine",
                 },
-                slug: "mn-transport-analysis",
+                slug: "mn-fms-bridge",
             },
         ],
         items: [
@@ -908,6 +917,7 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             skill("NestJS", "nest"),
             { label: "TypeORM", icon: { logo: `${BRAND}typeorm` } },
             skill("PostgreSQL", "postgres"),
+            { label: "MSSQL", icon: { word: "MSSQL" } },
             skill("Spring Boot", "spring"),
             skill("Java", "java"),
             skill("Kotlin", "kotlin"),
@@ -917,12 +927,12 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
         id: "frontend",
         title: "Frontend",
         level: {
-            ko: "운영자가 매일 사용하는 관제 대시보드·원격 운전·엔지니어링 도구를 React·Three.js로 개발하고, 단일 코드베이스로 웹·데스크톱·모바일에 배포합니다.",
-            en: "The screens operators use every day - fleet dashboards, teleoperation, engineering tools - in React and Three.js, one source shipped to web, desktop and mobile.",
+            ko: "운영자가 매일 사용하는 관제 대시보드·원격 운전·엔지니어링 도구를 React·Three.js로 개발합니다.",
+            en: "The screens operators use every day - fleet dashboards, teleoperation, engineering tools - in React and Three.js.",
         },
         evidence: [
             {
-                text: { ko: "2D 지도·3D 월드 대시보드 및 기어 상태를 안전 잠금으로 연동한 원격 운전 콕핏", en: "A 2D map and 3D world dashboard, and a teleoperation cockpit where the gear is the safety lock" },
+                text: { ko: "2D 지도·3D 월드 대시보드 및 기어 상태를 안전 잠금으로 연동한 원격 운전 콕핏", en: "A 2D map and 3D world dashboard, and a teleoperation cockpit where the gear is the safety gate" },
                 slug: "res",
             },
             {
@@ -940,7 +950,10 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
                 },
             },
             {
-                text: { ko: "Qt 6 기반 데스크톱 운영 앱", en: "A Qt 6 operations app" },
+                text: {
+                    ko: "Qt 6 데스크톱 운영 앱: 지도·코스트맵·경로·스캔·TF 시각화, 지도 드래그로 경유지 주행 지시, 화면 조이스틱",
+                    en: "A Qt 6 desktop operations app: map, costmaps, path, scan and TF on screen, waypoint drives set by dragging on the map, an on-screen joystick",
+                },
                 slug: "ros-amr-navigation",
             },
         ],
@@ -957,30 +970,28 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
         id: "ai",
         title: "AI",
         level: {
-            ko: "AI를 로봇·업무 제품 기능으로 통합하는 일과, AI 에이전트를 팀으로 구성해 개발 생산성을 높이는 일을 함께 합니다.",
+            ko: "AI를 로봇 제품 기능으로 통합하는 일과, AI 에이전트를 팀으로 구성해 개발 생산성을 높이는 일을 함께 합니다.",
             en: "AI built into products, and AI agents run as a team to build them.",
         },
         evidence: [
             {
                 text: {
-                    ko: "채팅 명령을 로봇 자율주행으로 연결하는 MCP 서버와 로컬 LLM(Ollama) — RCS AI 탭",
-                    en: "An MCP server and a local LLM (Ollama) that turn a chat command into a drive - the RCS AI tab",
+                    ko: "RCS AI 탭: 채팅 서버가 로컬 LLM(Ollama)으로 명령의 의도를 해석해 로봇에 주행 목표를 전달",
+                    en: "The RCS AI tab: a chat server reads the intent of a command with a local LLM (Ollama) and sends the robot a drive goal",
                 },
                 slug: "ros-rcs",
             },
             {
-                text: { ko: "AMR 내비게이션 스택과 연동되는 AI 명령 처리기(MCP)", en: "An AI command handler (MCP) beside the AMR navigation stack" },
+                text: {
+                    ko: "AMR 스택의 채팅 명령 처리기: 명령은 규칙으로 해석해 실행하고, 로컬 LLM(Ollama)의 답은 안내로만 보여 실행하지 않음",
+                    en: "The AMR stack's chat command processor: commands are read by rules and run, while the local LLM's (Ollama) answers are shown as text and never run",
+                },
                 slug: "ros-amr-navigation",
-            },
-            {
-                text: { ko: "OpenAI API를 활용한 DES 기반 KPI·재무·현금흐름 분석 자동화", en: "DES-based KPI, finance and cash-flow analysis automated with the OpenAI API" },
-                slug: "mn-business-system",
             },
         ],
         items: [
             { label: "MCP", icon: { logo: `${BRAND}modelcontextprotocol/ffffff` } },
             { label: "Ollama", icon: { logo: `${BRAND}ollama/ffffff` } },
-            { label: "OpenAI API", icon: { word: "OpenAI" } },
         ],
     },
 ];
@@ -1021,8 +1032,8 @@ export const TROUBLESHOOTING: readonly Case[] = [
             en: "The mesh is rebuilt when the grid's origin or resolution changes; the drive was then recorded again.",
         },
         result: {
-            ko: "화면 문제는 화면 자체를 겹쳐 보며 확인한다 — 스크린샷·실측·오버레이로 확인한 것만 완료로 본다.",
-            en: "A screen problem is checked on the screen itself - only what a screenshot, a measurement or an overlay shows counts as done.",
+            ko: "다시 녹화한 주행에서는 지역 코스트맵이 로봇을 따라 그려지고 책상도 한 겹으로 보였다.",
+            en: "In the drive recorded again, the local costmap followed the robot and each desk showed once.",
         },
         slug: "ros-rcs",
         period: "2026.04",
@@ -1032,19 +1043,23 @@ export const TROUBLESHOOTING: readonly Case[] = [
         title: { ko: "골프 카트 CAN 제어 — 끊긴 명령과 지오펜스", en: "Golf cart CAN control - lost commands and the geofence" },
         symptom: {
             ko: "차량은 정해진 CAN 프레임만 해석하는데, 속도 제어 노드는 /cmd_vel이 올 때만 명령을 낸다. 사람이 몰던 카트가 지오펜스에 다가가는 경우도 다뤄야 한다.",
-            en: "The vehicle reads only fixed CAN frames, yet the speed controller sends a command only when a /cmd_vel arrives - and a cart driven by a person can head for a geofence.",
+            en: "The vehicle reads only fixed CAN frames, yet the speed controller sends a command only when a /cmd_vel arrives. The cart may also be driven by a person straight towards a geofence.",
         },
         trace: {
             ko: "송신을 50ms 주기로 정리하고, 주기마다 첫 명령이 왔는지, 가속·제동 메시지가 1.0초 안에 왔는지 확인한다. 지오펜스는 위치 메시지마다 영역 종류와 거리로 판정한다.",
-            en: "Sending runs on a 50 ms tick that checks whether a first command has come and whether accelerate and brake messages arrived within 1.0 s; the geofence is judged on every position message.",
+            en: "Sending moved to a fixed 50 ms tick, which checks on every tick that a first command has come and that throttle and brake messages arrived within the last 1.0 s. The geofence is checked on every position message.",
         },
         cause: {
-            ko: "속도 제어 노드는 메시지가 올 때만 동작한다. 차량으로 나가는 송신 주기와 명령 끊김 판정은 CAN 소켓을 여는 유일한 노드가 맡는다.",
-            en: "The speed controller runs only on messages; the send rate and the lost-command check belong to the one node that opens the CAN socket.",
+            ko: "송신을 메시지 도착에 맡기면, 메시지가 끊길 때 차량으로 나가는 프레임도 끊기고 이를 알아챌 곳이 없다. 송신 주기와 끊김 판정은 CAN 소켓을 여는 노드 한 곳에 있어야 한다.",
+            en: "If sending waits for messages, the frames to the vehicle stop when the messages stop, and nothing notices. The send rate and the lost-command check have to live in the one node that opens the CAN socket.",
         },
         fix: {
             ko: "CAN 매니저가 최신 명령을 50ms마다 다시 보내고, 1.0초 넘게 새 명령이 없으면 그 명령의 송신을 멈춘다. 지오펜스에 다가가면 제어권을 넘겨받아 속도 0·제동으로 세우고, 안에서 D 기어로 바퀴가 돌면 다시 제동한다.",
-            en: "The CAN manager resends the latest command every 50 ms and stops sending it after 1.0 s without a new one; near a geofence control is taken over to stop the cart at zero speed with the brake, which is applied again if the wheels turn in D inside.",
+            en: "The CAN manager resends the latest command every 50 ms and stops after 1.0 s without a new one. Near a geofence it takes control and stops the cart at zero speed with the brake, and brakes again if the wheels turn in D inside the fence.",
+        },
+        result: {
+            ko: "이 제어 사슬로 골프장 필드에서 실차 주행 시험을 진행했다. 포트폴리오의 골프 카트 영상이 그 시험이다.",
+            en: "The cart ran its field driving trial on a golf course on this control chain; the golf cart video in this portfolio is that trial.",
         },
         slug: "ros-vehicle-control",
         period: "2025.01 – 2025.04",
@@ -1058,19 +1073,19 @@ export const TROUBLESHOOTING: readonly Case[] = [
         },
         trace: {
             ko: "지도·TF가 없거나 바뀌는 경우의 동작을 먼저 정했다. 크기 0·해상도 0 이하·길이가 맞지 않는 지도는 받지 않고, TF 조회가 잠시 실패하면 그 요청만 실패시킨다.",
-            en: "I first set what happens when the map or TF is missing or changes: maps of zero size, non-positive resolution or wrong length are refused, and a passing TF failure fails only that request.",
+            en: "I first decided what happens when the map or TF is missing or changes: a map of zero size, zero or negative resolution or the wrong length is refused, and a brief TF lookup failure fails only that one request.",
         },
         cause: {
-            ko: "정적 지도 없이, slam_toolbox가 지도를 넓혀 가는 동안 최신 /map을 기준으로 주행하도록 설계했다.",
-            en: "The stack needs no static map: it drives on the latest /map while slam_toolbox keeps extending it.",
+            ko: "노드가 지도·TF가 늘 있다고 가정하면, 지도가 오기 전이나 크기·원점이 바뀌는 순간 코스트맵과 경로 계획이 맞지 않는 격자를 쓰게 된다.",
+            en: "Nodes that assume the map and TF are always there use a grid that no longer fits, before the map arrives or the moment its size or origin changes.",
         },
         fix: {
             ko: "자체 Lifecycle 매니저가 코스트맵부터 목표를 받는 노드까지 순서대로 켜고 200ms마다 상태를 확인한다. 지도가 없으면 코스트맵이 기다리고, 크기·원점·해상도가 바뀌면 최신 지도로 다시 만든다.",
-            en: "An own lifecycle manager brings nodes up from the costmap to the goal-taking ones, checking every 200 ms; the costmap waits for /map and is rebuilt from the latest one when size, origin or resolution change.",
+            en: "A lifecycle manager of its own brings the nodes up in order, from the costmap to the nodes that take goals, checking every 200 ms. The costmap waits for /map, and is rebuilt from the latest map when its size, origin or resolution changes.",
         },
         result: {
-            ko: "ROS 2 Jazzy Gazebo 시뮬레이션에서 slam_toolbox가 지도를 실시간으로 만드는 동안 7개 경유점으로 복도를 순환 주행했다.",
-            en: "In a ROS 2 Jazzy Gazebo simulation it looped a corridor through 7 waypoints while slam_toolbox mapped live.",
+            ko: "Humble 기준으로 만든 스택을 Jazzy 환경에서 코드 수정 없이 빌드해, Gazebo 시뮬레이션에서 slam_toolbox가 지도를 실시간으로 만드는 동안 7개 경유점으로 복도를 순환 주행했다.",
+            en: "Built for Humble, the stack also built on Jazzy without a code change, and in a Gazebo simulation it looped a corridor through 7 waypoints while slam_toolbox mapped live.",
         },
         slug: "ros-amr-navigation",
         period: "2026.03 – 2026.07",
@@ -1079,12 +1094,12 @@ export const TROUBLESHOOTING: readonly Case[] = [
     {
         title: { ko: "현장마다 다른 GPS ↔ SLAM 좌표 정합", en: "GPS and SLAM coordinates aligned per site" },
         symptom: {
-            ko: "실외 로봇은 SLAM 지도 위 미터 좌표로, GNSS 수신기는 경위도로 위치를 낸다. 둘을 오가려면 지도가 지구 위 어디에, 얼마나 기울어, 어떤 축척으로 놓였는지 알아야 한다.",
-            en: "An outdoor robot locates itself in SLAM map metres, the GNSS receiver in longitude and latitude; converting needs where the map sits on the earth, its rotation and its scale.",
+            ko: "실외 로봇은 SLAM 지도 위 미터 좌표로, GPS 수신기는 경위도로 위치를 낸다. 둘을 오가려면 지도가 지구 위 어디에, 얼마나 기울어, 어떤 축척으로 놓였는지 알아야 한다.",
+            en: "An outdoor robot locates itself in meters on the SLAM map, the GPS receiver in longitude and latitude. Converting between them needs where the map sits on the earth, how it is rotated and its scale.",
         },
         trace: {
-            ko: "C++ 버전은 2023-11부터 기준점 하나와 미리 정한 축척(0.05 m/px)으로 변환했다. 토픽·서비스는 그대로 두고 Python(rclpy)으로 다시 썼다.",
-            en: "From 2023-11 the C++ version converted from one reference point and a preset scale (0.05 m/px); it was rewritten in Python (rclpy) with its topics and service unchanged.",
+            ko: "C++ 버전은 2023년 11월부터 기준점 하나와 고정 축척(0.05 m/px)으로 변환했다. 이를 토픽·서비스는 그대로 둔 채 Python(rclpy)으로 다시 쓰며 변환식을 다시 세웠다.",
+            en: "From November 2023 the C++ version converted from one reference point and a fixed scale (0.05 m/px). I rewrote it in Python (rclpy), keeping its topics and service, and rebuilt the conversion.",
         },
         cause: {
             ko: "지도의 위치·회전·축척은 현장 지도마다 다르고, 현장에서 잰 점으로 구해야 한다.",
@@ -1092,7 +1107,7 @@ export const TROUBLESHOOTING: readonly Case[] = [
         },
         fix: {
             ko: "기준점 두 개의 SLAM 픽셀과 측량 경위도로 x·y 축마다 m/px를 구하고, 회전은 지도 아래 변 양 끝의 경위도로 구한다. 파라미터 16개는 현장별 YAML 하나에 두고 노드가 시작할 때 한 번 보정한다.",
-            en: "Per-axis m/px comes from two reference points' SLAM pixels and surveyed coordinates, the rotation from the GPS ends of the map's bottom edge; 16 parameters live in one YAML per site, calibrated once at start.",
+            en: "Per-axis m/px comes from the SLAM pixels and surveyed coordinates of two reference points, the rotation from the GPS positions at both ends of the map's bottom edge. The 16 parameters live in one YAML per site, and the node calibrates once at start.",
         },
         result: {
             ko: "새 현장은 YAML과 launch 파일 한 쌍을 더하고 노드를 다시 띄워 맞춘다.",
@@ -1109,11 +1124,11 @@ export const PRINCIPLES: readonly Principle[] = [
     {
         title: { ko: "관리 서버는 로봇을 직접 몰지 않는다", en: "The management server never drives the robot" },
         why: {
-            ko: "주행 명령을 서버가 중계하면 로봇 탓처럼 보이는 실패 지점이 하나 늘고, 실행 상태를 쥔 로봇 런타임과 어긋나며, 로봇을 잘못 가리킬 곳이 하나 더 생긴다.",
-            en: "A server relaying drive commands adds a failure point that looks like the robot's, drifts from the runtime that holds the execution state, and adds one more place to address the wrong robot.",
+            ko: "서버가 주행 명령을 중계하면 실패 지점이 늘어 로봇 고장과 구별하기 어렵고, 실행 상태를 가진 로봇 런타임과 어긋나며, 명령이 엉뚱한 로봇으로 갈 여지도 생긴다.",
+            en: "A server relaying drive commands adds a failure that looks like the robot's own, drifts from the robot runtime that holds the execution state, and adds one more place where a command can reach the wrong robot.",
         },
         where: {
-            ko: "RES — 관리 서버는 로봇에 쓰지 않고 스트림도 중계하지 않는다. 주행 명령과 원격 운전 cmd_vel은 화면이 각 로봇의 NRR에 직접 보낸다.",
+            ko: "RES — 관리 서버는 로봇에 쓰지 않고 스트림도 중계하지 않는다. 주행 명령과 원격 운전 cmd_vel은 화면이 각 로봇의 런타임(NRR)에 직접 보낸다.",
             en: "RES - the server never writes to a robot or relays a stream; drive commands and teleop cmd_vel go from the screen straight to each robot's NRR.",
         },
         slug: "res-server",
@@ -1126,15 +1141,15 @@ export const PRINCIPLES: readonly Principle[] = [
         },
         where: {
             ko: "RES 대시보드 — 출발 전 점검은 ok·fail·unknown 세 값이고, 위치 추정이 unknown이면 Start가 막힌다. 서버도 확인되지 않은 설정 권한을 '비어 있음'으로 치지 않는다.",
-            en: "RES dashboard - preflight is ok, fail or unknown, and an unknown localization keeps Start disabled; the server too never takes an unknown config authority as free.",
+            en: "RES dashboard - each preflight check is ok, fail or unknown, and an unknown localization keeps Start disabled. Nor does the server treat an unconfirmed config lock as free.",
         },
         slug: "res-client",
     },
     {
         title: { ko: "기어가 곧 안전 잠금이다", en: "The gear is the safety gate" },
         why: {
-            ko: "P는 닫힌 문이다 — 아무것도 움직이지 않고, 굴러가던 로봇도 세워 붙잡는다. 별도 ARM 토글 대신 기어 상태가 명령 발행을 열고 닫는다.",
-            en: "P is a closed gate: nothing drives, and a rolling robot is brought to rest and held. Instead of a separate ARM toggle, the gear opens and closes publishing.",
+            ko: "P는 닫힌 문이다 — 아무것도 움직이지 않고, 굴러가던 로봇도 세워 붙잡는다. 별도의 시동(ARM) 스위치 대신 기어 상태가 명령 발행을 열고 닫는다.",
+            en: "P is a closed gate: nothing drives, and a rolling robot is brought to rest and held. Instead of a separate arming switch, the gear opens and closes command publishing.",
         },
         where: {
             ko: "RES 원격 운전 — P에서는 속도 명령이 나가지 않고, 후진 중 D·전진 중 R은 거절된다. 미션이 끝나도 P에 남아 운전자가 직접 기어를 넣는다. 인터록은 CSS가 아닌 상태 모델에 있다.",
@@ -1145,12 +1160,12 @@ export const PRINCIPLES: readonly Principle[] = [
     {
         title: { ko: "틀린 것을 자신 있게 그리지 않는다", en: "Never draw something wrong with confidence" },
         why: {
-            ko: "틀린 위치를 확신 있게 보여주는 것이 운영자에게 더 나쁘다. 지어낸 데이터가 진짜 행세를 하지 않게 한다.",
-            en: "A wrong pose shown with confidence is worse for the operator; nothing made up passes for real data.",
+            ko: "틀린 위치를 확신 있게 보여주면 아무것도 안 보여주는 것보다 운영자에게 더 나쁘다. 지어낸 데이터는 진짜처럼 보이게 두지 않는다.",
+            en: "A wrong pose shown with confidence is worse for the operator than none at all, so nothing made up is allowed to pass for real data.",
         },
         where: {
             ko: "RES 화면 — TF가 끊기면 추측 위치로 로봇을 그리던 처리를 되돌렸고, 위치를 모르면 로봇을 그리지 않는다. 로봇 카드는 신원 충돌을 초록 헬스 색보다 먼저 보인다.",
-            en: "RES screens - the fallback that drew a robot at a guessed pose when TF was lost was reverted, a robot with no pose is not drawn, and a card shows an identity conflict ahead of its green health.",
+            en: "RES screens - the fallback that drew a robot at a guessed pose when TF was lost was reverted, a robot with no pose is not drawn, and a robot card shows an identity conflict before its green health.",
         },
         slug: "res-client",
     },
@@ -1159,21 +1174,21 @@ export const PRINCIPLES: readonly Principle[] = [
 // One chain of the RES ID scheme, as the planning and design pages write it (res-planning.md:60, 86-98, 195).
 export const SPEC_CHAIN: SpecChain | undefined = {
     intro: {
-        ko: "화면·기능·인터페이스·상태·예외를 여덟 종의 ID로 이어 추적합니다. 아래는 대시보드의 주행 명령(Start·Pause·Cancel)을 명세에서 코드까지 따라간 예입니다.",
-        en: "Eight kinds of ID trace a screen to its features, interfaces, states and exceptions. Below, the dashboard's drive commands (Start · Pause · Cancel) are followed from the spec to the code.",
+        ko: "여덟 종의 ID(SCR·UI·CTL·FNC·API·ROS·STA·EXC)로 화면에서 기능, 인터페이스, 상태와 예외까지 추적합니다. 아래는 대시보드의 주행 명령(Start·Pause·Cancel)을 명세에서 코드까지 따라간 예입니다.",
+        en: "Eight kinds of ID (SCR, UI, CTL, FNC, API, ROS, STA, EXC) trace a screen to its features, interfaces, states and exceptions. Below, the dashboard's drive commands (Start, Pause, Cancel) are followed from the spec to the code.",
     },
     links: [
         {
             layer: { ko: "화면", en: "Screen" },
             id: "02 Dashboard",
-            text: { ko: "화면 정의서의 대시보드 — 기존 코드를 AS-IS로 역기술했다.", en: "The dashboard in the screen definitions, described back from the existing code as AS-IS." },
+            text: { ko: "화면 정의서의 대시보드 — 기존 코드를 AS-IS로 역기술했다.", en: "The dashboard's screen definition, written AS-IS from the existing code." },
         },
         {
             layer: { ko: "기능", en: "Feature" },
             id: "FNC-DASH-024",
             text: {
                 ko: "기능 명세서 — Start·Pause·Cancel 명령 전송, 비상정지 입력 topic, 로봇 heartbeat는 TBD로 두었다.",
-                en: "The feature spec: sending Start · Pause · Cancel, the e-stop input topic and the robot heartbeat were left TBD.",
+                en: "In the feature spec, sending Start, Pause and Cancel, the e-stop input topic and the robot heartbeat were all left TBD.",
             },
         },
         {
@@ -1181,7 +1196,7 @@ export const SPEC_CHAIN: SpecChain | undefined = {
             id: "POST …/command",
             text: {
                 ko: "화면이 로봇의 NRR core에 직접 보내는 goal·pause·cancel — 관리 서버는 이 흐름에 없다.",
-                en: "goal · pause · cancel sent by the screen straight to the robot's NRR core - the management server is not in this path.",
+                en: "Goal, pause and cancel go from the screen straight to the robot's runtime (NRR) - the management server is not in this path.",
             },
         },
         {
@@ -1189,20 +1204,20 @@ export const SPEC_CHAIN: SpecChain | undefined = {
             id: "STA ESTOP",
             text: {
                 ko: "명세에서 비상정지는 ok·fail·unknown 세 상태이고 unknown은 통과가 아니다. 주행 상태는 클릭이 아니라 로봇이 보낸 상태로 확정한다.",
-                en: "In the spec the e-stop has three states, ok · fail · unknown, and unknown is not a pass; the drive state is confirmed by the robot's report, not the click.",
+                en: "In the spec the e-stop has three states, ok, fail and unknown, and unknown is not a pass. The drive state is confirmed by the robot's report, not by the click.",
             },
         },
         {
             layer: { ko: "예외", en: "Exception" },
             id: "EXC-COMM-003",
-            text: { ko: "상태·예외 명세 — Cancel을 확인할 소스가 없을 때의 처리.", en: "The state and exception spec: what happens when nothing can confirm a Cancel." },
+            text: { ko: "상태·예외 명세 — Cancel을 확인할 소스가 없을 때의 처리.", en: "The exception spec: what happens when nothing can confirm a Cancel." },
         },
         {
             layer: { ko: "코드", en: "Code" },
             id: "docs/06 → code",
             text: {
-                ko: "코드가 명세보다 앞선 곳은 코드를 따른다 — Cancel은 한 번 클릭하고 스트림으로 확정한다. 비상정지 unknown은 NRR이 상태를 내보내지 않아 막지 않고 N/A로 둔다.",
-                en: "Where the code moved ahead of the spec, the code wins: Cancel is one click, confirmed from the stream. An unknown e-stop does not block, because NRR publishes no e-stop state; it shows N/A.",
+                ko: "코드가 명세보다 앞선 곳은 코드를 따른다 — Cancel은 한 번 클릭하고 스트림으로 확정한다. 비상정지는 로봇 런타임이 아직 그 상태를 내보내지 않아 점검 대상에서 빼고 N/A(해당 없음)로 표시한다. 상태를 보낼 수 있는데 모르는 unknown과는 구분한다.",
+                en: "Where the code moved ahead of the spec, the code wins: Cancel is one click, confirmed from the stream. The e-stop is left out of the checks and shown as N/A, because the robot runtime does not publish it yet - kept apart from unknown, where the state exists but is not known.",
             },
         },
     ],

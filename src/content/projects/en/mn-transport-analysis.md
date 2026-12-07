@@ -1,72 +1,79 @@
 ---
-title: Cash and Pharmaceutical Transport Efficiency Analysis for Client K
-summary: Turned the Excel operating data of client K's cash and pharmaceutical transport business into standard JSON/JSONL through a Python ETL pipeline, and built the OEE, CTE and FEE KPI calculations and reports on top of it.
-period: 2025-10 – 2025-12
+title: Efficiency Analysis for a Cash and Medicine Transport Fleet (Client K)
+summary: An analysis system that cleans the trip database (MSSQL) of client K's cash and medicine transport fleet with a Python ETL, standardises it into JSON/JSONL, and computes three efficiency KPIs - OEE, CTE and FEE - with reports.
+period: 2025-08 – 2025-11
 role: Work — researcher at the Mobility Networks Co., Ltd. R&D lab. ETL pipeline design and build, KPI logic, reports
 kind: work
-stack: [Python 3.12.10, Pandas, Ubuntu 20.04, Git]
+stack: [Python 3.12.10, Pandas, MSSQL, Ubuntu 20.04, Git]
 order: 22
 links: []
 ---
 
-An efficiency analysis of client K's cash and pharmaceutical transport business, done as a researcher at the Mobility Networks Co., Ltd. R&D lab. I collected and cleaned the field operation data, which lived in Excel files, and standardised it into JSON/JSONL with a Python ETL pipeline. On top of that sit the OEE, CTE and FEE calculations and the report flow.
+The efficiency analysis system for client K's cash and medicine transport fleet, built as a researcher at the Mobility Networks Co., Ltd. R&D lab. Client K runs cash and medicine escort transport and wanted to replace an ageing fleet and run it more efficiently; Mobility Networks, an EV distributor, and partner C, an FMS and route-optimization AI company, took the work on together. It started with putting numbers on how efficiently the current vehicles run.
+
+Trip records from K's database (MSSQL) - vehicle GPS positions, mission start and end times and so on - are cleaned with a Python ETL into standard JSON/JSONL, and OEE, CTE and FEE are computed on top and turned into reports.
 
 ## What it is for
 
-The field operation data existed as raw Excel files with no fixed structure, which made repeated analysis hard. The goal was to turn that data into something that can be analysed, so the same input always gives the same KPIs.
+Trip records as they are do not lend themselves to repeated analysis. The goal was to clean them into a standard format so the same input always gives the same KPIs.
 
-There are three KPIs: OEE, CTE and FEE.
+There are three KPIs.
 
-[//]: # "TODO: what OEE, CTE and FEE each measure in this business, and an outline of how they are calculated"
+| KPI | Meaning |
+| --- | --- |
+| OEE | Overall equipment effectiveness: how well a vehicle is used overall |
+| CTE | Cycle time efficiency: how efficient a run is from mission start to end |
+| FEE | Financial efficiency: what the runs return for what they cost |
+
+[//]: # "TODO: an outline of each formula, FEE's full name"
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    X["Field Excel<br/>raw data"] --> E["ETL<br/>collect · clean"]
+    X["Client K trip DB<br/>MSSQL"] --> E["ETL<br/>extract · clean"]
     E --> V["Validation rules"]
     V --> J["JSON / JSONL<br/>standard data"]
     J --> K["KPI calculation<br/>OEE · CTE · FEE"]
     K --> R["KPI report"]
-    R --> I["Improvement insights"]
 ```
 
-- **The input is the original Excel data** recorded during field operations.
-- **The ETL is Python and Pandas.** It collects, cleans and converts the data.
-- **Validation lives inside the ETL.** The data validation and cleaning rules are part of the ETL stage, not a separate step.
+- **The input is client K's trip database (MSSQL):** vehicle GPS positions, mission start and end times and similar records.
+- **The ETL is Python and Pandas.** It extracts, cleans and converts the data.
+- **Validation lives inside the ETL.** Data quality is kept during conversion, not checked afterwards.
 - **The ETL outputs JSON/JSONL.** The KPI calculation works on this standardised data.
 
-[//]: # "TODO: the kinds and volume of source data, examples of validation rules"
+[//]: # "TODO: the data's size (vehicles, period), examples of validation rules"
 
 ## Flow
 
 ```mermaid
 sequenceDiagram
-    participant X as Excel source
+    participant X as Client K trip DB
     participant E as ETL
     participant J as JSON/JSONL
     participant K as KPI calculation
     participant R as Report
-    X->>E: Collect raw data
+    X->>E: Extract trip records
     E->>E: Clean and validate
     E->>J: Convert to standard format
     J->>K: Compute OEE · CTE · FEE
     K->>R: Generate report
 ```
 
-Repeating an analysis means rerunning the same pipeline. Each result comes out of the same procedure, which keeps the analysis reproducible and consistent.
+Repeating an analysis means rerunning the same pipeline, so each result comes out of the same procedure.
 
 ## My role
 
-- Collecting and cleaning the raw field data (the original Excel files), and designing and building the ETL pipeline
-- The JSON/JSONL conversion and the KPI logic (OEE, CTE, FEE)
-- Generating the KPI reports, writing up the analysis, and helping draw out improvement insights
+- Extracting and cleaning client K's trip data, and designing and building the ETL pipeline
+- The JSON/JSONL conversion and the OEE, CTE and FEE logic
+- Automatic KPI reports and writing up the results
 
 ## Results
 
-- Unstructured, Excel-centred operating data was standardised into JSON/JSONL, giving a base for repeated analysis.
-- The OEE, CTE and FEE pipeline and the report flow were automated, making the analysis reproducible and consistent.
-- Validation and cleaning rules built into the ETL made the KPIs more trustworthy, and the results fed into identifying follow-up improvements.
+- Trip records standardised into JSON/JSONL, a base for repeated analysis.
+- OEE, CTE and FEE and the reports automated, so the analysis is reproducible and consistent.
+- The reports became the baseline for linking partner C's route-optimization and FMS dispatch engine; that integration is the [FMS integration bridge](/en/projects/mn-fms-bridge/).
 
 [//]: # "TODO: examples of improvements the reports surfaced, and any figures that can be published"
 
@@ -76,7 +83,7 @@ Repeating an analysis means rerunning the same pipeline. Each result comes out o
 | --- | --- |
 | Language | Python 3.12.10 |
 | Data processing | Pandas |
-| Data formats | Excel (input), JSON · JSONL (standardised output) |
+| Data | MSSQL (input), JSON · JSONL (standardised output) |
 | OS | Ubuntu 20.04 |
 | Version control | Git |
 

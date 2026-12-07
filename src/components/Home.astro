@@ -9,7 +9,7 @@ import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Case, Education, FlowStep, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, CAREER, EDUCATION, INTRO, PRINCIPLES, PROFILE, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, iconStack, stackIcon } from "../profile";
+import { AI_FLOW, AI_PRACTICE, CAREER, EDUCATION, INTRO, PRINCIPLES, PROFILE, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, iconStack, shotSrc, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, workPagesIn } from "../projects";
 
@@ -82,7 +82,7 @@ const stays = CAREER.map((career: Career) => ({
                                                         <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
                                                     </Thumb>
                                                 ) : (
-                                                    <Thumb seed={job.title.en} mark={job.mark} src={first?.src} alt={first?.alt[lang]} video={first?.video} short />
+                                                    <Thumb seed={job.title.en} mark={job.mark} src={first === undefined ? undefined : shotSrc(first, lang)} alt={first?.alt[lang]} video={first?.video} short />
                                                 )}
                                                 {shots.length > 1 && (
                                                     <div class="strip" role="group" aria-label={`${job.title[lang]} · ${t.screens}`}>
@@ -92,11 +92,11 @@ const stays = CAREER.map((career: Career) => ({
                                                                 aria-pressed={index === 0 ? "true" : "false"}
                                                                 aria-label={shot.alt[lang]}
                                                                 data-shot
-                                                                data-src={shot.src}
+                                                                data-src={shotSrc(shot, lang)}
                                                                 data-alt={shot.alt[lang]}
                                                                 data-video={shot.video}
                                                             >
-                                                                <img src={shot.src} alt="" width="2160" height="1350" loading="lazy" decoding="async" />
+                                                                <img src={shotSrc(shot, lang)} alt="" width="2160" height="1350" loading="lazy" decoding="async" />
                                                                 {shot.video !== undefined && <span class="play" aria-hidden="true" />}
                                                             </button>
                                                         ))}
