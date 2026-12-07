@@ -21,7 +21,7 @@ RCS(Robot Control System)는 AMR을 모니터링하고 제어하는 운영 콘�
 
 <figure>
 <video src="/projects/rcs/drive.webm" poster="/projects/rcs/drive.webp" width="1440" height="900" controls muted loop playsinline autoplay preload="metadata"></video>
-<figcaption>Manual 화면에서 본 주행(8배속). 로봇은 사무실 Gazebo 월드의 원점에서 출발해 <code>slam_toolbox</code>가 지도를 처음부터 그려나가는 동안 0.5m 전진한 뒤 7개 경유점으로 복도 한 바퀴를 순환한다. 목표는 스택의 <code>/navigate_to_pose</code> 액션으로 전송했으며, 화면은 MQTT로 수신한 지도·코스트맵·경로·스캔·주행 상태를 그대로 시각화한다.</figcaption>
+<figcaption>Manual 화면에서 본 주행(6배속). 로봇은 사무실 Gazebo 월드의 원점에서 출발해 <code>slam_toolbox</code>가 지도를 처음부터 그려나가는 동안 0.5m 전진한 뒤 11개 경유점을 차례로 지나 복도를 한 바퀴 돈다. 목표는 스택의 <code>/navigate_to_pose</code> 액션으로 전송했으며, 화면은 MQTT로 수신한 지도·코스트맵·경로·스캔·주행 상태를 그대로 시각화한다.</figcaption>
 </figure>
 
 <figure>

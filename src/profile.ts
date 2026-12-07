@@ -350,7 +350,7 @@ export const CAREER: readonly Career[] = [
                     {
                         src: "/projects/rcs/drive.webp",
                         video: "/projects/rcs/drive.webm",
-                        alt: { ko: "RCS Manual 탭 — 실시간 지도 생성과 함께 복도 일주 주행(영상, 8배속)", en: "RCS Manual tab — a corridor loop while the map is drawn from scratch (video, 8x)" },
+                        alt: { ko: "RCS Manual 탭 — 실시간 지도 생성과 함께 복도 일주 주행(영상, 6배속)", en: "RCS Manual tab — a corridor loop while the map is drawn from scratch (video, 6x)" },
                     },
                     { src: "/projects/rcs/manual.webp", alt: { ko: "RCS Manual 탭 — 사무실 지도 위 4개 경유점으로 복도 순환 주행", en: "RCS Manual tab — driving a four-waypoint loop around the office corridor" } },
                     { src: "/projects/rcs/ai.webp", alt: { ko: "RCS AI 탭 — 채팅 명령 기반 자율주행 및 주행 이벤트 타임라인", en: "RCS AI tab — a drive ordered in chat and its navigation events" } },
