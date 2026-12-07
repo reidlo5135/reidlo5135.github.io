@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+// The portfolio deck as PDFs, from the command line - whenever the content changes, without the site:
+//
+//   npx portfolio-pdf                  builds the site, prints ko and en into ./pdf/
+//   npx portfolio-pdf --lang ko        one language
+//   npx portfolio-pdf --out ~/Desktop  another folder
+//   npx portfolio-pdf --no-build       prints the dist/ already built
+//   npx portfolio-pdf --url http://localhost:4321
+//                                      prints from a server already running (astro dev or preview)
+//
+// The slides are src/components/Deck.astro; scripts/portfolio-pdf.mjs prints them. A slide that does not
+// fit stops the print with its number (exit code 2) - nothing is written cut.
+import { mkdir } from "node:fs/promises";
+import { createServer } from "node:net";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { PAGES, SpillError, launchBrowser, pdfName, printPortfolio } from "./portfolio-pdf.mjs";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const HELP = `portfolio-pdf - the portfolio deck (wide slides in the site's look) as PDFs
+
+  --lang <ko|en|all>   the languages to print (default all)
+  --out <folder>       where the PDFs go (default ./pdf)
+  --no-build           print the dist/ already built instead of building first
+  --url <origin>       print from a server already running, such as http://localhost:4321
+  --help               this text
+
+PDF_BROWSER=<executable> uses that browser instead of the installed Chrome or Edge.`;
+
+let values;
+try {
+    ({ values } = parseArgs({
+        options: {
+            lang: { type: "string", default: "all" },
+            out: { type: "string", default: "pdf" },
+            "no-build": { type: "boolean", default: false },
+            url: { type: "string" },
+            help: { type: "boolean", short: "h", default: false },
+        },
+    }));
+} catch (error) {
+    console.error(`[pdf] ${error instanceof Error ? error.message : String(error)}\n\n${HELP}`);
+    process.exit(1);
+}
+
+if (values.help) {
+    console.log(HELP);
+    process.exit(0);
+}
+
+const langs = values.lang === "all" ? PAGES.map((page) => page.lang) : [values.lang];
+for (const lang of langs) {
+    if (!PAGES.some((page) => page.lang === lang)) {
+        console.error(`[pdf] unknown language "${lang}" (ko, en or all)`);
+        process.exit(1);
+    }
+}
+const out = resolve(process.cwd(), values.out);
+
+/** A port nobody is listening on, for the preview server. */
+const freePort = () =>
+    new Promise((done, fail) => {
+        const probe = createServer();
+        probe.once("error", fail);
+        probe.listen(0, "127.0.0.1", () => {
+            const { port } = probe.address();
+            probe.close(() => done(port));
+        });
+    });
+
+let server;
+let browser;
+try {
+    let origin = values.url?.replace(/\/$/, "");
+    if (origin === undefined) {
+        // The site from this checkout: built (unless told not to), then served from dist/ on a free port.
+        const { build, preview } = await import("astro");
+        if (!values["no-build"]) {
+            console.log("[pdf] building the site ...");
+            await build({ root: ROOT, logLevel: "warn" });
+        }
+        server = await preview({ root: ROOT, server: { host: "127.0.0.1", port: await freePort() }, logLevel: "warn" });
+        // The port it got: Vite moves on to the next one when the asked one was taken meanwhile.
+        origin = `http://127.0.0.1:${server.port}`;
+    }
+    browser = await launchBrowser();
+    await mkdir(out, { recursive: true });
+    for (const lang of langs) {
+        const file = resolve(out, pdfName(lang));
+        await printPortfolio(browser, origin, lang, file);
+        console.log(`[pdf] ${file}`);
+    }
+} catch (error) {
+    if (error instanceof SpillError) {
+        console.error(`[pdf] not printed: ${error.message}`);
+        console.error("[pdf] open the deck page (/deck/, /en/deck/) to see the slides, and shorten or split them.");
+        process.exitCode = 2;
+    } else {
+        console.error(`[pdf] ${error instanceof Error ? error.message : String(error)}`);
+        process.exitCode = 1;
+    }
+} finally {
+    await browser?.close();
+    await server?.stop();
+}

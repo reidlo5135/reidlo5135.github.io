@@ -683,7 +683,7 @@ const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
     [/^Prisma$/, { tile: `${SKILL}prisma` }],
     // database
     [/^PostgreSQL$/, { tile: `${SKILL}postgres` }],
-    [/^MariaDB$/, { logo: `${BRAND}mariadb` }],
+    [/^MariaDB$/, { logo: `${BRAND}mariadb/ffffff` }],
     // app shell
     [/^Electron$/, { tile: `${SKILL}electron` }],
     [/^Capacitor$/, { logo: `${BRAND}capacitor` }],
@@ -707,7 +707,7 @@ const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
     [/^OpenAI/, { word: "AI" }],
     // tooling and data
     [/^Docker$/, { tile: `${SKILL}docker` }],
-    [/^Pandas$/, { logo: `${BRAND}pandas` }],
+    [/^Pandas$/, { logo: `${BRAND}pandas/ffffff` }],
     [/^JSON/, { word: "JSON" }],
 ];
 

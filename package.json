@@ -2,13 +2,16 @@
   "name": "reidlo5135.github.io",
   "type": "module",
   "version": "0.0.1",
+  "bin": {
+    "portfolio-pdf": "scripts/portfolio-pdf-cli.mjs"
+  },
   "engines": {
     "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && node scripts/pdf.mjs",
-    "pdf": "node scripts/pdf.mjs",
+    "pdf": "node scripts/portfolio-pdf-cli.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check"

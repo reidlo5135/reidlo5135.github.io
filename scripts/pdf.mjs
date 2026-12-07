@@ -1,4 +1,4 @@
-// Prints the A4 print page of each language to a PDF in dist/, after `astro build`:
+// Prints the deck (src/components/Deck.astro) of each language to a PDF in dist/, after `astro build`:
 // dist/junmo-kang-portfolio-ko.pdf and -en.pdf, the files the sidebar's download button points at.
 // It serves dist/ with `astro preview` and prints through scripts/portfolio-pdf.mjs.
 //
@@ -26,9 +26,11 @@ try {
 
 try {
     server = await preview({ root: ROOT, server: { host: "127.0.0.1", port: PORT }, logLevel: "warn" });
+    // The port it got: Vite moves on to the next one when PORT is taken.
+    const origin = `http://127.0.0.1:${server.port}`;
     for (const { lang } of PAGES) {
         const file = `${ROOT}dist/${pdfName(lang)}`;
-        await printPortfolio(browser, `http://127.0.0.1:${PORT}`, lang, file);
+        await printPortfolio(browser, origin, lang, file);
         console.log(`[pdf] ${file}`);
     }
 } finally {

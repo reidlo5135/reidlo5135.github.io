@@ -125,12 +125,7 @@ export function projectPath(lang: Lang, slug: string): string {
     return `${homePath(lang)}projects/${slug}/`;
 }
 
-/** The portfolio as a PDF, made at build time from the print page (scripts/pdf.mjs). */
+/** The portfolio deck as a PDF, made at build time from the deck page (scripts/pdf.mjs, Deck.astro). */
 export function pdfPath(lang: Lang): string {
     return `/junmo-kang-portfolio-${lang}.pdf`;
-}
-
-/** The A4 page the PDF is printed from. */
-export function printPath(lang: Lang): string {
-    return `${homePath(lang)}print/`;
 }

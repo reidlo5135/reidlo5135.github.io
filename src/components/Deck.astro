@@ -1,0 +1,1280 @@
+---
+// The portfolio as a deck of wide slides (1920 × 1080, one a PDF page) in the site's own look: the night
+// sky, the translucent panels, the monospace headings. The cover, a table of contents, then each company
+// and its work projects - one slide a project, never a slide cut in two - the research & side projects
+// and the skills. The content is the home page's (src/profile.ts, the project collection).
+//
+// scripts/portfolio-pdf.mjs prints this page to the PDF (`npx portfolio-pdf`, the build, the dev
+// server's download); it opens in a browser too, as a preview of the slides. It is not linked from the site.
+import "../styles/global.css";
+import type { CollectionEntry } from "astro:content";
+import Flow from "./Flow.astro";
+import Thumb from "./Thumb.astro";
+import type { Lang } from "../i18n";
+import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
+import type { AiPractice, Career, CareerProject, Link, Localized, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon } from "../profile";
+import { AI_PRACTICE, CAREER, INTRO, LINKS, PROFILE, SKILL_GROUPS, orderedStack, stackIcon } from "../profile";
+import type { WorkPage } from "../projects";
+import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
+
+interface Props {
+    readonly lang: Lang;
+}
+
+const { lang }: Props = Astro.props;
+const t = STRINGS[lang];
+const site: URL = Astro.site ?? new URL("https://reidlo5135.github.io");
+/** Links in a PDF must be whole URLs: a path would resolve against wherever the PDF was opened. */
+const absolute = (path: string): string => new URL(path, site).href;
+const shown = (url: string): string => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+const pageOf = await workPagesIn(lang);
+const sideProjects: CollectionEntry<"projects">[] = await sideProjectsIn(lang);
+const thisMonth: string = monthInSeoul(new Date());
+/** "2023-02" → "2023.02". */
+const dotted = (month: string): string => month.replace("-", ".");
+const homeUrl: string = absolute(homePath(lang));
+
+const words = {
+    ko: {
+        deck: "포트폴리오",
+        contents: "목차",
+        asOf: (month: string): string => `${month} 기준`,
+        web: "웹 버전",
+        projectsOf: (count: number): string => `프로젝트 ${count}개`,
+        aiPractice: "개발에서의 AI — 일하는 방식",
+    },
+    en: {
+        deck: "Portfolio",
+        contents: "Contents",
+        asOf: (month: string): string => `as of ${month}`,
+        web: "Web version",
+        projectsOf: (count: number): string => `${count} project${count === 1 ? "" : "s"}`,
+        aiPractice: "AI in engineering — how I work",
+    },
+}[lang];
+
+/** How many research & side projects share a slide, and how many skill areas. */
+const SIDE_PER_SLIDE: number = 4;
+const AREAS_PER_SLIDE: number = 2;
+
+const chunks = <T,>(items: readonly T[], size: number): T[][] =>
+    Array.from({ length: Math.ceil(items.length / size) }, (_: unknown, index: number) => items.slice(index * size, index * size + size));
+
+/** A slide, in order; its number is its place in the list (from 1). */
+type Slide =
+    | { readonly kind: "cover" }
+    | { readonly kind: "contents" }
+    | { readonly kind: "company"; readonly career: Career }
+    | { readonly kind: "project"; readonly career: Career; readonly job: CareerProject }
+    | { readonly kind: "side"; readonly projects: readonly CollectionEntry<"projects">[]; readonly part: number; readonly parts: number }
+    | { readonly kind: "skills"; readonly groups: readonly SkillGroup[]; readonly part: number; readonly parts: number }
+    | { readonly kind: "ai" };
+
+const sideParts: CollectionEntry<"projects">[][] = chunks(sideProjects, SIDE_PER_SLIDE);
+const skillParts: SkillGroup[][] = chunks(SKILL_GROUPS, AREAS_PER_SLIDE);
+const slides: Slide[] = [
+    { kind: "cover" },
+    { kind: "contents" },
+    ...CAREER.flatMap((career: Career): Slide[] => [
+        { kind: "company", career },
+        ...career.projects.map((job: CareerProject): Slide => ({ kind: "project", career, job })),
+    ]),
+    ...sideParts.map((projects, index: number): Slide => ({ kind: "side", projects, part: index + 1, parts: sideParts.length })),
+    ...skillParts.map((groups, index: number): Slide => ({ kind: "skills", groups, part: index + 1, parts: skillParts.length })),
+    ...(AI_PRACTICE.length > 0 ? [{ kind: "ai" } as const] : []),
+];
+const total: number = slides.length;
+const anchor = (number: number): string => `slide-${number}`;
+const numberOf = (test: (slide: Slide) => boolean): number => slides.findIndex(test) + 1;
+const two = (number: number): string => String(number).padStart(2, "0");
+
+const stay = (career: Career) => ({
+    when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)}`,
+    length: tenure(lang, monthsBetween(career.start, career.end ?? thisMonth)),
+});
+
+/** The table of contents: the sections, and under work experience each company and its projects. */
+const sideAt: number = numberOf((slide: Slide) => slide.kind === "side");
+const skillsAt: number = numberOf((slide: Slide) => slide.kind === "skills");
+const aiAt: number = numberOf((slide: Slide) => slide.kind === "ai");
+
+/** The label at the top left of a slide: where it is in the deck. */
+const sectionOf = (slide: Slide): string => {
+    switch (slide.kind) {
+        case "cover":
+            return words.deck;
+        case "contents":
+            return words.contents;
+        case "company":
+        case "project":
+            return `${t.career} · ${slide.career.company[lang]}`;
+        case "side":
+            return slide.parts > 1 ? `${t.projects} · ${slide.part} / ${slide.parts}` : t.projects;
+        case "skills":
+            return slide.parts > 1 ? `${t.skills} · ${slide.part} / ${slide.parts}` : t.skills;
+        case "ai":
+            return `${t.skills} · AI`;
+    }
+};
+
+const hrefOf = (page: WorkPage | undefined): string | undefined => (page === undefined ? undefined : absolute(page.href));
+/** A clip's caption for its still: a PDF cannot play it, so "(영상, 8배속)" · "(video, 8x)" goes. */
+const stillCaption = (shot: Shot): string =>
+    shot.video === undefined ? shot.alt[lang] : shot.alt[lang].replace(/\s*\((?:영상|video)[^)]*\)\s*$/i, "");
+---
+
+<!doctype html>
+<html lang={lang}>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=1920" />
+        <meta name="robots" content="noindex" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <title>{`${PROFILE.name[lang]} — ${words.deck}`}</title>
+    </head>
+    <body>
+        {
+            slides.map((slide: Slide, index: number) => {
+                const number: number = index + 1;
+                return (
+                    <section class:list={["slide", slide.kind]} id={anchor(number)} data-slide={number}>
+                        <div class="sky" aria-hidden="true">
+                            <span class="s1" />
+                            <span class="s2" />
+                        </div>
+                        <header class="bar">
+                            <span class="label section">{sectionOf(slide)}</span>
+                            <span class="label">
+                                {PROFILE.name[lang]} · {PROFILE.role[lang]}
+                            </span>
+                        </header>
+
+                        <div class="body" data-fit>
+                            {slide.kind === "cover" && (
+                                <div class="cover-grid">
+                                    <div class="cover-text">
+                                        <p class="label eyebrow">{PROFILE.eyebrow}</p>
+                                        <h1>
+                                            {t.greeting.split(", ").map((part: string, at: number, all: readonly string[]) => (
+                                                <span class="line">{at < all.length - 1 ? `${part},` : part}</span>
+                                            ))}
+                                        </h1>
+                                        <div class="intro">
+                                            {INTRO[lang].map((line: string) => (
+                                                <p>{line}</p>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <aside class="card who">
+                                        <img class="avatar" src={PROFILE.avatar} alt="" width="120" height="120" />
+                                        <h2>{PROFILE.name[lang]}</h2>
+                                        <p class="role">{PROFILE.role[lang]}</p>
+                                        <p class="label">
+                                            {PROFILE.company[lang]} · {PROFILE.location[lang]}
+                                        </p>
+                                        <ul class="links">
+                                            <li>
+                                                <span class="label">{words.web}</span>
+                                                <a href={homeUrl}>{shown(homeUrl)}</a>
+                                            </li>
+                                            {LINKS.map((link: Link) => (
+                                                <li>
+                                                    <span class="label">{link.label}</span>
+                                                    <a href={link.href}>{shown(link.href)}</a>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <p class="label asof">{words.asOf(dotted(thisMonth))}</p>
+                                    </aside>
+                                </div>
+                            )}
+
+                            {slide.kind === "contents" && (
+                                <div class="contents-grid">
+                                    <h2 class="title">{words.contents}</h2>
+                                    <ol class="toc">
+                                        <li class="toc-section">
+                                            <a href={`#${anchor(numberOf((s: Slide) => s.kind === "company"))}`}>
+                                                <span class="toc-name">{t.career}</span>
+                                                <span class="toc-page">{two(numberOf((s: Slide) => s.kind === "company"))}</span>
+                                            </a>
+                                            <ol>
+                                                {CAREER.map((career: Career) => {
+                                                    const at: number = numberOf((s: Slide) => s.kind === "company" && s.career === career);
+                                                    return (
+                                                        <li class="toc-company">
+                                                            <a href={`#${anchor(at)}`}>
+                                                                <span class="toc-name">
+                                                                    {career.company[lang]}
+                                                                    <span class="label"> {stay(career).when}</span>
+                                                                </span>
+                                                                <span class="toc-page">{two(at)}</span>
+                                                            </a>
+                                                            <ol>
+                                                                {career.projects.map((job: CareerProject) => {
+                                                                    const jobAt: number = numberOf((s: Slide) => s.kind === "project" && s.job === job);
+                                                                    return (
+                                                                        <li>
+                                                                            <a href={`#${anchor(jobAt)}`}>
+                                                                                <span class="toc-name">{job.title[lang]}</span>
+                                                                                <span class="toc-page">{two(jobAt)}</span>
+                                                                            </a>
+                                                                        </li>
+                                                                    );
+                                                                })}
+                                                            </ol>
+                                                        </li>
+                                                    );
+                                                })}
+                                            </ol>
+                                        </li>
+                                        {sideAt > 0 && (
+                                            <li class="toc-section">
+                                                <a href={`#${anchor(sideAt)}`}>
+                                                    <span class="toc-name">{t.projects}</span>
+                                                    <span class="toc-page">{two(sideAt)}</span>
+                                                </a>
+                                            </li>
+                                        )}
+                                        {skillsAt > 0 && (
+                                            <li class="toc-section">
+                                                <a href={`#${anchor(skillsAt)}`}>
+                                                    <span class="toc-name">{t.skills}</span>
+                                                    <span class="toc-page">{two(skillsAt)}</span>
+                                                </a>
+                                                <ol>
+                                                    {SKILL_GROUPS.map((group: SkillGroup) => {
+                                                        const at: number = numberOf((s: Slide) => s.kind === "skills" && s.groups.includes(group));
+                                                        return (
+                                                            <li>
+                                                                <a href={`#${anchor(at)}`}>
+                                                                    <span class="toc-name">{group.title}</span>
+                                                                    <span class="toc-page">{two(at)}</span>
+                                                                </a>
+                                                            </li>
+                                                        );
+                                                    })}
+                                                    {aiAt > 0 && (
+                                                        <li>
+                                                            <a href={`#${anchor(aiAt)}`}>
+                                                                <span class="toc-name">{words.aiPractice}</span>
+                                                                <span class="toc-page">{two(aiAt)}</span>
+                                                            </a>
+                                                        </li>
+                                                    )}
+                                                </ol>
+                                            </li>
+                                        )}
+                                    </ol>
+                                </div>
+                            )}
+
+                            {slide.kind === "company" && (
+                                <div class="company-grid">
+                                    <header class="company-head">
+                                        <span class="dot" aria-hidden="true" />
+                                        <p class="label eyebrow">{t.career}</p>
+                                        <h2 class="title">{slide.career.company[lang]}</h2>
+                                        <p class="role">{slide.career.role[lang]}</p>
+                                        <p class="label tenure">
+                                            {stay(slide.career).when}
+                                            <span>{stay(slide.career).length}</span>
+                                        </p>
+                                        <p class="company-summary">{slide.career.summary[lang]}</p>
+                                        <p class="label">{words.projectsOf(slide.career.projects.length)}</p>
+                                    </header>
+                                    <ol class="company-jobs">
+                                        {slide.career.projects.map((job: CareerProject) => {
+                                            const at: number = numberOf((s: Slide) => s.kind === "project" && s.job === job);
+                                            const first: Shot | undefined = job.shots?.[0];
+                                            return (
+                                                <li class="card">
+                                                    <a href={`#${anchor(at)}`}>
+                                                        <span class="mini">
+                                                            <Thumb seed={job.title.en} mark={job.mark} src={first?.src} alt="" eager />
+                                                        </span>
+                                                        <span class="mini-text">
+                                                            <span class="mini-head">
+                                                                <strong>{job.title[lang]}</strong>
+                                                                <span class="label">{two(at)}</span>
+                                                            </span>
+                                                            {job.period !== undefined && <span class="label">{job.period}</span>}
+                                                            <span class="mini-summary">{job.summary[lang]}</span>
+                                                        </span>
+                                                    </a>
+                                                </li>
+                                            );
+                                        })}
+                                    </ol>
+                                </div>
+                            )}
+
+                            {slide.kind === "project" &&
+                                (() => {
+                                    const job: CareerProject = slide.job;
+                                    const shots: readonly Shot[] = job.shots ?? [];
+                                    const first: Shot | undefined = shots[0];
+                                    const diagram: boolean = first === undefined && job.flow !== undefined;
+                                    const page: WorkPage | undefined = pageOf(job.slug);
+                                    const href: string | undefined = hrefOf(page);
+                                    return (
+                                        <article class="job">
+                                            <div class="media">
+                                                <div class="frame">
+                                                    {diagram && job.flow !== undefined ? (
+                                                        <Thumb seed={job.title.en} mark={job.mark} diagram>
+                                                            <div class="flow-zoom">
+                                                                <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
+                                                            </div>
+                                                        </Thumb>
+                                                    ) : (
+                                                        <Thumb seed={job.title.en} mark={job.mark} src={first?.src} alt={first === undefined ? undefined : stillCaption(first)} eager />
+                                                    )}
+                                                    {shots.length > 1 && (
+                                                        <ul class="strip">
+                                                            {shots.slice(1).map((shot: Shot) => (
+                                                                <li>
+                                                                    <img src={shot.src} alt={shot.alt[lang]} width="2160" height="1350" loading="eager" decoding="sync" />
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    )}
+                                                </div>
+                                                {first !== undefined && <p class="caption label">{stillCaption(first)}</p>}
+                                            </div>
+                                            <div class="job-body">
+                                                <p class="label eyebrow">
+                                                    {slide.career.company[lang]}
+                                                    {job.period !== undefined && ` · ${job.period}`}
+                                                </p>
+                                                <h2 class="job-title">{job.title[lang]}</h2>
+                                                <p class="job-summary">{job.summary[lang]}</p>
+                                                <ul class="points">
+                                                    {job.points.map((point: Localized) => (
+                                                        <li>{point[lang]}</li>
+                                                    ))}
+                                                </ul>
+                                                <div class="job-foot">
+                                                    <ul class="stack" aria-label={t.stack}>
+                                                        {orderedStack(job.stack).map((item: string) => {
+                                                            const icon: SkillIcon = stackIcon(item);
+                                                            return (
+                                                                <li>
+                                                                    {"tile" in icon ? (
+                                                                        <img class="tile" src={icon.tile} alt="" width="40" height="40" />
+                                                                    ) : "logo" in icon ? (
+                                                                        <span class="tile drawn">
+                                                                            <img src={icon.logo} alt="" width="22" height="22" />
+                                                                        </span>
+                                                                    ) : (
+                                                                        <span class="tile drawn word">{icon.word}</span>
+                                                                    )}
+                                                                    <span class="name">{item}</span>
+                                                                </li>
+                                                            );
+                                                        })}
+                                                    </ul>
+                                                    {href !== undefined && (
+                                                        <a class="more" href={href} hreflang={page?.korean ? "ko" : undefined}>
+                                                            {page?.korean ? t.detailsKorean : t.details} → {shown(href)}
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </article>
+                                    );
+                                })()}
+
+                            {slide.kind === "side" && (
+                                <div class="side-grid">
+                                    <h2 class="title">{t.projects}</h2>
+                                    <ul class="cards">
+                                        {slide.projects.map((project: CollectionEntry<"projects">) => {
+                                            const slug: string = slugOf(project);
+                                            const href: string = absolute(projectPath(lang, slug));
+                                            return (
+                                                <li class="card side-card">
+                                                    <a href={href}>
+                                                        <Thumb seed={slug} mark={project.data.category === "ros-package" ? "ros" : "app"} src={project.data.cover} eager />
+                                                        <span class="side-body">
+                                                            <span class="label">
+                                                                {project.data.kind === "personal" ? t.personal : t.work} · {project.data.period}
+                                                            </span>
+                                                            <strong>{project.data.title}</strong>
+                                                            <span class="side-summary">{project.data.summary}</span>
+                                                            <span class="chips">
+                                                                {project.data.stack.map((item: string) => (
+                                                                    <span>{item}</span>
+                                                                ))}
+                                                            </span>
+                                                        </span>
+                                                    </a>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                </div>
+                            )}
+
+                            {slide.kind === "skills" && (
+                                <div class="skills-grid">
+                                    <h2 class="title">{t.skills}</h2>
+                                    <div class="areas">
+                                        {slide.groups.map((group: SkillGroup) => (
+                                            <section class="card area">
+                                                <h3>{group.title}</h3>
+                                                <p class="level">{group.level[lang]}</p>
+                                                {group.id === "ai" && AI_PRACTICE.length > 0 && <h4 class="label">{t.aiInProducts}</h4>}
+                                                <ul class="evidence">
+                                                    {group.evidence.map((line: SkillEvidence) => {
+                                                        const href: string | undefined = hrefOf(pageOf(line.slug));
+                                                        return <li>{href !== undefined ? <a href={href}>{line.text[lang]}</a> : line.text[lang]}</li>;
+                                                    })}
+                                                </ul>
+                                                <ul class="tiles">
+                                                    {group.items.map((item: Skill) => (
+                                                        <li>
+                                                            {"tile" in item.icon ? (
+                                                                <img class="tile" src={item.icon.tile} alt="" width="48" height="48" />
+                                                            ) : "logo" in item.icon ? (
+                                                                <span class="tile drawn">
+                                                                    <img src={item.icon.logo} alt="" width="28" height="28" />
+                                                                </span>
+                                                            ) : (
+                                                                <span class="tile drawn word">{item.icon.word}</span>
+                                                            )}
+                                                            <span class="name">{item.label}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </section>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {slide.kind === "ai" && (
+                                <div class="ai-grid">
+                                    <h2 class="title">{words.aiPractice}</h2>
+                                    <ul class="practices">
+                                        {AI_PRACTICE.map((practice: AiPractice) => (
+                                            <li class="card practice">
+                                                <h3>{practice.title[lang]}</h3>
+                                                <p>{practice.body[lang]}</p>
+                                                {practice.points !== undefined && (
+                                                    <ul class="evidence">
+                                                        {practice.points.map((point: Localized) => (
+                                                            <li>{point[lang]}</li>
+                                                        ))}
+                                                    </ul>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+                        </div>
+
+                        <footer class="bar">
+                            <a class="label" href={homeUrl}>
+                                {shown(homeUrl)}
+                            </a>
+                            <span class="label page">
+                                {two(number)} / {two(total)}
+                            </span>
+                        </footer>
+                    </section>
+                );
+            })
+        }
+    </body>
+</html>
+
+<style is:global>
+    /* One slide a page: the PDF's page is the slide, with nothing around it. */
+    @page {
+        size: 1920px 1080px;
+        margin: 0;
+    }
+
+    html,
+    body {
+        margin: 0;
+        background: #03050a;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+</style>
+
+<style>
+    /* A slide: the site's sky drawn still, a thin bar of labels at the top and the bottom, and the
+       content between them - which must fit (scripts/portfolio-pdf.mjs refuses a slide that spills). */
+    .slide {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        padding: 40px 72px 34px;
+        background: var(--bg);
+        break-after: page;
+        font-size: 20px;
+        line-height: 1.6;
+    }
+
+    /* Between slides on screen, a gap - the deck opens in a browser as a preview. */
+    @media screen {
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 32px;
+            padding: 32px 0;
+        }
+    }
+
+    @media print {
+        body {
+            display: block;
+            padding: 0;
+        }
+    }
+
+    .sky {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        overflow: hidden;
+        background:
+            radial-gradient(ellipse 70% 55% at 50% -10%, var(--nebula-a), transparent 70%),
+            radial-gradient(ellipse 50% 40% at 85% 25%, var(--nebula-c), transparent 70%),
+            radial-gradient(ellipse 60% 45% at 10% 70%, var(--nebula-b), transparent 70%),
+            var(--bg);
+    }
+
+    .sky span {
+        position: absolute;
+        inset: 0;
+        background-repeat: repeat;
+    }
+
+    .sky .s1 {
+        background-image:
+            radial-gradient(1px 1px at 12px 34px, var(--star) 50%, transparent 100%),
+            radial-gradient(1px 1px at 171px 92px, var(--star) 50%, transparent 100%),
+            radial-gradient(1px 1px at 230px 201px, var(--star-dim) 50%, transparent 100%),
+            radial-gradient(1px 1px at 57px 160px, var(--star-dim) 50%, transparent 100%),
+            radial-gradient(1px 1px at 300px 20px, var(--star) 50%, transparent 100%),
+            radial-gradient(1px 1px at 100px 290px, var(--star-dim) 50%, transparent 100%);
+        background-size: 340px 320px;
+    }
+
+    .sky .s2 {
+        background-image:
+            radial-gradient(1.5px 1.5px at 40px 60px, var(--star) 50%, transparent 100%),
+            radial-gradient(1.5px 1.5px at 390px 240px, var(--star-cyan) 50%, transparent 100%),
+            radial-gradient(1px 1px at 250px 140px, var(--star) 50%, transparent 100%),
+            radial-gradient(2px 2px at 470px 420px, var(--star-violet) 50%, transparent 100%),
+            radial-gradient(1px 1px at 140px 400px, var(--star-dim) 50%, transparent 100%);
+        background-size: 520px 480px;
+    }
+
+    .bar,
+    .body {
+        position: relative;
+        z-index: 1;
+    }
+
+    .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        flex: none;
+        padding-inline: 4px;
+    }
+
+    .bar .label {
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: rgba(8, 11, 18, 0.85);
+    }
+
+    .bar .label {
+        font-size: 15px;
+        text-decoration: none;
+    }
+
+    .bar .section {
+        color: var(--brand);
+    }
+
+    .page {
+        color: var(--text);
+    }
+
+    /* The content sits on one of the site's panels, as on the home page - the stars show only
+       around it, never between the words. */
+    .body {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        margin: 22px 0 18px;
+        padding: 32px 40px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: rgba(12, 16, 23, 0.9);
+    }
+
+    .eyebrow {
+        margin: 0;
+        color: var(--brand);
+        font-size: 15px;
+    }
+
+    .title {
+        margin: 0 0 28px;
+        font-size: 40px;
+    }
+
+    /* A panel of the site: translucent over the sky, a hairline border, round corners. */
+    .card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+    }
+
+    .card a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    /* Cover: the two lines and the introduction on the left, the person and the links on the right. */
+    .cover-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 560px;
+        gap: 64px;
+        align-items: center;
+        height: 100%;
+    }
+
+    .cover h1 {
+        margin: 18px 0 36px;
+        font-size: 64px;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+    }
+
+    .cover h1 .line {
+        display: block;
+    }
+
+    /* The English lines are longer: a size that keeps each to two lines. */
+    :global(html[lang="en"]) .cover h1 {
+        font-size: 48px;
+    }
+
+    .cover h1 .line + .line {
+        color: var(--brand);
+    }
+
+    .intro p {
+        margin: 0 0 16px;
+        color: var(--muted);
+        font-size: 21px;
+        line-height: 1.7;
+    }
+
+    .who {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 40px;
+    }
+
+    .avatar {
+        width: 120px;
+        height: 120px;
+        margin-bottom: 14px;
+        border: 2px solid var(--brand);
+        border-radius: 50%;
+        box-shadow: 0 0 24px rgba(4, 184, 225, 0.45);
+    }
+
+    .who h2 {
+        margin: 0;
+        font-size: 40px;
+    }
+
+    .who .role {
+        margin: 0;
+        color: var(--brand);
+        font-family: var(--mono);
+        font-size: 22px;
+    }
+
+    .links {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+        margin: 28px 0 0;
+        padding: 24px 0 0;
+        border-top: 1px solid var(--border);
+        list-style: none;
+    }
+
+    .links li {
+        display: grid;
+        grid-template-columns: 120px minmax(0, 1fr);
+        align-items: baseline;
+        gap: 12px;
+        font-size: 18px;
+    }
+
+    .links a {
+        overflow-wrap: anywhere;
+    }
+
+    .asof {
+        margin: 24px 0 0;
+    }
+
+    /* Contents: sections, companies and projects with their slide numbers, in two columns. */
+    .toc,
+    .toc ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .toc {
+        columns: 2;
+        column-gap: 72px;
+    }
+
+    .toc a {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .toc-name {
+        flex: 1;
+    }
+
+    .toc-page {
+        color: var(--brand);
+        font-family: var(--mono);
+    }
+
+    .toc-section {
+        break-inside: avoid;
+        margin-bottom: 28px;
+    }
+
+    .toc-section > a {
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+        font-family: var(--mono);
+        font-size: 28px;
+        font-weight: 700;
+    }
+
+    .toc-section > ol {
+        padding: 10px 0 0 4px;
+    }
+
+    .toc-company {
+        break-inside: avoid;
+        margin-bottom: 14px;
+    }
+
+    .toc-company > a {
+        font-family: var(--mono);
+        font-size: 22px;
+        font-weight: 700;
+    }
+
+    .toc-company > ol,
+    .toc-section > ol > li:not(.toc-company) {
+        padding-left: 24px;
+        color: var(--muted);
+        font-size: 19px;
+        line-height: 1.75;
+    }
+
+    .toc-company > ol {
+        padding-top: 4px;
+        border-left: 2px solid var(--border);
+        margin-left: 6px;
+    }
+
+    /* A company: who and when on the left, its projects as cards on the right. */
+    .company-grid {
+        display: grid;
+        grid-template-columns: 620px minmax(0, 1fr);
+        gap: 64px;
+        height: 100%;
+    }
+
+    .company-head {
+        position: relative;
+        margin-left: 12px;
+        padding-left: 32px;
+        border-left: 2px solid var(--border);
+    }
+
+    /* The company's ring on the timeline: an element, not ::before, so the spill check measures it. */
+    .dot {
+        position: absolute;
+        top: 66px;
+        left: -9px;
+        width: 16px;
+        height: 16px;
+        border: 2px solid var(--brand);
+        border-radius: 50%;
+        background: var(--bg);
+        box-shadow: 0 0 12px rgba(4, 184, 225, 0.5);
+    }
+
+    .company-head .title {
+        margin: 14px 0 6px;
+        font-size: 48px;
+    }
+
+    .company-head .role {
+        margin: 0 0 10px;
+        color: var(--brand);
+        font-size: 22px;
+    }
+
+    .tenure {
+        display: flex;
+        gap: 14px;
+        margin: 0 0 28px;
+        font-size: 18px;
+    }
+
+    .tenure span {
+        color: var(--brand);
+    }
+
+    .company-summary {
+        margin: 0 0 24px;
+        color: var(--muted);
+        font-size: 22px;
+    }
+
+    .company-jobs {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 14px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .company-jobs .card a {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        overflow: hidden;
+        border-radius: inherit;
+    }
+
+    .mini :global(.thumb) {
+        height: 100%;
+        aspect-ratio: 16 / 10;
+        border-bottom: 0;
+        border-right: 1px solid var(--border);
+    }
+
+    .mini-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 14px 20px;
+        min-width: 0;
+    }
+
+    .mini-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .mini-head strong {
+        font-family: var(--mono);
+        font-size: 20px;
+        line-height: 1.35;
+    }
+
+    .mini-summary {
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.5;
+    }
+
+    /* A project: its picture (or its data flow) on the left, its words on the right - the home page's
+       wide card at the size of a slide. */
+    /* The picture seven parts, the words three - as the home page's cards (jmkang 12-07). */
+    .job {
+        display: grid;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+        align-items: center;
+        gap: 40px;
+        height: 100%;
+    }
+
+    .media {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .frame {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-2);
+    }
+
+    .frame :global(.thumb:not(.diagram)) {
+        aspect-ratio: 16 / 10;
+        border-bottom: 0;
+    }
+
+    .frame :global(.thumb.diagram) {
+        min-height: 560px;
+        padding: 48px 32px;
+        border-bottom: 0;
+    }
+
+    /* The data flow at a slide's size: the card's boxes, larger. */
+    .flow-zoom {
+        width: 100%;
+        zoom: 1.5;
+    }
+
+    /* A topic name or a part number stays whole in its box: the words break only at spaces. */
+    .flow-zoom :global(strong),
+    .flow-zoom :global(span) {
+        overflow-wrap: normal;
+        word-break: keep-all;
+    }
+
+    .caption {
+        margin: 0;
+        font-size: 15px;
+    }
+
+    /* The other screens as a strip along the bottom of the picture, centred - where the home page's
+       cards keep it. */
+    .strip {
+        position: absolute;
+        left: 50%;
+        bottom: 14px;
+        display: flex;
+        gap: 8px;
+        margin: 0;
+        padding: 6px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: rgba(8, 11, 18, 0.78);
+        list-style: none;
+        transform: translateX(-50%);
+    }
+
+    .strip li {
+        width: 104px;
+        overflow: hidden;
+        aspect-ratio: 16 / 10;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--bg);
+    }
+
+    .strip img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top left;
+    }
+
+    .job-body {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .job-title {
+        margin: 0;
+        font-size: 32px;
+        line-height: 1.3;
+    }
+
+    .job-summary {
+        margin: 0;
+        font-size: 19px;
+        line-height: 1.6;
+    }
+
+    .points {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 4px 0 0;
+        padding-left: 22px;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.6;
+    }
+
+    .job-foot {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin-top: 12px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+    }
+
+    .stack {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .stack li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .stack .tile {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+    }
+
+    .stack .drawn img {
+        width: 22px;
+        height: 22px;
+    }
+
+    .stack .word {
+        font-size: 10px;
+    }
+
+    .stack .name {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 14px;
+    }
+
+    .more {
+        color: var(--brand);
+        font-family: var(--mono);
+        font-size: 15px;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+    }
+
+    /* Research & side: the home grid's cards, three to a row. */
+    .cards {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 24px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .side-card a {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden;
+        border-radius: inherit;
+    }
+
+    .side-card :global(.thumb) {
+        aspect-ratio: 16 / 9;
+    }
+
+    .side-body {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 18px 22px 22px;
+    }
+
+    .side-body strong {
+        font-family: var(--mono);
+        font-size: 22px;
+    }
+
+    .side-summary {
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.55;
+    }
+
+    .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .chips span {
+        padding: 2px 10px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 13px;
+    }
+
+    /* Skills: two areas side by side, each its words then its tools. */
+    .areas {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 32px;
+    }
+
+    .area {
+        padding: 32px 36px;
+    }
+
+    .area h3 {
+        margin: 0 0 8px;
+        color: var(--brand);
+        font-family: var(--mono);
+        font-size: 28px;
+    }
+
+    .level {
+        margin: 0 0 18px;
+        font-size: 21px;
+    }
+
+    .area h4 {
+        margin: 12px 0 8px;
+        font-size: 15px;
+        font-weight: 500;
+    }
+
+    .evidence {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 0;
+        padding-left: 22px;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1.6;
+    }
+
+    .evidence a {
+        color: var(--muted);
+        text-decoration: underline;
+        text-decoration-color: var(--border);
+    }
+
+    .tiles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 14px;
+        margin: 24px 0 0;
+        padding: 20px 0 0;
+        border-top: 1px solid var(--border);
+        list-style: none;
+    }
+
+    .tiles li {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        width: 84px;
+    }
+
+    .tile {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        flex: none;
+        border-radius: 11px;
+        object-fit: contain;
+    }
+
+    .drawn {
+        background: #242938;
+    }
+
+    .drawn img {
+        width: 28px;
+        height: 28px;
+    }
+
+    .word {
+        color: var(--brand);
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .tiles .name {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.35;
+        text-align: center;
+    }
+
+    /* AI in engineering: the ways of working as cards, two to a row. */
+    .practices {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .practice {
+        padding: 30px 34px;
+    }
+
+    .practice h3 {
+        margin: 0 0 12px;
+        color: var(--brand);
+        font-size: 26px;
+    }
+
+    .practice p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 19px;
+        line-height: 1.65;
+    }
+
+    .practice .evidence {
+        margin-top: 10px;
+        font-size: 16px;
+    }
+</style>

@@ -4,7 +4,7 @@ import { PAGES, launchBrowser, pdfName, printPortfolio } from "./scripts/portfol
 
 /**
  * The portfolio PDFs under `astro dev`. A build writes them into dist/ (scripts/pdf.mjs); the dev server
- * has no such files, so here they are printed from the dev server's own print page when asked for, and
+ * has no such files, so here they are printed from the dev server's own deck page when asked for, and
  * the sidebar's download works while writing too.
  * @returns {import("astro").AstroIntegration}
  */
@@ -32,7 +32,10 @@ function portfolioPdfInDev() {
                         response.setHeader("Content-Disposition", `attachment; filename="${pdfName(lang)}"`);
                         response.end(pdf);
                     } catch (error) {
+                        // A failed print may leave the browser broken: close it, the next asks for a new one.
+                        const broken = browser;
                         browser = undefined;
+                        broken?.then((opened) => opened.close()).catch(() => {});
                         logger.error(`could not print ${pdfName(lang)}: ${String(error)}`);
                         response.statusCode = 500;
                         response.setHeader("Content-Type", "text/plain; charset=utf-8");
