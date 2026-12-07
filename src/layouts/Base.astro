@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import Sidebar from "../components/Sidebar.astro";
+import type { TocEntry } from "../components/Sidebar.astro";
 import type { Lang } from "../i18n";
 import { PROFILE } from "../profile";
 
@@ -10,9 +11,11 @@ interface Props {
     readonly description: string;
     /** The same page in the other language. */
     readonly otherPath: string;
+    /** A project page's own sections, listed under the menu in the sidebar. */
+    readonly toc?: readonly TocEntry[];
 }
 
-const { lang, title, description, otherPath }: Props = Astro.props;
+const { lang, title, description, otherPath, toc }: Props = Astro.props;
 ---
 
 <!doctype html>
@@ -32,7 +35,7 @@ const { lang, title, description, otherPath }: Props = Astro.props;
         <div class="sky" aria-hidden="true"><span class="s1"></span><span class="s2"></span></div>
         <div class="shell">
             <div class="side">
-                <Sidebar lang={lang} otherPath={otherPath} />
+                <Sidebar lang={lang} otherPath={otherPath} toc={toc} />
             </div>
             <main>
                 <slot />

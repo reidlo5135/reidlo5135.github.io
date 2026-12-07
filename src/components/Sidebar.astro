@@ -5,13 +5,21 @@ import type { Lang } from "../i18n";
 import { STRINGS, homePath, pdfPath } from "../i18n";
 import type { Link } from "../profile";
 import type { SkillGroup } from "../profile";
-import { CAREER, LINKS, PROFILE, SKILL_GROUPS } from "../profile";
+import { AI_PRACTICE, CAREER, EMAIL, LINKS, PRINCIPLES, PROFILE, SKILL_GROUPS, TROUBLESHOOTING } from "../profile";
 import { sideProjectsIn } from "../projects";
+
+/** A section of the page being read: its anchor and its title. */
+export interface TocEntry {
+    readonly slug: string;
+    readonly text: string;
+}
 
 interface Props {
     readonly lang: Lang;
     /** The same page in the other language. */
     readonly otherPath: string;
+    /** On a project page, its own sections: listed under the menu, the one being read lit. */
+    readonly toc?: readonly TocEntry[];
 }
 
 interface NavPart {
@@ -27,10 +35,11 @@ interface NavItem {
     readonly children?: readonly NavPart[];
 }
 
-const { lang, otherPath }: Props = Astro.props;
+const { lang, otherPath, toc = [] }: Props = Astro.props;
 const t = STRINGS[lang];
 const home: string = homePath(lang);
-// About, Projects (work, then research & side) and Skills (one entry per area) - jmkang 11-30.
+// About, Projects (work, then research & side), Troubleshooting, How I work and Skills (one entry per
+// area) - jmkang 11-30, the two middle ones from Gemini's plan (jmkang 12-07).
 const projectParts: readonly NavPart[] = [
     ...(CAREER.length > 0 ? [{ id: "career", label: t.career }] : []),
     // Only when the research & side projects panel is there.
@@ -40,6 +49,8 @@ const firstPart: NavPart | undefined = projectParts[0];
 const nav: readonly NavItem[] = [
     { id: "about", label: t.about, icon: "user" },
     ...(firstPart !== undefined ? [{ id: firstPart.id, label: t.projectsMenu, icon: "folder", children: projectParts } as const] : []),
+    ...(TROUBLESHOOTING.length > 0 ? [{ id: "troubleshooting", label: t.troubleshooting, icon: "wrench" } as const] : []),
+    ...(PRINCIPLES.length > 0 || AI_PRACTICE.length > 0 ? [{ id: "how-i-work", label: t.howIWork, icon: "route" } as const] : []),
     {
         id: "skills",
         label: t.skills,
@@ -67,14 +78,16 @@ const nav: readonly NavItem[] = [
             {
                 nav.map((item: NavItem) => (
                     <li>
-                        <a href={`${home}#${item.id}`}>
+                        <a href={`${home}#${item.id}`} data-spy={item.id}>
                             <Icon name={item.icon} /> {item.label}
                         </a>
                         {item.children !== undefined && (
                             <ul class="sub">
                                 {item.children.map((child: NavPart) => (
                                     <li>
-                                        <a href={`${home}#${child.id}`}>{child.label}</a>
+                                        <a href={`${home}#${child.id}`} data-spy={child.id}>
+                                            {child.label}
+                                        </a>
                                     </li>
                                 ))}
                             </ul>
@@ -84,6 +97,23 @@ const nav: readonly NavItem[] = [
             }
         </ul>
     </nav>
+
+    {
+        toc.length > 0 && (
+            <nav class="toc" aria-label={t.onThisPage}>
+                <p class="label">{t.onThisPage}</p>
+                <ul>
+                    {toc.map((entry: TocEntry) => (
+                        <li>
+                            <a href={`#${entry.slug}`} data-spy={entry.slug}>
+                                {entry.text}
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </nav>
+        )
+    }
 
     <div class="foot">
         <ul class="links">
@@ -96,6 +126,15 @@ const nav: readonly NavItem[] = [
                     </li>
                 ))
             }
+            {
+                EMAIL !== undefined && (
+                    <li>
+                        <a href={`mailto:${EMAIL}`} aria-label={EMAIL} data-email={EMAIL} data-copied={t.copied} title={t.copyEmail}>
+                            <Icon name="mail" size={18} />
+                        </a>
+                    </li>
+                )
+            }
             {/* The whole portfolio as a deck of wide slides (PDF), made at build time from the deck page. */}
             <li>
                 <a href={pdfPath(lang)} download aria-label={t.pdf} title={t.pdf}>
@@ -103,11 +142,111 @@ const nav: readonly NavItem[] = [
                 </a>
             </li>
         </ul>
+        {EMAIL !== undefined && <span class="visually-hidden" role="status" aria-live="polite" data-copy-status />}
         <a class="lang" href={otherPath} hreflang={lang === "ko" ? "en" : "ko"}>
             <Icon name="globe" /> {t.otherLang}
         </a>
     </div>
 </aside>
+
+<script>
+    // Scroll spy: the menu entry (or, on a project page, the section of "on this page") whose part of the
+    // page is being read is lit - the last one whose top has passed a line a fifth down the window.
+    const links: HTMLAnchorElement[] = Array.from(document.querySelectorAll<HTMLAnchorElement>(".sidebar [data-spy]"));
+    const watched = links
+        .map((link: HTMLAnchorElement) => ({ link, target: document.getElementById(link.dataset.spy ?? "") }))
+        .filter((pair): pair is { link: HTMLAnchorElement; target: HTMLElement } => pair.target !== null);
+    let pending: boolean = false;
+    // The entry clicked: lit until the reader scrolls on their own - a short last section can never
+    // reach the line, and the page's end must not light the last entry instead of the one clicked.
+    let pinned: HTMLAnchorElement | undefined;
+    let lit: HTMLAnchorElement | undefined;
+    const sidebar: HTMLElement | null = document.querySelector<HTMLElement>(".sidebar");
+    const light = (): void => {
+        pending = false;
+        const line: number = window.innerHeight / 5;
+        // A part's own entry wins over its section's: the deepest one passed is lit, with its section.
+        let current: HTMLAnchorElement | undefined;
+        for (const { link, target } of watched) {
+            if (target.getBoundingClientRect().top <= line) current = link;
+        }
+        const atEnd: boolean = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+        if (pinned !== undefined) current = pinned;
+        else if (atEnd && watched.length > 0) current = watched[watched.length - 1]?.link;
+        for (const { link } of watched) {
+            const lit: boolean =
+                link === current || (current !== undefined && link.closest("li")?.contains(current) === true && link.closest("ul.sub") === null && current.closest("ul.sub") !== null);
+            link.classList.toggle("active", lit);
+            if (link === current) link.setAttribute("aria-current", "location");
+            else link.removeAttribute("aria-current");
+        }
+        // The sidebar scrolls on its own on a short window: keep the lit entry in its view.
+        if (current !== lit && current !== undefined && sidebar !== null && sidebar.scrollHeight > sidebar.clientHeight) {
+            const row: DOMRect = current.getBoundingClientRect();
+            const box: DOMRect = sidebar.getBoundingClientRect();
+            if (row.top < box.top || row.bottom > box.bottom) {
+                sidebar.scrollTop += row.top - box.top - box.height / 2;
+            }
+        }
+        lit = current;
+    };
+    const ask = (): void => {
+        if (!pending) {
+            pending = true;
+            requestAnimationFrame(light);
+        }
+    };
+    if (watched.length > 0) {
+        for (const { link } of watched) {
+            link.addEventListener("click", (): void => {
+                pinned = link;
+                ask();
+            });
+        }
+        // Scrolling the reader starts lets go of the clicked entry; the jump a click makes does not.
+        const unpin = (): void => {
+            if (pinned !== undefined) {
+                pinned = undefined;
+                ask();
+            }
+        };
+        window.addEventListener("wheel", unpin, { passive: true });
+        window.addEventListener("touchmove", unpin, { passive: true });
+        window.addEventListener("keydown", (event: KeyboardEvent): void => {
+            if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) unpin();
+        });
+        window.addEventListener("scroll", ask, { passive: true });
+        window.addEventListener("resize", ask);
+        light();
+    }
+
+    // The e-mail button: a click copies the address (and says so); the link still opens the mail app
+    // when the copy is not allowed.
+    for (const button of document.querySelectorAll<HTMLAnchorElement>(".sidebar [data-email]")) {
+        button.addEventListener("click", (event: MouseEvent): void => {
+            const address: string | undefined = button.dataset.email;
+            if (address === undefined || navigator.clipboard === undefined) return;
+            event.preventDefault();
+            void navigator.clipboard.writeText(address).then(
+                (): void => {
+                    const before: string = button.title;
+                    const status: HTMLElement | null = document.querySelector<HTMLElement>(".sidebar [data-copy-status]");
+                    button.title = button.dataset.copied ?? before;
+                    button.classList.add("done");
+                    if (status !== null) status.textContent = button.dataset.copied ?? "";
+                    window.setTimeout((): void => {
+                        button.title = before;
+                        button.classList.remove("done");
+                        if (status !== null) status.textContent = "";
+                    }, 1600);
+                },
+                (): void => {
+                    window.location.href = `mailto:${address}`;
+                },
+            );
+        });
+    }
+</script>
 
 <style>
     .sidebar {
@@ -208,6 +347,50 @@ const nav: readonly NavItem[] = [
         color: var(--text);
     }
 
+    /* The part being read (scroll spy). */
+    nav a.active {
+        color: var(--brand);
+    }
+
+    nav .sub a.active,
+    .toc a.active {
+        background: var(--brand-soft);
+    }
+
+    /* On a project page: its own sections under the menu, on the same rail as a section's parts. */
+    .toc {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .toc .label {
+        margin: 0;
+        padding: 0 10px;
+    }
+
+    .toc ul {
+        gap: 0;
+        margin-left: 10px;
+        padding-left: 12px;
+        border-left: 1px solid var(--border);
+    }
+
+    .toc a {
+        padding: 5px 10px;
+        font-size: 13.5px;
+        line-height: 1.45;
+    }
+
     /* The parts of a section, hung under its entry on a thin rail. */
     nav .sub {
         gap: 0;
@@ -246,7 +429,8 @@ const nav: readonly NavItem[] = [
     }
 
     .links a:hover,
-    .links a:focus-visible {
+    .links a:focus-visible,
+    .links a.done {
         background: var(--brand-soft);
         color: var(--brand);
     }
@@ -282,7 +466,8 @@ const nav: readonly NavItem[] = [
         }
 
         /* The menu row keeps the sections; their parts are a scroll away on the page. */
-        nav .sub {
+        nav .sub,
+        .toc {
             display: none;
         }
     }

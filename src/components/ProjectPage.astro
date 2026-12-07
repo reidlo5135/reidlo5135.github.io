@@ -4,6 +4,8 @@ import { render } from "astro:content";
 import Base from "../layouts/Base.astro";
 import Mermaid from "./Mermaid.astro";
 import Panel from "./Panel.astro";
+import type { TocEntry } from "./Sidebar.astro";
+import type { MarkdownHeading } from "astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, projectPath } from "../i18n";
 import { familyOf, slugOf } from "../projects";
@@ -20,7 +22,11 @@ const { lang, project, translated }: Props = Astro.props;
 const t = STRINGS[lang];
 const data = project.data;
 const other: Lang = lang === "ko" ? "en" : "ko";
-const { Content } = await render(project);
+const { Content, headings } = await render(project);
+// The page's own sections (its ## headings) for the sidebar's "on this page".
+const toc: TocEntry[] = headings
+    .filter((heading: MarkdownHeading) => heading.depth === 2)
+    .map((heading: MarkdownHeading): TocEntry => ({ slug: heading.slug, text: heading.text }));
 const family: CollectionEntry<"projects">[] = await familyOf(project, lang);
 const root: CollectionEntry<"projects"> = family[0] ?? project;
 // A work project's pages lead back to the work projects, the rest to the research & side projects.
@@ -32,6 +38,7 @@ const isWork: boolean = WORK_SLUGS.has(slugOf(root));
     title={`${data.title} — ${t.title}`}
     description={data.summary}
     otherPath={translated ? projectPath(other, slugOf(project)) : homePath(other)}
+    toc={toc}
 >
     <Panel>
         <a class="back" href={`${homePath(lang)}${isWork ? "#career" : "#projects"}`}>{isWork ? t.backWork : t.back}</a>
@@ -154,6 +161,7 @@ const isWork: boolean = WORK_SLUGS.has(slugOf(root));
     }
 
     .body :global(h2) {
+        scroll-margin-top: 24px;
         margin-top: 40px;
         font-size: 22px;
     }
