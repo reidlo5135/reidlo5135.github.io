@@ -429,7 +429,7 @@ export const CAREER: readonly Career[] = [
         // guards; Mobility Networks (EV distribution) and C사 (FMS, route-optimization AI) took it on together.
         // K사 data reached C사 through Mobility Networks; jmkang built that integration layer (shown as a three-company link).
         summary: {
-            ko: "전기차 유통사인 회사가 K사 현금·의약품 수송 차량의 노후 교체와 운영 효율화 사업에 참여하면서, K사 운행 데이터로 차량 효율성 분석 시스템을 개발하고, 이를 기반으로 C사와 AI 배차·경로 최적화 FMS 연동을 함께 개발했습니다.",
+            ko: "전기차 유통사인 회사가 K사 현금·의약품 수송 차량의 노후 교체와 운영 효율화 사업에 참여하면서, K사 운행 데이터로 차량 효율성 분석 시스템을 개발하고, 이를 기반으로 C사 AI 배차·경로 최적화 엔진과의 데이터 연동(엑셀 → JSON ETL, API 연동 설계)을 C사와 함께 진행했습니다.",
             en: "The company, an EV distributor, joined client K's project to renew its ageing cash and medicine transport fleet and run it more efficiently. I built the fleet efficiency analysis on K's trip data, and on top of it, together with partner C, the link to C's AI dispatch and route-optimization FMS.",
         },
         projects: [
@@ -439,7 +439,7 @@ export const CAREER: readonly Career[] = [
                 mark: "app",
                 period: "2025.11 – 2026.01",
                 summary: {
-                    ko: "K사 수송 차량 운행 데이터를 기반으로, C사의 AI 배차·경로 최적화 엔진과 FMS를 K사 ↔ 모빌리티네트웍스 ↔ C사로 연동하는 협업 개발.",
+                    ko: "K사 수송 차량 운행 데이터를 엑셀 → JSON ETL로 C사 AI 배차·경로 최적화 엔진에 연동하고, API 연동 설계까지 진행한 K사 ↔ 모빌리티네트웍스 ↔ C사 3사 협업 개발.",
                     en: "Linking client K, Mobility Networks and partner C: K's fleet trip data feeding C's AI dispatch and route-optimization engine and its FMS, built together with C.",
                 },
                 points: [
@@ -448,19 +448,23 @@ export const CAREER: readonly Career[] = [
                         en: "Designed the three-company data link: client K's trip database (MSSQL), our integration layer, and partner C's FMS",
                     },
                     {
-                        ko: "K사 차량 GPS 좌표·임무 시작/종료 시각 등 운행 기록을 C사 AI 배차·경로 최적화 엔진의 입력 규격으로 변환·전달하는 연동 어댑터 개발",
+                        ko: "1차 연동: K사 차량 GPS 좌표·임무 시작/종료 시각 등 운행 기록 엑셀을 C사 AI 배차·경로 최적화 엔진 입력 규격의 JSON으로 변환하는 Python ETL 개발",
                         en: "An integration adapter that turns K's trip records, such as vehicle GPS positions and mission start and end times, into the input of C's AI dispatch and route-optimization engine",
                     },
                     {
-                        ko: "OEE·CTE·FEE 효율성 분석 결과를 배차 최적화의 기준 지표로 연동하며 C사와 FMS 배차 엔진 적용 협업",
-                        en: "Fed the OEE, CTE and FEE efficiency results in as the baseline for dispatch optimization, working with C on fitting its FMS dispatch engine",
+                        ko: "2차 연동: 엑셀 파일 전달을 API 연동으로 전환하는 설계 (설계 단계까지 수행)",
+                        en: "Phase 2: designed an API link to replace the file hand-off (left at the design stage)",
+                    },
+                    {
+                        ko: "OEE·CTE·FEE 효율성 분석 리포트를 C사 배차·경로 최적화 엔진의 기초 자료로 제공",
+                        en: "Handed the OEE, CTE and FEE efficiency report to C as the groundwork for its dispatch and route-optimization engine",
                     },
                 ],
                 stack: ["MSSQL", "Python"],
                 shots: [withheld("data")],
                 flow: [
                     { label: { ko: "K사 운행 DB", en: "Client K trip DB" }, sub: "MSSQL", both: true },
-                    { label: { ko: "연동 계층", en: "Integration layer" }, sub: "Mobility Networks", both: true, key: true },
+                    { label: { ko: "연동 계층", en: "Integration layer" }, sub: "ETL Excel → JSON · API design", key: true },
                     { label: { ko: "C사 AI 배차·경로 최적화", en: "Partner C AI dispatch" }, sub: "route optimization", key: true },
                     { label: { ko: "C사 FMS", en: "Partner C FMS" }, sub: "dispatch" },
                 ],
@@ -906,7 +910,7 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "고객사 운행 DB(MSSQL)와 협력사 AI 배차 엔진·FMS를 잇는 3사 데이터 연동 계층",
+                    ko: "고객사 운행 데이터를 협력사 AI 배차 엔진·FMS로 잇는 3사 연동 — 엑셀 → JSON ETL, API 연동 설계",
                     en: "A three-company data link between a client's trip database (MSSQL) and a partner's AI dispatch engine and FMS",
                 },
                 slug: "mn-fms-dispatch",
