@@ -36,7 +36,7 @@ function portfolioPdfInDev() {
                         logger.error(`could not print ${pdfName(lang)}: ${String(error)}`);
                         response.statusCode = 500;
                         response.setHeader("Content-Type", "text/plain; charset=utf-8");
-                        response.end(`PDF 를 만들지 못했습니다: ${String(error)}`);
+                        response.end(`PDF를 생성하지 못했습니다: ${String(error)}`);
                     }
                 });
             },

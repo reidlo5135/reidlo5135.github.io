@@ -50,7 +50,7 @@ const { lang, title, description, otherPath }: Props = Astro.props;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 24px;
-        width: min(100% - 32px, 1520px);
+        width: calc(100% - 32px);
         margin-inline: auto;
         padding-block: 16px 0;
     }
@@ -72,17 +72,17 @@ const { lang, title, description, otherPath }: Props = Astro.props;
     @media (min-width: 1024px) {
         .shell {
             grid-template-columns: 300px minmax(0, 1fr);
-            gap: 32px;
-            width: min(100% - 64px, 1520px);
-            padding-block: 32px 0;
+            gap: 24px;
+            width: calc(100% - 48px);
+            padding-block: 24px 0;
         }
 
         /* The profile card stays in view while the page scrolls. */
         .side {
             position: sticky;
-            top: 32px;
+            top: 24px;
             align-self: start;
-            height: calc(100vh - 64px);
+            height: calc(100vh - 48px);
         }
 
         .side :global(.sidebar) {

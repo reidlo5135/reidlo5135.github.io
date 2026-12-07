@@ -364,7 +364,7 @@ const stays = CAREER.map((career: Career) => ({
     }
 
     .intro {
-        max-width: 720px;
+        max-width: 840px;
         margin: 0 0 12px;
         color: var(--muted);
         font-size: 16px;
@@ -446,7 +446,7 @@ const stays = CAREER.map((career: Career) => ({
     .job.wide {
         grid-column: 1 / -1;
         display: grid;
-        grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, min(58%, 880px)) minmax(0, 1fr);
     }
 
     .job.wide .frame {
@@ -459,11 +459,11 @@ const stays = CAREER.map((career: Career) => ({
         border-bottom: 0;
     }
 
-    /* A screenshot fills the left column instead of keeping 16:9 beside a taller column of words. */
+    /* A screenshot fills the left column while keeping at least its 16:10 frame on ultrawide rows. */
     .job.wide .frame :global(.thumb:not(.diagram)) {
         height: 100%;
         min-height: 260px;
-        aspect-ratio: auto;
+        aspect-ratio: 16 / 10;
     }
 
     /* Stacked until the row is wide enough for a five-step flow beside the words (boxes of about 110px). */

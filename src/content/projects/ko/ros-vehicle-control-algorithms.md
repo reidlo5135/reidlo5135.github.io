@@ -1,8 +1,8 @@
 ---
 title: "ros-vehicle-control · 제어 알고리즘"
-summary: "motion_controller 와 motion_validation 이 하는 계산을 코드 그대로 옮겼다. cmd_vel 을 속도 · 조향 명령으로 바꾸는 PID 와 애커만 변환, 지오펜스 자동 감속, GPS · CAN 오도미터 · rpm 세 거리 비교와 칼만 필터를 다룬다."
+summary: "motion_controller와 motion_validation의 계산 로직을 코드 그대로 정리했다. cmd_vel을 속도·조향 명령으로 바꾸는 PID와 애커만 변환, 지오펜스 자동 감속, GPS·CAN 오도미터·rpm 세 거리 비교와 칼만 필터를 다룬다."
 period: 2025-01 ~ 2025-04
-role: 회사 업무 · 동료가 처음 짠 motion_controller 를 이어받아 리팩터링, motion_validation 메인테이너
+role: 회사 업무 · 동료가 처음 작성한 motion_controller를 이어받아 리팩터링, motion_validation 메인테이너
 kind: work
 stack: [ROS 2 Humble, C++17, rclcpp, Eigen3, ament_cmake, geometry_msgs, sensor_msgs, std_msgs]
 order: 702
@@ -13,28 +13,28 @@ parent: ros-vehicle-control
 tab: 제어 알고리즘
 ---
 
-이 페이지는 `motion_controller` 와 `motion_validation` 두 노드가 하는 계산을 다룬다. 식과 조건은 모두 `humble/release/2.1.0` 브랜치의 코드에서 옮겼다. 저장소에는 측정 결과가 없다. 그래서 여기 나오는 숫자는 코드와 YAML 기본값뿐이다.
+이 페이지는 `motion_controller`와 `motion_validation` 두 노드의 계산 로직을 다룬다. 식과 조건은 모두 `humble/release/2.1.0` 브랜치의 코드에서 옮겼다. 저장소에는 측정 결과가 없으므로 여기 나오는 숫자는 코드와 YAML 기본값뿐이다.
 
-명령을 CAN 프레임으로 바꾸는 일은 `can_manager` 가 맡는다. 이 페이지는 명령 토픽까지만 따라간다. 차량에 맞춘 값(보정 계수, 축간거리, 기어 코드)은 적지 않고 기호로 둔다.
+명령을 CAN 프레임으로 변환하는 일은 `can_manager`가 맡는다. 이 페이지는 명령 토픽까지만 따라간다. 차량에 맞춘 값(보정 계수, 축간거리, 기어 코드)은 적지 않고 기호로 표기한다.
 
 [//]: # "채울 것: motion_validation 을 만든 시기 (코드에 날짜 주석이 없다)"
 
 ## 한눈에
 
-| 알고리즘 | 노드 · 클래스 | 입력 | 출력 | 파일 (줄 수) |
+| 알고리즘 | 노드·클래스 | 입력 | 출력 | 파일 (줄 수) |
 | --- | --- | --- | --- | --- |
-| PID 속도 제어 | `motion_controller` · `Control` | `/cmd_vel` 의 `linear.x` | 속도 명령 `/can/control/accelerate` | `control.cpp` (195) |
-| 애커만 조향 변환 | `Control` · `AckermannDriver` | `/cmd_vel` 의 `angular.z`, PID 가 낸 속도 | 조향 명령 `/can/control/steering` | `converter.cpp` (59) |
-| 지오펜스 자동 감속 | `motion_controller` · `Motion` | `/map/position`, `/can/status/vehicle`, `/devices/mission/type`, `/motion/deceleration/activate` | 속도 · 제동 · 리셋 명령, `/motion/deceleration/status` | `motion.cpp` (284) |
-| 주행 거리 검증 | `motion_validation` · `Vertification` | `/can/status/vehicle`, `/gps/fix` | 로그 | `vertification.cpp` (195) |
+| PID 속도 제어 | `motion_controller`·`Control` | `/cmd_vel`의 `linear.x` | 속도 명령 `/can/control/accelerate` | `control.cpp` (195) |
+| 애커만 조향 변환 | `Control`·`AckermannDriver` | `/cmd_vel`의 `angular.z`, PID가 계산한 속도 | 조향 명령 `/can/control/steering` | `converter.cpp` (59) |
+| 지오펜스 자동 감속 | `motion_controller`·`Motion` | `/map/position`, `/can/status/vehicle`, `/devices/mission/type`, `/motion/deceleration/activate` | 속도·제동·리셋 명령, `/motion/deceleration/status` | `motion.cpp` (284) |
+| 주행 거리 검증 | `motion_validation`·`Vertification` | `/can/status/vehicle`, `/gps/fix` | 로그 | `vertification.cpp` (195) |
 | 칼만 필터 | `KalmanFilter` | rpm 시간 간격, GPS 누적 거리 | 위치 추정 | `kalman.cpp` (49) |
 
-이 페이지의 계산은 모두 타이머 없이 메시지가 올 때마다 돈다. PID 와 조향은 `/cmd_vel` 하나에 한 번, 지오펜스 판단은 `/map/position` 하나에 한 번이다.
+이 페이지의 계산은 모두 타이머 없이 메시지가 들어올 때마다 실행된다. PID와 조향은 `/cmd_vel` 하나에 한 번, 지오펜스 판단은 `/map/position` 하나에 한 번이다.
 
 ```mermaid
 flowchart LR
     cmdVel["/cmd_vel<br/>geometry_msgs/Twist"]
-    mapPos["/map/position<br/>영역 종류 · 지오펜스 거리"]
+    mapPos["/map/position<br/>영역 종류·지오펜스 거리"]
     mission["/devices/mission/type<br/>std_msgs/Int8"]
     actTopic["/motion/deceleration/activate<br/>std_msgs/Bool"]
     vstatus["/can/status/vehicle<br/>VehicleStatus"]
@@ -61,33 +61,33 @@ flowchart LR
     mission --> geo
     actTopic --> geo
     vstatus --> geo
-    geo -->|"속도 0 · 리셋"| pid
-    geo -->|"제동 100 · 0"| brake
+    geo -->|"속도 0·리셋"| pid
+    geo -->|"제동 100·0"| brake
     geo --> decel
     vstatus --> ver
     gps --> ver
-    ver -->|"init · predict · update"| kf
+    ver -->|"init·predict·update"| kf
     ver --> report
 ```
 
 ## PID 속도 제어
 
-`Control::control_vehicle_drive` 가 `/cmd_vel` 을 받을 때마다 한 번 계산한다. 타이머가 없으므로 `dt` 는 잰 값이 아니다. 파라미터 값(0.1 s)을 그대로 쓴다.
+`Control::control_vehicle_drive`가 `/cmd_vel`을 받을 때마다 한 번 계산한다. 타이머가 없으므로 `dt`는 측정값이 아니라 파라미터 값(0.1s)을 그대로 사용한다.
 
 ### 목표 속도
 
-`/cmd_vel` 의 `linear.x` 는 m/s 이고, 차량의 속도 명령은 km/h 다. 먼저 위쪽만 자르고 km/h 로 바꾼다. 단위 변환은 `can_utils` 의 `Math::convert_linear_to_kmh` 가 한다.
+`/cmd_vel`의 `linear.x`는 m/s 단위이고, 차량의 속도 명령은 km/h 단위다. 먼저 상한만 제한한 뒤 km/h로 변환한다. 단위 변환은 `can_utils`의 `Math::convert_linear_to_kmh`가 맡는다.
 
 ```text
 v      = min(linear.x, 1.2)          m/s
 target = v × 3.6 × c_lin             km/h
 ```
 
-`c_lin` 은 `vehicle.control.twist.correction.linear` 보정 계수다.
+`c_lin`은 `vehicle.control.twist.correction.linear` 보정 계수다.
 
 ### 갱신 식
 
-`Control::calculate_pid_accelerate` 의 순서 그대로다. `u` 는 지금까지 낸 속도 명령(`pid_calculated_accelerate_`)이다.
+`Control::calculate_pid_accelerate`의 계산 순서 그대로다. `u`는 직전까지 출력한 속도 명령(`pid_calculated_accelerate_`)이다.
 
 ```text
 e      = target − u
@@ -100,55 +100,55 @@ u      = clamp(u, −6.0, +6.0)            km/h
 u      = 0   (abs(u) ≤ 0.5 일 때)         km/h
 ```
 
-PID 출력이 곧 명령이 되지 않는다. 출력을 직전 명령 `u` 에 더한다. 오차는 목표 속도와 측정 속도의 차가 아니라 목표 속도와 지금 명령의 차다. 차량의 실제 속도는 이 계산에 들어오지 않는다.
+PID 출력이 곧바로 명령이 되지는 않는다. 출력을 직전 명령 `u`에 누적한다. 오차도 목표 속도와 측정 속도의 차가 아니라 목표 속도와 현재 명령의 차다. 차량의 실제 속도는 이 계산에 들어오지 않는다.
 
 ### 제한
 
-| 제한 | 값 | 걸리는 곳 |
+| 제한 | 값 | 적용 위치 |
 | --- | --- | --- |
-| 선속도 상한 | 1.2 m/s | km/h 로 바꾸기 전의 `linear.x`. 위쪽만 자른다 |
-| 명령 클램프 | ±6.0 km/h | PID 갱신 직후의 `u` |
-| 데드밴드 | 0.5 km/h | 절댓값이 0.5 이하이면 `u` 를 0 으로 되돌린다 |
-| 적분 제한 | 없음 | 클램프는 `u` 에만 걸린다. 적분 누적값 `I` 는 따로 자르지 않는다 |
+| 선속도 상한 | 1.2m/s | km/h로 변환하기 전의 `linear.x`. 상한만 제한한다 |
+| 명령 클램프 | ±6.0km/h | PID 갱신 직후의 `u` |
+| 데드밴드 | 0.5km/h | 절댓값이 0.5 이하면 `u`를 0으로 되돌린다 |
+| 적분 제한 | 없음 | 클램프는 `u`에만 걸린다. 적분 누적값 `I`는 따로 제한하지 않는다 |
 
 ### 기어
 
-`u` 가 음수면 R 기어, 0 이상이면 D 기어 코드를 속도 명령에 싣는다. 기어 코드는 `vehicle.mcu.gear.position.*` 파라미터에서 읽는다. 속도 명령의 유효 플래그도 파라미터 값이다.
+`u`가 음수면 R 기어, 0 이상이면 D 기어 코드를 속도 명령에 싣는다. 기어 코드는 `vehicle.mcu.gear.position.*` 파라미터에서 읽는다. 속도 명령의 유효 플래그도 파라미터 값이다.
 
-| 파라미터 | 기본값 | 쓰임 |
+| 파라미터 | 기본값 | 용도 |
 | --- | --- | --- |
 | `vehicle.control.twist.limit.linear` | 1.2 | `linear.x` 상한 (m/s) |
 | `vehicle.control.twist.correction.linear` | 차량 설정 | `c_lin` |
-| `vehicle.control.accelerate.pid.kp` · `ki` · `kd` | 0.5 · 0.1 · 0.01 | 이득 |
+| `vehicle.control.accelerate.pid.kp`·`ki`·`kd` | 0.5 · 0.1 · 0.01 | 이득 |
 | `vehicle.control.accelerate.pid.dt` | 0.1 | 고정 `dt` (s) |
-| `vehicle.control.accelerate.pid.integral` · `previous_error` | 0.0 · 0.0 | `I`, `e_prev` 초기값 |
+| `vehicle.control.accelerate.pid.integral`·`previous_error` | 0.0 · 0.0 | `I`, `e_prev` 초기값 |
 | `vehicle.control.accelerate.limit.max` | 6.0 | `u` 클램프 (km/h) |
 | `vehicle.control.accelerate.limit.min` | 0.5 | 데드밴드 (km/h) |
 
 ```mermaid
 flowchart LR
     lin["linear.x<br/>m/s"] --> cap["상한<br/>min · 1.2"]
-    cap --> kmh["km/h 로<br/>× 3.6 × c_lin"]
+    cap --> kmh["km/h로<br/>× 3.6 × c_lin"]
     kmh --> err["오차<br/>e = 목표 − u"]
     err --> law["PID 출력<br/>Kp·e + Ki·I + Kd·D"]
     law --> acc["누적<br/>u = u + 출력"]
     acc --> clampU["클램프<br/>±6.0 km/h"]
     clampU --> dead["데드밴드<br/>0.5 이하면 0"]
-    dead --> gearSel["기어<br/>음수면 R · 그 외 D"]
+    dead --> gearSel["기어<br/>음수면 R·그 외 D"]
     gearSel --> accOut["속도 명령<br/>/can/control/accelerate"]
-    dead -.->|"다음 /cmd_vel 의 u"| err
+    dead -.->|"다음 /cmd_vel의 u"| err
 ```
 
-## cmd_vel 에서 애커만 조향각으로
+## cmd_vel에서 애커만 조향각으로
 
-차량은 제자리에서 돌 수 없다. 그래서 `/cmd_vel` 의 각속도 ω 를 앞바퀴 조향각 δ 로 바꾼다. 쓰는 식은 자전거 모델의 정상 선회 관계다.
+차량은 제자리에서 회전할 수 없다. 따라서 `/cmd_vel`의 각속도 ω를 앞바퀴 조향각 δ로 변환한다. 사용하는 식은 자전거 모델의 정상 선회 관계다.
 
 ```text
 R = v ÷ ω                  회전 반지름
 δ = atan(L ÷ R)            = atan(L × ω ÷ v)
 ```
 
-`L` 은 축간거리 `vehicle.wheel.base` 다. 계산은 `AckermannDriver::convert_trans_rot_vel_to_steering_angle` 가 한다. `v` 나 `ω` 가 0 이면 δ = 0 을 돌려준다.
+`L`은 축간거리 `vehicle.wheel.base`다. 계산은 `AckermannDriver::convert_trans_rot_vel_to_steering_angle`이 맡는다. `v`나 `ω`가 0이면 δ = 0을 반환한다.
 
 [//]: # "그림: 자전거 모델 — 뒤축 중심, 축간거리 L, 앞바퀴 조향각 δ, 회전 중심까지의 반지름 R 의 기하 관계"
 
@@ -162,9 +162,9 @@ v     = u ÷ 3.6 ÷ c_lin                     m/s
 angle = −(δ × 180 ÷ π) × c_ang               deg
 ```
 
-`c_ang` 은 `vehicle.control.twist.correction.angular` 보정 계수다. 클램프 값 30.0 은 `vehicle.control.steering.limit` 이다.
+`c_ang`은 `vehicle.control.twist.correction.angular` 보정 계수다. 클램프 값 30.0은 `vehicle.control.steering.limit`이다.
 
-`v` 는 `/cmd_vel` 의 `linear.x` 가 아니다. 같은 콜백에서 내보내는 속도 명령 `u` 를 m/s 로 되돌린 값이다. 그래서 데드밴드로 `u` 가 0 이 되면 조향각도 0 이다. 라디안을 도로 바꾼 뒤 부호를 뒤집고 `c_ang` 를 곱한다. 도 단위 각도가 `/can/control/steering` 으로 나가고, `can_manager` 가 프레임으로 바꿀 때 ±30° 로 한 번 더 자른다.
+`v`는 `/cmd_vel`의 `linear.x`가 아니다. 같은 콜백에서 내보내는 속도 명령 `u`를 m/s로 되돌린 값이다. 따라서 데드밴드로 `u`가 0이 되면 조향각도 0이 된다. 라디안을 도로 바꾼 뒤 부호를 반전하고 `c_ang`을 곱한다. 도 단위 각도가 `/can/control/steering`으로 발행되며, `can_manager`가 프레임으로 인코딩할 때 ±30°로 한 번 더 제한한다.
 
 ```mermaid
 flowchart TB
@@ -185,7 +185,7 @@ flowchart TB
 
 ```mermaid
 sequenceDiagram
-    participant P as 플래너 · 원격 조종
+    participant P as 플래너·원격 조종
     participant C as Control
     participant A as AckermannDriver
     participant M as can_manager
@@ -194,7 +194,7 @@ sequenceDiagram
     C->>C: PID 갱신, 클램프, 데드밴드
     C->>C: u 부호로 D 또는 R 기어
     C->>C: angular.z 보정 후 클램프
-    C->>A: u 를 m/s 로 바꾼 v, 보정한 ω
+    C->>A: u를 m/s로 바꾼 v, 보정한 ω
     A-->>C: 조향각 δ, 라디안
     C->>C: 도 단위로, 부호 반전, c_ang 곱
     C->>M: /can/control/accelerate 속도 명령
@@ -204,40 +204,40 @@ sequenceDiagram
 
 ## 지오펜스 자동 감속
 
-`Motion` 이 `/map/position` 을 받을 때마다 판단한다. 지도 쪽이 알려 주는 영역 종류와 지오펜스까지의 거리를 보고, 매뉴얼로 달리던 차량이 지오펜스에 다가가면 속도 0 명령과 제동을 낸다. 지오펜스 안에서는 운전자가 D 기어를 풀 때까지 제동을 유지한다. 코드 주석은 이 과정을 다섯 단계로 나눈다.
+`Motion`이 `/map/position`을 받을 때마다 판정한다. 지도 모듈이 알려주는 영역 종류와 지오펜스까지의 거리를 보고, 수동으로 주행하던 차량이 지오펜스에 접근하면 속도 0 명령과 제동을 내린다. 지오펜스 안에서는 운전자가 D 기어를 풀 때까지 제동을 유지한다. 코드 주석은 이 과정을 다섯 단계로 나눈다.
 
 ### 입력과 출력
 
-| 방향 | 토픽 | 쓰는 값 |
+| 방향 | 토픽 | 사용 값 |
 | --- | --- | --- |
-| 입력 | `/map/position` | 영역 종류, 지오펜스까지 거리. 거리 -1 은 값 없음 |
+| 입력 | `/map/position` | 영역 종류, 지오펜스까지 거리. 거리 -1은 값 없음 |
 | 입력 | `/can/status/vehicle` | 속도, rpm, 기어 |
-| 입력 | `/devices/mission/type` (`std_msgs/Int8`) | 0 이 아니면 미션 진행 중 |
-| 입력 | `/motion/deceleration/activate` (`std_msgs/Bool`) | 기능 켜기 · 끄기. `vehicle.control.deceleration.trigger` (기본 false) 를 덮어쓴다 |
+| 입력 | `/devices/mission/type` (`std_msgs/Int8`) | 0이 아니면 미션 진행 중 |
+| 입력 | `/motion/deceleration/activate` (`std_msgs/Bool`) | 기능 켜기·끄기. `vehicle.control.deceleration.trigger`(기본 `false`)를 덮어쓴다 |
 | 출력 | `/motion/deceleration/status` (`std_msgs/Int8`) | 1 감속 시작, 2 감속 끝, -1 D 기어 제동 유지, 3 해제 |
 | 출력 | `Control` 호출 | 아래 표 |
 
-`Motion` 은 명령을 직접 발행하지 않는다. `Control` 의 함수를 부른다.
+`Motion`은 명령을 직접 발행하지 않고 `Control`의 함수를 호출한다.
 
-| 호출 | 나가는 명령 |
+| 호출 | 발행 명령 |
 | --- | --- |
 | `control_vehicle_reset` | 유효 플래그를 끈 속도 명령, 속도 0 |
-| `control_vehicle_drive(0, 0)` | 목표 0 으로 PID 를 한 번 돌린 속도 명령과 조향각 0 |
-| `control_vehicle_brake(100)` · `(0)` | 제동 명령 100 · 0. 비상 정지(`/can/control/emergency`)도 같은 함수를 쓴다 |
+| `control_vehicle_drive(0, 0)` | 목표 0으로 PID를 한 번 돌린 속도 명령과 조향각 0 |
+| `control_vehicle_brake(100)`·`(0)` | 제동 명령 100·0. 비상 정지(`/can/control/emergency`)도 같은 함수를 사용한다 |
 
-`control_vehicle_drive(0, 0)` 도 PID 를 거친다. 감속 중의 속도 명령은 0 을 바로 쓰지 않고, 목표 0 으로 위 갱신 식을 거친 `u` 다.
+`control_vehicle_drive(0, 0)`도 PID를 거친다. 감속 중의 속도 명령은 0을 바로 쓰지 않고, 목표 0으로 위 갱신 식을 거친 `u`다.
 
 ### 먼저 거르는 조건
 
-위에서부터 차례로 본다.
+위에서부터 차례로 확인한다.
 
 1. 기능이 꺼져 있으면 무시한다.
 2. 영역이 도로(`map.area.road`)면 무시한다.
-3. 거리가 -1 이면 오류 로그를 남기고 무시한다.
-4. 영역이 지오펜스(`map.area.geo_fence`)면 감속이 필요하다고 표시한다(need). 이때 거리가 0 이면 지오펜스 안에서 출발한 것으로도 표시한다.
-5. 지오펜스가 아닌 영역에서 거리가 0 이면 need 를 끈다.
-6. 지오펜스가 아닌 영역에서 거리가 0 보다 크고 R 기어면 need 를 끄고 끝낸다.
-7. 미션이 진행 중이면 로그만 남기고 끝낸다.
+3. 거리가 -1이면 오류 로그를 남기고 무시한다.
+4. 영역이 지오펜스(`map.area.geo_fence`)면 감속이 필요하다고 표시한다(need). 이때 거리가 0이면 지오펜스 안에서 출발한 것으로도 표시한다.
+5. 지오펜스가 아닌 영역에서 거리가 0이면 need를 끈다.
+6. 지오펜스가 아닌 영역에서 거리가 0보다 크고 R 기어면 need를 끄고 종료한다.
+7. 미션이 진행 중이면 로그만 남기고 종료한다.
 
 ```mermaid
 flowchart TB
@@ -248,7 +248,7 @@ flowchart TB
     g2 -->|"아니오"| g3{"거리 = -1"}
     g3 -->|"예"| skip3["오류 로그, 무시"]
     g3 -->|"아니오"| g4{"영역이 지오펜스"}
-    g4 -->|"예"| mark["need 켬<br/>거리 0 이면 지오펜스 안 출발 표시"]
+    g4 -->|"예"| mark["need 켬<br/>거리 0이면 지오펜스 안 출발 표시"]
     g4 -->|"아니오, 거리 0"| unmark["need 끔"]
     g4 -->|"아니오, 거리 0 초과, R 기어"| stopR["need 끄고 끝"]
     g4 -->|"아니오, 그 밖"| g5{"미션 진행 중"}
@@ -260,17 +260,17 @@ flowchart TB
 
 ### 다섯 단계
 
-| 단계 (코드 주석) | 조건 | 하는 일 | 상태 코드 |
+| 단계 (코드 주석) | 조건 | 동작 | 상태 코드 |
 | --- | --- | --- | --- |
-| 1. 지오펜스 근접 직후, CAN 제어권을 매뉴얼에서 자율로 | 지오펜스 밖, need 켜짐, 감속 시작 전, 속도 0 아님 | 메시지마다 리셋 명령 하나. `vehicle.mcu.heartbeat.retry` (10) 번 보낸 뒤 감속 시작으로 표시 | – |
-| 2. 감속 시작 (D 기어 한정) | 감속 중, D 기어, 속도 0 아님 | rpm 이 200 이하가 될 때까지 속도 0 명령과 제동 100 | 1, 끝나면 2 |
-| 3. 감속 완료, 주도권 자율에서 매뉴얼로 | 지오펜스 안, need 켜짐, 감속이 끝났거나 지오펜스 안에서 출발 | 4 단계로 이어진다 | – |
-| 4. D 기어를 풀 때까지 제어권을 잡고 제동 | D 기어, rpm 0 초과 | 재시도가 남았으면 리셋, 다 썼으면 속도 0 명령 · 제동 100 | -1 |
+| 1. 지오펜스 근접 직후, CAN 제어권을 매뉴얼에서 자율로 | 지오펜스 밖, need 켜짐, 감속 시작 전, 속도 0 아님 | 메시지마다 리셋 명령 하나. `vehicle.mcu.heartbeat.retry`(10)번 보낸 뒤 감속 시작으로 표시 | – |
+| 2. 감속 시작 (D 기어 한정) | 감속 중, D 기어, 속도 0 아님 | rpm이 200 이하가 될 때까지 속도 0 명령과 제동 100 | 1, 끝나면 2 |
+| 3. 감속 완료, 주도권 자율에서 매뉴얼로 | 지오펜스 안, need 켜짐, 감속이 끝났거나 지오펜스 안에서 출발 | 4단계로 이어진다 | – |
+| 4. D 기어를 풀 때까지 제어권을 잡고 제동 | D 기어, rpm 0 초과 | 재시도가 남았으면 리셋, 다 썼으면 속도 0 명령·제동 100 | -1 |
 | | D 기어, rpm 0 | 제동 0, 리셋 | – |
 | | D 기어가 아님 | 재시도가 남은 동안 제동 0, 리셋 | – |
-| 5. 지오펜스 해제 | need 꺼짐 | 감속 플래그와 재시도 횟수를 0 으로 되돌린다 | 3 |
+| 5. 지오펜스 해제 | need 꺼짐 | 감속 플래그와 재시도 횟수를 0으로 초기화한다 | 3 |
 
-5 단계는 need 가 꺼져 있는 동안 `/map/position` 마다 돈다. 그래서 상태 3 은 메시지마다 다시 나간다.
+5단계는 need가 꺼져 있는 동안 `/map/position`마다 실행된다. 그래서 상태 3은 메시지마다 다시 발행된다.
 
 ```mermaid
 flowchart TB
@@ -291,7 +291,7 @@ flowchart TB
     dq -->|"D 아님"| s4off["제동 0, 리셋<br/>재시도 남은 동안"]
 ```
 
-단계를 상태로 묶어 보면 이렇다. 어느 단계에 있든 need 가 꺼지면 다음 메시지에서 해제로 돌아간다.
+단계를 상태로 묶어 보면 다음과 같다. 어느 단계에 있든 need가 꺼지면 다음 메시지에서 해제로 돌아간다.
 
 ```mermaid
 stateDiagram-v2
@@ -314,11 +314,11 @@ stateDiagram-v2
 
 ## 주행 거리 검증
 
-`motion_validation` 은 한 번 주행하는 동안 달린 거리를 세 출처에서 따로 구해 견준다. GPS, CAN 오도미터, rpm 적분이다. GPS 거리와 rpm 거리는 칼만 필터로 합친다. 결과는 로그로 남기고, 토픽으로는 내보내지 않는다.
+`motion_validation`은 한 번 주행하는 동안 달린 거리를 세 출처에서 따로 구해 비교한다. GPS, CAN 오도미터, rpm 적분이다. GPS 거리와 rpm 거리는 칼만 필터로 융합한다. 결과는 로그로 남기며 토픽으로는 발행하지 않는다.
 
 ### 주행 한 번의 경계
 
-`VehicleStatus.speed` (km/h) 가 0.1 을 넘으면 주행이 시작되고, 0.1 이하로 떨어지면 끝난다. 시작할 때 시각, CAN 오도미터 값, rpm 누적 거리를 저장하고 칼만 필터를 초기화한다. 끝나면 결과를 로그에 쓰고 누적값을 모두 0 으로 되돌린다.
+`VehicleStatus.speed`(km/h)가 0.1을 넘으면 주행이 시작되고, 0.1 이하로 떨어지면 끝난다. 시작할 때 시각, CAN 오도미터 값, rpm 누적 거리를 저장하고 칼만 필터를 초기화한다. 끝나면 결과를 로그에 기록하고 누적값을 모두 0으로 초기화한다.
 
 ```mermaid
 stateDiagram-v2
@@ -329,22 +329,22 @@ stateDiagram-v2
     [*] --> Wait
     Wait --> Stopped : 시각만 기록
     Stopped --> Driving : speed 0.1 초과, 시작값 저장, 칼만 init
-    Driving --> Driving : 상태 메시지마다 predict, GPS 마다 update
+    Driving --> Driving : 상태 메시지마다 predict, GPS마다 update
     Driving --> Report : speed 0.1 이하
     Report --> Wait : 누적값 초기화
 ```
 
 ### 세 가지 거리
 
-| 출처 | 입력 | 언제 더하나 | 계산 |
+| 출처 | 입력 | 누적 시점 | 계산 |
 | --- | --- | --- | --- |
-| rpm | `/can/status/vehicle` 의 `rpm` | 주행 중 상태 메시지마다 | `(rpm ÷ 60) × π × size × Δt` 를 더한다 |
-| GPS | `/gps/fix` (`sensor_msgs/NavSatFix`, SensorDataQoS) | 주행 중 fix 마다 | 직전 fix 와의 하버사인 거리를 더한다. 첫 fix 는 시작점으로만 쓴다 |
-| CAN 오도미터 | `/can/status/vehicle` 의 오도미터 값 | 주행이 끝날 때 한 번 | `abs(끝 값 − 시작 값)` |
+| rpm | `/can/status/vehicle`의 `rpm` | 주행 중 상태 메시지마다 | `(rpm ÷ 60) × π × size × Δt`를 더한다 |
+| GPS | `/gps/fix` (`sensor_msgs/NavSatFix`, SensorDataQoS) | 주행 중 fix마다 | 직전 fix와의 하버사인 거리를 더한다. 첫 fix는 시작점으로만 사용한다 |
+| CAN 오도미터 | `/can/status/vehicle`의 오도미터 값 | 주행이 끝날 때 한 번 | `abs(끝 값 − 시작 값)` |
 
-`size` 는 `vehicle.wheel.size` 파라미터다. `Δt` 는 직전 상태 메시지와의 시간 간격이다.
+`size`는 `vehicle.wheel.size` 파라미터다. `Δt`는 직전 상태 메시지와의 시간 간격이다.
 
-하버사인 거리는 위도 · 경도 두 점 사이의 대원 거리다. 코드 그대로 옮기면 이렇다.
+하버사인 거리는 위도·경도 두 점 사이의 대원 거리다. 코드 그대로 옮기면 다음과 같다.
 
 ```text
 R_earth = 6371000 m
@@ -357,7 +357,7 @@ d       = R_earth × c
 
 ### 칼만 필터
 
-`KalmanFilter` 는 Eigen 의 `Vector2d`, `Matrix2d`, `RowVector2d` 로 만든 2 상태 필터다. 상태는 위치와 속도다. 측정은 위치 하나라서 `H` 는 1×2 행벡터이고 `S` 는 스칼라다.
+`KalmanFilter`는 Eigen의 `Vector2d`, `Matrix2d`, `RowVector2d`로 구현한 2상태 필터다. 상태는 위치와 속도다. 측정은 위치 하나라서 `H`는 1×2 행벡터이고 `S`는 스칼라다.
 
 ```text
 상태     x = [p, v]ᵀ                       p 위치 m, v 속도 m/s
@@ -373,13 +373,13 @@ d       = R_earth × c
          P = (I − K·H)·P
 ```
 
-| 단계 | 언제 | 넣는 값 |
+| 단계 | 시점 | 입력값 |
 | --- | --- | --- |
 | `init` | 주행 시작 | `p0` = 그때의 rpm 누적 거리, `v0` = `(rpm ÷ 60) × π × size` |
 | `predict` | 주행 중 상태 메시지마다 | `dt` = 직전 상태 메시지와의 간격 |
-| `update` | 주행 중 GPS fix 마다 (두 번째부터) | `z` = 이번 주행의 GPS 누적 거리 |
+| `update` | 주행 중 GPS fix마다 (두 번째부터) | `z` = 이번 주행의 GPS 누적 거리 |
 
-예측은 rpm 이 들어오는 박자로, 갱신은 GPS 가 들어오는 박자로 돈다. 주행이 끝나면 상태의 위치 성분을 칼만 거리로 보고한다.
+예측은 rpm이 들어오는 주기로, 갱신은 GPS가 들어오는 주기로 실행된다. 주행이 끝나면 상태의 위치 성분을 칼만 거리로 보고한다.
 
 ```mermaid
 sequenceDiagram
@@ -406,17 +406,17 @@ sequenceDiagram
 
 ### 결과 보고
 
-주행이 끝나면 로그에 한 묶음으로 쓴다.
+주행이 끝나면 로그에 한 묶음으로 출력한다.
 
 | 항목 | 값 |
 | --- | --- |
 | 속도 | `VehicleStatus.speed` (km/h) |
 | 경과 시간 | 정지 시각 − 출발 시각 |
 | 예상 거리 | 속도 ÷ 3.6 × 경과 시간 |
-| GPS 거리 | 하버사인 누적 거리와, 예상 거리에 대한 오차율 (%) |
+| GPS 거리 | 하버사인 누적 거리와 예상 거리에 대한 오차율 (%) |
 | CAN 오도미터 거리 | 끝 값과 시작 값의 차 |
 | rpm 거리 | rpm 적분 누적 거리 |
-| CAN 과 rpm 의 차 | 두 거리 차의 절댓값 |
+| CAN과 rpm의 차 | 두 거리 차의 절댓값 |
 | 칼만 거리 | 필터 상태의 위치 `p` |
 
 [//]: # "채울 것: 실제 차량에서 돌린 검증 결과 중 공개할 수 있는 수치 (GPS · CAN · rpm 거리 차)"
