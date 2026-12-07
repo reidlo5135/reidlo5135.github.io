@@ -9,9 +9,6 @@ interface Strings {
     readonly career: string;
     /** The menu heading over the work and the research & side projects. */
     readonly projectsMenu: string;
-    /** Under Skills > AI: what AI does inside the products, and how AI works in my engineering. */
-    readonly aiInProducts: string;
-    readonly aiInEngineering: string;
     readonly ai: string;
     readonly present: string;
     readonly details: string;
@@ -31,6 +28,21 @@ interface Strings {
     readonly backWork: string;
     readonly otherLang: string;
     readonly menu: string;
+    /** The sections on how problems were solved and how I work (Gemini's plan, jmkang 12-07). */
+    readonly troubleshooting: string;
+    readonly howIWork: string;
+    /** On a project page, the page's own headings in the sidebar. */
+    readonly onThisPage: string;
+    readonly symptom: string;
+    readonly trace: string;
+    readonly cause: string;
+    readonly fix: string;
+    readonly result: string;
+    readonly specChain: string;
+    readonly principles: string;
+    readonly aiTeam: string;
+    readonly copyEmail: string;
+    readonly copied: string;
 }
 
 export const STRINGS: Record<Lang, Strings> = {
@@ -40,8 +52,6 @@ export const STRINGS: Record<Lang, Strings> = {
         about: "소개",
         career: "실무 경험",
         projectsMenu: "프로젝트",
-        aiInProducts: "제품 내 AI",
-        aiInEngineering: "개발에서의 AI",
         ai: "AI 활용",
         present: "현재",
         details: "프로젝트 상세",
@@ -61,6 +71,19 @@ export const STRINGS: Record<Lang, Strings> = {
         backWork: "← 실무 경험",
         otherLang: "English",
         menu: "메뉴",
+        troubleshooting: "문제 해결",
+        howIWork: "일하는 방식",
+        onThisPage: "이 문서의 목차",
+        symptom: "문제",
+        trace: "접근",
+        cause: "원인",
+        fix: "해결",
+        result: "결과",
+        specChain: "명세에서 코드까지",
+        principles: "설계 원칙",
+        aiTeam: "AI 에이전트 팀",
+        copyEmail: "이메일 주소 복사",
+        copied: "복사했습니다",
     },
     en: {
         title: "Junmo Kang — Robotics Product Engineer",
@@ -68,8 +91,6 @@ export const STRINGS: Record<Lang, Strings> = {
         about: "About",
         career: "Work experience",
         projectsMenu: "Projects",
-        aiInProducts: "In products",
-        aiInEngineering: "In engineering",
         ai: "Working with AI",
         present: "Present",
         details: "Project page",
@@ -89,6 +110,19 @@ export const STRINGS: Record<Lang, Strings> = {
         backWork: "← Work experience",
         otherLang: "한국어",
         menu: "Menu",
+        troubleshooting: "Troubleshooting",
+        howIWork: "How I work",
+        onThisPage: "On this page",
+        symptom: "Problem",
+        trace: "Approach",
+        cause: "Cause",
+        fix: "Fix",
+        result: "Result",
+        specChain: "From spec to code",
+        principles: "Design principles",
+        aiTeam: "AI agents as a team",
+        copyEmail: "Copy the e-mail address",
+        copied: "Copied",
     },
 };
 

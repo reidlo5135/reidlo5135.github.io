@@ -12,8 +12,8 @@ import Flow from "./Flow.astro";
 import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
-import type { AiPractice, Career, CareerProject, Link, Localized, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon } from "../profile";
-import { AI_PRACTICE, CAREER, INTRO, LINKS, PROFILE, SKILL_GROUPS, orderedStack, stackIcon } from "../profile";
+import type { AiPractice, Career, CareerProject, Case, FlowStep, Link, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
+import { AI_FLOW, AI_PRACTICE, CAREER, INTRO, LINKS, PRINCIPLES, PROFILE, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
@@ -41,7 +41,6 @@ const words = {
         asOf: (month: string): string => `${month} 기준`,
         web: "웹 버전",
         projectsOf: (count: number): string => `프로젝트 ${count}개`,
-        aiPractice: "개발에서의 AI — 일하는 방식",
     },
     en: {
         deck: "Portfolio",
@@ -49,12 +48,12 @@ const words = {
         asOf: (month: string): string => `as of ${month}`,
         web: "Web version",
         projectsOf: (count: number): string => `${count} project${count === 1 ? "" : "s"}`,
-        aiPractice: "AI in engineering — how I work",
     },
 }[lang];
 
-/** How many research & side projects share a slide, and how many skill areas. */
+/** How many research & side projects share a slide, how many troubleshooting cases, and how many skill areas. */
 const SIDE_PER_SLIDE: number = 4;
+const CASES_PER_SLIDE: number = 2;
 const AREAS_PER_SLIDE: number = 2;
 
 const chunks = <T,>(items: readonly T[], size: number): T[][] =>
@@ -67,11 +66,15 @@ type Slide =
     | { readonly kind: "company"; readonly career: Career }
     | { readonly kind: "project"; readonly career: Career; readonly job: CareerProject }
     | { readonly kind: "side"; readonly projects: readonly CollectionEntry<"projects">[]; readonly part: number; readonly parts: number }
-    | { readonly kind: "skills"; readonly groups: readonly SkillGroup[]; readonly part: number; readonly parts: number }
-    | { readonly kind: "ai" };
+    | { readonly kind: "cases"; readonly cases: readonly Case[]; readonly part: number; readonly parts: number }
+    | { readonly kind: "spec" }
+    | { readonly kind: "principles" }
+    | { readonly kind: "ai" }
+    | { readonly kind: "skills"; readonly groups: readonly SkillGroup[]; readonly part: number; readonly parts: number };
 
 const sideParts: CollectionEntry<"projects">[][] = chunks(sideProjects, SIDE_PER_SLIDE);
 const skillParts: SkillGroup[][] = chunks(SKILL_GROUPS, AREAS_PER_SLIDE);
+const caseParts: Case[][] = chunks(TROUBLESHOOTING, CASES_PER_SLIDE);
 const slides: Slide[] = [
     { kind: "cover" },
     { kind: "contents" },
@@ -80,8 +83,11 @@ const slides: Slide[] = [
         ...career.projects.map((job: CareerProject): Slide => ({ kind: "project", career, job })),
     ]),
     ...sideParts.map((projects, index: number): Slide => ({ kind: "side", projects, part: index + 1, parts: sideParts.length })),
-    ...skillParts.map((groups, index: number): Slide => ({ kind: "skills", groups, part: index + 1, parts: skillParts.length })),
+    ...caseParts.map((cases, index: number): Slide => ({ kind: "cases", cases, part: index + 1, parts: caseParts.length })),
+    ...(SPEC_CHAIN !== undefined ? [{ kind: "spec" } as const] : []),
+    ...(PRINCIPLES.length > 0 ? [{ kind: "principles" } as const] : []),
     ...(AI_PRACTICE.length > 0 ? [{ kind: "ai" } as const] : []),
+    ...skillParts.map((groups, index: number): Slide => ({ kind: "skills", groups, part: index + 1, parts: skillParts.length })),
 ];
 const total: number = slides.length;
 const anchor = (number: number): string => `slide-${number}`;
@@ -97,6 +103,10 @@ const stay = (career: Career) => ({
 const sideAt: number = numberOf((slide: Slide) => slide.kind === "side");
 const skillsAt: number = numberOf((slide: Slide) => slide.kind === "skills");
 const aiAt: number = numberOf((slide: Slide) => slide.kind === "ai");
+const casesAt: number = numberOf((slide: Slide) => slide.kind === "cases");
+const specAt: number = numberOf((slide: Slide) => slide.kind === "spec");
+const principlesAt: number = numberOf((slide: Slide) => slide.kind === "principles");
+const howAt: number = [specAt, principlesAt, aiAt].find((at: number) => at > 0) ?? 0;
 
 /** The label at the top left of a slide: where it is in the deck. */
 const sectionOf = (slide: Slide): string => {
@@ -110,10 +120,16 @@ const sectionOf = (slide: Slide): string => {
             return `${t.career} · ${slide.career.company[lang]}`;
         case "side":
             return slide.parts > 1 ? `${t.projects} · ${slide.part} / ${slide.parts}` : t.projects;
+        case "cases":
+            return slide.parts > 1 ? `${t.troubleshooting} · ${slide.part} / ${slide.parts}` : t.troubleshooting;
+        case "spec":
+            return `${t.howIWork} · ${t.specChain}`;
+        case "principles":
+            return `${t.howIWork} · ${t.principles}`;
+        case "ai":
+            return `${t.howIWork} · ${t.aiTeam}`;
         case "skills":
             return slide.parts > 1 ? `${t.skills} · ${slide.part} / ${slide.parts}` : t.skills;
-        case "ai":
-            return `${t.skills} · AI`;
     }
 };
 
@@ -236,6 +252,53 @@ const stillCaption = (shot: Shot): string =>
                                                 </a>
                                             </li>
                                         )}
+                                        {casesAt > 0 && (
+                                            <li class="toc-section">
+                                                <a href={`#${anchor(casesAt)}`}>
+                                                    <span class="toc-name">{t.troubleshooting}</span>
+                                                    <span class="toc-page">{two(casesAt)}</span>
+                                                </a>
+                                                <ol>
+                                                    {TROUBLESHOOTING.map((item: Case) => {
+                                                        const at: number = numberOf((s: Slide) => s.kind === "cases" && s.cases.includes(item));
+                                                        return (
+                                                            <li>
+                                                                <a href={`#${anchor(at)}`}>
+                                                                    <span class="toc-name">{item.title[lang]}</span>
+                                                                    <span class="toc-page">{two(at)}</span>
+                                                                </a>
+                                                            </li>
+                                                        );
+                                                    })}
+                                                </ol>
+                                            </li>
+                                        )}
+                                        {howAt > 0 && (
+                                            <li class="toc-section">
+                                                <a href={`#${anchor(howAt)}`}>
+                                                    <span class="toc-name">{t.howIWork}</span>
+                                                    <span class="toc-page">{two(howAt)}</span>
+                                                </a>
+                                                <ol>
+                                                    {(
+                                                        [
+                                                            [specAt, t.specChain],
+                                                            [principlesAt, t.principles],
+                                                            [aiAt, t.aiTeam],
+                                                        ] as const
+                                                    )
+                                                        .filter(([at]) => at > 0)
+                                                        .map(([at, name]) => (
+                                                            <li>
+                                                                <a href={`#${anchor(at)}`}>
+                                                                    <span class="toc-name">{name}</span>
+                                                                    <span class="toc-page">{two(at)}</span>
+                                                                </a>
+                                                            </li>
+                                                        ))}
+                                                </ol>
+                                            </li>
+                                        )}
                                         {skillsAt > 0 && (
                                             <li class="toc-section">
                                                 <a href={`#${anchor(skillsAt)}`}>
@@ -254,14 +317,6 @@ const stillCaption = (shot: Shot): string =>
                                                             </li>
                                                         );
                                                     })}
-                                                    {aiAt > 0 && (
-                                                        <li>
-                                                            <a href={`#${anchor(aiAt)}`}>
-                                                                <span class="toc-name">{words.aiPractice}</span>
-                                                                <span class="toc-page">{two(aiAt)}</span>
-                                                            </a>
-                                                        </li>
-                                                    )}
                                                 </ol>
                                             </li>
                                         )}
@@ -424,7 +479,6 @@ const stillCaption = (shot: Shot): string =>
                                             <section class="card area">
                                                 <h3>{group.title}</h3>
                                                 <p class="level">{group.level[lang]}</p>
-                                                {group.id === "ai" && AI_PRACTICE.length > 0 && <h4 class="label">{t.aiInProducts}</h4>}
                                                 <ul class="evidence">
                                                     {group.evidence.map((line: SkillEvidence) => {
                                                         const href: string | undefined = hrefOf(pageOf(line.slug));
@@ -453,10 +507,115 @@ const stillCaption = (shot: Shot): string =>
                                 </div>
                             )}
 
+                            {slide.kind === "cases" && (
+                                <div class="cases-grid">
+                                    <h2 class="title">{t.troubleshooting}</h2>
+                                    <ol class="case-list">
+                                        {slide.cases.map((item: Case) => {
+                                            const page: WorkPage | undefined = pageOf(item.slug);
+                                            const href: string | undefined = hrefOf(page);
+                                            const steps: readonly (readonly [string, Localized | undefined])[] = [
+                                                [t.symptom, item.symptom],
+                                                [t.trace, item.trace],
+                                                [t.cause, item.cause],
+                                                [t.fix, item.fix],
+                                                [t.result, item.result],
+                                            ];
+                                            return (
+                                                <li class="card case">
+                                                    <header class="case-head">
+                                                        <h3>{item.title[lang]}</h3>
+                                                        {item.period !== undefined && <span class="label">{item.period}</span>}
+                                                    </header>
+                                                    <dl class="steps">
+                                                        {steps.map(([label, text]) =>
+                                                            text === undefined ? null : (
+                                                                <div class="step">
+                                                                    <dt class="label">{label}</dt>
+                                                                    <dd>{text[lang]}</dd>
+                                                                </div>
+                                                            ),
+                                                        )}
+                                                    </dl>
+                                                    <footer class="case-foot">
+                                                        <span class="chips">
+                                                            {item.stack.map((name: string) => (
+                                                                <span>{name}</span>
+                                                            ))}
+                                                        </span>
+                                                        {href !== undefined && (
+                                                            <a class="more" href={href} hreflang={page?.korean ? "ko" : undefined}>
+                                                                {page?.korean ? t.detailsKorean : t.details} → {shown(href)}
+                                                            </a>
+                                                        )}
+                                                    </footer>
+                                                </li>
+                                            );
+                                        })}
+                                    </ol>
+                                </div>
+                            )}
+
+                            {slide.kind === "spec" && SPEC_CHAIN !== undefined && (
+                                <div class="spec-grid">
+                                    <h2 class="title">{t.specChain}</h2>
+                                    <p class="lead">{SPEC_CHAIN.intro[lang]}</p>
+                                    <div class="frame">
+                                        <Thumb seed="spec-chain" mark="app" diagram>
+                                            <div class="flow-zoom">
+                                                <Flow
+                                                    lang={lang}
+                                                    label={t.specChain}
+                                                    steps={SPEC_CHAIN.links.map((link: SpecLink): FlowStep => ({ label: link.layer, sub: link.id }))}
+                                                />
+                                            </div>
+                                        </Thumb>
+                                    </div>
+                                    <ol class="chain-notes">
+                                        {SPEC_CHAIN.links.map((link: SpecLink) => (
+                                            <li>
+                                                <code>{link.id}</code> {link.text[lang]}
+                                            </li>
+                                        ))}
+                                    </ol>
+                                </div>
+                            )}
+
+                            {slide.kind === "principles" && (
+                                <div class="principles-grid">
+                                    <h2 class="title">{t.principles}</h2>
+                                    <ul class="practices">
+                                        {PRINCIPLES.map((principle: Principle) => {
+                                            const page: WorkPage | undefined = pageOf(principle.slug);
+                                            const href: string | undefined = hrefOf(page);
+                                            return (
+                                                <li class="card practice">
+                                                    <h3>{principle.title[lang]}</h3>
+                                                    <p>{principle.why[lang]}</p>
+                                                    <p class="where">{principle.where[lang]}</p>
+                                                    {href !== undefined && (
+                                                        <a class="more" href={href} hreflang={page?.korean ? "ko" : undefined}>
+                                                            {shown(href)} →
+                                                        </a>
+                                                    )}
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                </div>
+                            )}
+
                             {slide.kind === "ai" && (
                                 <div class="ai-grid">
-                                    <h2 class="title">{words.aiPractice}</h2>
-                                    <ul class="practices">
+                                    <h2 class="title">{t.aiTeam}</h2>
+                                    <div class="frame ai-flow">
+                                        <Thumb seed="ai-team" mark="app" diagram>
+                                            <div class="flow-zoom">
+                                                <Flow lang={lang} label={t.aiTeam} steps={AI_FLOW} />
+                                            </div>
+                                        </Thumb>
+                                    </div>
+                                    <ul class="practices three">
                                         {AI_PRACTICE.map((practice: AiPractice) => (
                                             <li class="card practice">
                                                 <h3>{practice.title[lang]}</h3>
@@ -924,10 +1083,10 @@ const stillCaption = (shot: Shot): string =>
 
     /* A project: its picture (or its data flow) on the left, its words on the right - the home page's
        wide card at the size of a slide. */
-    /* The picture seven parts, the words three - as the home page's cards (jmkang 12-07). */
+    /* The picture six parts, the words four - as the home page's cards (jmkang 12-07). */
     .job {
         display: grid;
-        grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+        grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
         align-items: center;
         gap: 40px;
         height: 100%;
@@ -1275,6 +1434,140 @@ const stillCaption = (shot: Shot): string =>
 
     .practice .evidence {
         margin-top: 10px;
+        font-size: 16px;
+    }
+
+    .practices.three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        margin-top: 22px;
+    }
+
+    .practices.three .practice {
+        padding: 22px 26px;
+    }
+
+    .practices.three .practice h3 {
+        font-size: 21px;
+    }
+
+    .practices.three .practice p {
+        font-size: 16px;
+    }
+
+    .practice .where {
+        margin-top: 12px;
+        color: var(--text);
+        font-size: 17px;
+    }
+
+    .practice .more {
+        display: inline-block;
+        margin-top: 12px;
+    }
+
+    .ai-flow :global(.thumb.diagram) {
+        min-height: 0;
+        padding: 28px 32px;
+    }
+
+    /* Troubleshooting: two cases side by side, each a chain symptom → traced → cause → fix. */
+    /* Named apart from the slide kinds: a slide carries its kind as a class (.cases, .side, ...). */
+    .case-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .case {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 32px 36px;
+    }
+
+    .case-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 16px;
+    }
+
+    .case-head h3 {
+        margin: 0;
+        font-size: 27px;
+    }
+
+    .steps {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin: 0;
+    }
+
+    .step {
+        display: grid;
+        grid-template-columns: 9ch minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .step dt {
+        padding-top: 3px;
+        color: var(--brand);
+        font-size: 15px;
+    }
+
+    .step dd {
+        margin: 0;
+        color: var(--muted);
+        font-size: 19px;
+        line-height: 1.6;
+    }
+
+    .case-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+    }
+
+    /* The chips on one row, the page link on its own under them - the same in every card. */
+    .case-foot .more {
+        flex-basis: 100%;
+    }
+
+    /* From spec to code: the chain of IDs as a flow, each link explained under it. */
+    .lead {
+        margin: -12px 0 24px;
+        color: var(--muted);
+        font-size: 20px;
+    }
+
+    .spec-grid .frame :global(.thumb.diagram) {
+        min-height: 0;
+        padding: 40px 32px;
+    }
+
+    .chain-notes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 40px;
+        margin: 26px 0 0;
+        padding-left: 24px;
+        color: var(--muted);
+        font-size: 18px;
+    }
+
+    .chain-notes code {
+        color: var(--brand);
         font-size: 16px;
     }
 </style>

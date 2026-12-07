@@ -650,6 +650,51 @@ export const CAREER: readonly Career[] = [
 /** Filled in from jmkang; an empty list hides the section. */
 export const EDUCATION: readonly Education[] = [];
 
+/**
+ * The address the sidebar's mail button copies (and opens). Left out until jmkang gives the one to
+ * publish - undefined hides the button.
+ */
+export const EMAIL: string | undefined = undefined;
+
+/**
+ * Troubleshooting (Gemini's plan, jmkang 12-07): hard problems on real vehicles and in integration, and
+ * how each was tracked down - from the project pages, nothing beyond them. A field the pages don't
+ * state (a result) is left out rather than guessed.
+ */
+export interface Case {
+    readonly title: Localized;
+    readonly symptom: Localized;
+    readonly trace: Localized;
+    readonly cause: Localized;
+    readonly fix: Localized;
+    readonly result?: Localized;
+    /** The project page it belongs to. */
+    readonly slug: string;
+    readonly period?: string;
+    readonly stack: readonly string[];
+}
+
+/** How I work: principles I design by, each where it shows in the work. */
+export interface Principle {
+    readonly title: Localized;
+    readonly why: Localized;
+    readonly where: Localized;
+    readonly slug: string;
+}
+
+/** One link of the spec-to-code chain: a layer of the ID scheme and one real ID of it. */
+export interface SpecLink {
+    readonly layer: Localized;
+    readonly id: string;
+    readonly text: Localized;
+}
+
+export interface SpecChain {
+    readonly intro: Localized;
+    readonly links: readonly SpecLink[];
+    readonly slug: string;
+}
+
 const SKILL: string = "https://skillicons.dev/icons?i=";
 const TECH_ICON: string = "https://raw.githubusercontent.com/marwin1991/profile-technology-icons/refs/heads/main/icons/";
 const BRAND: string = "https://cdn.simpleicons.org/";
@@ -906,3 +951,224 @@ export const WORK_SLUGS: ReadonlySet<string> = new Set(
         career.projects.flatMap((project: CareerProject) => (project.slug === undefined ? [] : [project.slug])),
     ),
 );
+
+// Facts from the project pages, each checked against its lines (12-07); the RCS case's cause and fix are
+// from jmkang's own investigation (11-30), not yet written on the ros-rcs page.
+export const TROUBLESHOOTING: readonly Case[] = [
+    {
+        title: { ko: "RCS 지도에서 책상이 이중으로 보인 문제", en: "Doubled desks on the RCS map" },
+        symptom: {
+            ko: "주행을 녹화하는 동안 RCS 3D 화면의 지도에서 책상이 두 겹으로 보였다.",
+            en: "While a drive was recorded, the desks on the RCS 3D map showed up twice.",
+        },
+        trace: {
+            ko: "SLAM 지도(/map)만 봐서는 설명되지 않아, 렌더링된 화면을 월드의 실제 벽면과 겹쳐 비교했다. 지도 자체는 맞았다.",
+            en: "The SLAM map (/map) alone did not explain it, so I laid the rendered screen over the world's real walls. The map itself was right.",
+        },
+        cause: {
+            ko: "SLAM이 아니라 화면 코드였다. 같은 크기의 격자가 오면 픽셀만 갈아 끼워, 크기가 고정된 채 따라 움직이는 지역 코스트맵 창이 처음 받은 자리에 계속 그려졌다.",
+            en: "The screen code, not SLAM: a grid of the same size only had its pixels swapped, so the fixed-size rolling local costmap stayed drawn where it first arrived.",
+        },
+        fix: {
+            ko: "격자의 원점이나 해상도가 바뀌면 메시를 다시 만들도록 고친 뒤 주행을 다시 녹화했다.",
+            en: "The mesh is rebuilt when the grid's origin or resolution changes; the drive was then recorded again.",
+        },
+        result: {
+            ko: "화면 문제는 화면 자체를 겹쳐 보며 확인한다 — 스크린샷·실측·오버레이로 확인한 것만 완료로 본다.",
+            en: "A screen problem is checked on the screen itself - only what a screenshot, a measurement or an overlay shows counts as done.",
+        },
+        slug: "ros-rcs",
+        period: "2026.04",
+        stack: ["React 18", "Three.js", "MQTT.js"],
+    },
+    {
+        title: { ko: "골프 카트 CAN 제어 — 끊긴 명령과 지오펜스", en: "Golf cart CAN control - lost commands and the geofence" },
+        symptom: {
+            ko: "차량은 정해진 CAN 프레임만 해석하는데, 속도 제어 노드는 /cmd_vel이 올 때만 명령을 낸다. 사람이 몰던 카트가 지오펜스에 다가가는 경우도 다뤄야 한다.",
+            en: "The vehicle reads only fixed CAN frames, yet the speed controller sends a command only when a /cmd_vel arrives - and a cart driven by a person can head for a geofence.",
+        },
+        trace: {
+            ko: "송신을 50ms 주기로 정리하고, 주기마다 첫 명령이 왔는지, 가속·제동 메시지가 1.0초 안에 왔는지 확인한다. 지오펜스는 위치 메시지마다 영역 종류와 거리로 판정한다.",
+            en: "Sending runs on a 50 ms tick that checks whether a first command has come and whether accelerate and brake messages arrived within 1.0 s; the geofence is judged on every position message.",
+        },
+        cause: {
+            ko: "속도 제어 노드는 메시지가 올 때만 동작한다. 차량으로 나가는 송신 주기와 명령 끊김 판정은 CAN 소켓을 여는 유일한 노드가 맡는다.",
+            en: "The speed controller runs only on messages; the send rate and the lost-command check belong to the one node that opens the CAN socket.",
+        },
+        fix: {
+            ko: "CAN 매니저가 최신 명령을 50ms마다 다시 보내고, 1.0초 넘게 새 명령이 없으면 그 명령의 송신을 멈춘다. 지오펜스에 다가가면 제어권을 넘겨받아 속도 0·제동으로 세우고, 안에서 D 기어로 바퀴가 돌면 다시 제동한다.",
+            en: "The CAN manager resends the latest command every 50 ms and stops sending it after 1.0 s without a new one; near a geofence control is taken over to stop the cart at zero speed with the brake, which is applied again if the wheels turn in D inside.",
+        },
+        slug: "ros-vehicle-control",
+        period: "2025.01 – 2025.04",
+        stack: ["ROS 2 Humble", "C++17", "SocketCAN", "epoll"],
+    },
+    {
+        title: { ko: "온라인 SLAM 중 늦게 오거나 바뀌는 지도", en: "A map that arrives late or changes during online SLAM" },
+        symptom: {
+            ko: "온라인 SLAM에서는 내비게이션 노드가 /map보다 먼저 켜질 수 있고, 주행 중에도 지도의 크기·원점·해상도가 바뀐다.",
+            en: "With online SLAM the navigation nodes can be up before /map arrives, and the map's size, origin and resolution change while the robot drives.",
+        },
+        trace: {
+            ko: "지도·TF가 없거나 바뀌는 경우의 동작을 먼저 정했다. 크기 0·해상도 0 이하·길이가 맞지 않는 지도는 받지 않고, TF 조회가 잠시 실패하면 그 요청만 실패시킨다.",
+            en: "I first set what happens when the map or TF is missing or changes: maps of zero size, non-positive resolution or wrong length are refused, and a passing TF failure fails only that request.",
+        },
+        cause: {
+            ko: "정적 지도 없이, slam_toolbox가 지도를 넓혀 가는 동안 최신 /map을 기준으로 주행하도록 설계했다.",
+            en: "The stack needs no static map: it drives on the latest /map while slam_toolbox keeps extending it.",
+        },
+        fix: {
+            ko: "자체 Lifecycle 매니저가 코스트맵부터 목표를 받는 노드까지 순서대로 켜고 200ms마다 상태를 확인한다. 지도가 없으면 코스트맵이 기다리고, 크기·원점·해상도가 바뀌면 최신 지도로 다시 만든다.",
+            en: "An own lifecycle manager brings nodes up from the costmap to the goal-taking ones, checking every 200 ms; the costmap waits for /map and is rebuilt from the latest one when size, origin or resolution change.",
+        },
+        result: {
+            ko: "ROS 2 Jazzy Gazebo 시뮬레이션에서 slam_toolbox가 지도를 실시간으로 만드는 동안 7개 경유점으로 복도를 순환 주행했다.",
+            en: "In a ROS 2 Jazzy Gazebo simulation it looped a corridor through 7 waypoints while slam_toolbox mapped live.",
+        },
+        slug: "ros-amr-navigation",
+        period: "2026.03 – 2026.07",
+        stack: ["ROS 2 Humble", "C++17", "rclcpp_lifecycle", "slam_toolbox"],
+    },
+    {
+        title: { ko: "현장마다 다른 GPS ↔ SLAM 좌표 정합", en: "GPS and SLAM coordinates aligned per site" },
+        symptom: {
+            ko: "실외 로봇은 SLAM 지도 위 미터 좌표로, GNSS 수신기는 경위도로 위치를 낸다. 둘을 오가려면 지도가 지구 위 어디에, 얼마나 기울어, 어떤 축척으로 놓였는지 알아야 한다.",
+            en: "An outdoor robot locates itself in SLAM map metres, the GNSS receiver in longitude and latitude; converting needs where the map sits on the earth, its rotation and its scale.",
+        },
+        trace: {
+            ko: "C++ 버전은 2023-11부터 기준점 하나와 미리 정한 축척(0.05 m/px)으로 변환했다. 토픽·서비스는 그대로 두고 Python(rclpy)으로 다시 썼다.",
+            en: "From 2023-11 the C++ version converted from one reference point and a preset scale (0.05 m/px); it was rewritten in Python (rclpy) with its topics and service unchanged.",
+        },
+        cause: {
+            ko: "지도의 위치·회전·축척은 현장 지도마다 다르고, 현장에서 잰 점으로 구해야 한다.",
+            en: "A map's position, rotation and scale differ for every site map and must come from points surveyed on site.",
+        },
+        fix: {
+            ko: "기준점 두 개의 SLAM 픽셀과 측량 경위도로 x·y 축마다 m/px를 구하고, 회전은 지도 아래 변 양 끝의 경위도로 구한다. 파라미터 16개는 현장별 YAML 하나에 두고 노드가 시작할 때 한 번 보정한다.",
+            en: "Per-axis m/px comes from two reference points' SLAM pixels and surveyed coordinates, the rotation from the GPS ends of the map's bottom edge; 16 parameters live in one YAML per site, calibrated once at start.",
+        },
+        result: {
+            ko: "새 현장은 YAML과 launch 파일 한 쌍을 더하고 노드를 다시 띄워 맞춘다.",
+            en: "A new site is one more YAML and launch pair and a node restart.",
+        },
+        slug: "ros-gps-slam-conversion",
+        period: "2023.10 – 2024.05",
+        stack: ["ROS 2 Foxy", "Python", "rclpy", "C++"],
+    },
+];
+
+// Principles the RES documents state, each where it shows (res-planning, res-server, res-client).
+export const PRINCIPLES: readonly Principle[] = [
+    {
+        title: { ko: "관리 서버는 로봇을 직접 몰지 않는다", en: "The management server never drives the robot" },
+        why: {
+            ko: "주행 명령을 서버가 중계하면 로봇 탓처럼 보이는 실패 지점이 하나 늘고, 실행 상태를 쥔 로봇 런타임과 어긋나며, 로봇을 잘못 가리킬 곳이 하나 더 생긴다.",
+            en: "A server relaying drive commands adds a failure point that looks like the robot's, drifts from the runtime that holds the execution state, and adds one more place to address the wrong robot.",
+        },
+        where: {
+            ko: "RES — 관리 서버는 로봇에 쓰지 않고 스트림도 중계하지 않는다. 주행 명령과 원격 운전 cmd_vel은 화면이 각 로봇의 NRR에 직접 보낸다.",
+            en: "RES - the server never writes to a robot or relays a stream; drive commands and teleop cmd_vel go from the screen straight to each robot's NRR.",
+        },
+        slug: "res-server",
+    },
+    {
+        title: { ko: "확인되지 않은 것은 통과로 치지 않는다", en: "What is unverified never counts as a pass" },
+        why: {
+            ko: "운영자는 \"하드웨어가 고장을 보고함\"과 \"하드웨어를 볼 수 없음\"을 구별해야 한다.",
+            en: "The operator has to tell \"the hardware reports a fault\" from \"the hardware cannot be seen\".",
+        },
+        where: {
+            ko: "RES 대시보드 — 출발 전 점검은 ok·fail·unknown 세 값이고, 위치 추정이 unknown이면 Start가 막힌다. 서버도 확인되지 않은 설정 권한을 '비어 있음'으로 치지 않는다.",
+            en: "RES dashboard - preflight is ok, fail or unknown, and an unknown localization keeps Start disabled; the server too never takes an unknown config authority as free.",
+        },
+        slug: "res-client",
+    },
+    {
+        title: { ko: "기어가 곧 안전 잠금이다", en: "The gear is the safety gate" },
+        why: {
+            ko: "P는 닫힌 문이다 — 아무것도 움직이지 않고, 굴러가던 로봇도 세워 붙잡는다. 별도 ARM 토글 대신 기어 상태가 명령 발행을 열고 닫는다.",
+            en: "P is a closed gate: nothing drives, and a rolling robot is brought to rest and held. Instead of a separate ARM toggle, the gear opens and closes publishing.",
+        },
+        where: {
+            ko: "RES 원격 운전 — P에서는 속도 명령이 나가지 않고, 후진 중 D·전진 중 R은 거절된다. 미션이 끝나도 P에 남아 운전자가 직접 기어를 넣는다. 인터록은 CSS가 아닌 상태 모델에 있다.",
+            en: "RES teleop - nothing is commanded in P, D is refused while rolling back and R while rolling forward; after a mission it stays in P until the driver shifts. The interlock lives in a state model, not in CSS.",
+        },
+        slug: "res-client",
+    },
+    {
+        title: { ko: "틀린 것을 자신 있게 그리지 않는다", en: "Never draw something wrong with confidence" },
+        why: {
+            ko: "틀린 위치를 확신 있게 보여주는 것이 운영자에게 더 나쁘다. 지어낸 데이터가 진짜 행세를 하지 않게 한다.",
+            en: "A wrong pose shown with confidence is worse for the operator; nothing made up passes for real data.",
+        },
+        where: {
+            ko: "RES 화면 — TF가 끊기면 추측 위치로 로봇을 그리던 처리를 되돌렸고, 위치를 모르면 로봇을 그리지 않는다. 로봇 카드는 신원 충돌을 초록 헬스 색보다 먼저 보인다.",
+            en: "RES screens - the fallback that drew a robot at a guessed pose when TF was lost was reverted, a robot with no pose is not drawn, and a card shows an identity conflict ahead of its green health.",
+        },
+        slug: "res-client",
+    },
+];
+
+// One chain of the RES ID scheme, as the planning and design pages write it (res-planning.md:60, 86-98, 195).
+export const SPEC_CHAIN: SpecChain | undefined = {
+    intro: {
+        ko: "화면·기능·인터페이스·상태·예외를 여덟 종의 ID로 이어 추적합니다. 아래는 대시보드의 주행 명령(Start·Pause·Cancel)을 명세에서 코드까지 따라간 예입니다.",
+        en: "Eight kinds of ID trace a screen to its features, interfaces, states and exceptions. Below, the dashboard's drive commands (Start · Pause · Cancel) are followed from the spec to the code.",
+    },
+    links: [
+        {
+            layer: { ko: "화면", en: "Screen" },
+            id: "02 Dashboard",
+            text: { ko: "화면 정의서의 대시보드 — 기존 코드를 AS-IS로 역기술했다.", en: "The dashboard in the screen definitions, described back from the existing code as AS-IS." },
+        },
+        {
+            layer: { ko: "기능", en: "Feature" },
+            id: "FNC-DASH-024",
+            text: {
+                ko: "기능 명세서 — Start·Pause·Cancel 명령 전송, 비상정지 입력 topic, 로봇 heartbeat는 TBD로 두었다.",
+                en: "The feature spec: sending Start · Pause · Cancel, the e-stop input topic and the robot heartbeat were left TBD.",
+            },
+        },
+        {
+            layer: { ko: "인터페이스", en: "Interface" },
+            id: "POST …/command",
+            text: {
+                ko: "화면이 로봇의 NRR core에 직접 보내는 goal·pause·cancel — 관리 서버는 이 흐름에 없다.",
+                en: "goal · pause · cancel sent by the screen straight to the robot's NRR core - the management server is not in this path.",
+            },
+        },
+        {
+            layer: { ko: "상태", en: "State" },
+            id: "STA ESTOP",
+            text: {
+                ko: "명세에서 비상정지는 ok·fail·unknown 세 상태이고 unknown은 통과가 아니다. 주행 상태는 클릭이 아니라 로봇이 보낸 상태로 확정한다.",
+                en: "In the spec the e-stop has three states, ok · fail · unknown, and unknown is not a pass; the drive state is confirmed by the robot's report, not the click.",
+            },
+        },
+        {
+            layer: { ko: "예외", en: "Exception" },
+            id: "EXC-COMM-003",
+            text: { ko: "상태·예외 명세 — Cancel을 확인할 소스가 없을 때의 처리.", en: "The state and exception spec: what happens when nothing can confirm a Cancel." },
+        },
+        {
+            layer: { ko: "코드", en: "Code" },
+            id: "docs/06 → code",
+            text: {
+                ko: "코드가 명세보다 앞선 곳은 코드를 따른다 — Cancel은 한 번 클릭하고 스트림으로 확정한다. 비상정지 unknown은 NRR이 상태를 내보내지 않아 막지 않고 N/A로 둔다.",
+                en: "Where the code moved ahead of the spec, the code wins: Cancel is one click, confirmed from the stream. An unknown e-stop does not block, because NRR publishes no e-stop state; it shows N/A.",
+            },
+        },
+    ],
+    slug: "res-planning",
+};
+
+/**
+ * The AI team's working loop, drawn over the practices above: decisions in documents, a session per
+ * role, approval before anything leaves the machine, then proof by measurement.
+ */
+export const AI_FLOW: readonly FlowStep[] = [
+    { label: { ko: "문서로 결정", en: "Decide in docs" }, sub: "wiki · design" },
+    { label: { ko: "역할별 세션", en: "A session per role" }, sub: "FE · BE · vision", key: true },
+    { label: { ko: "단계별 승인", en: "Approve each step" }, sub: "robot · wiki · push" },
+    { label: { ko: "근거로 검증", en: "Prove it" }, sub: "screenshot · overlay" },
+];
