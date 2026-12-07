@@ -13,7 +13,7 @@ import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Case, FlowStep, Link, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, CAREER, INTRO, LINKS, PRINCIPLES, PROFILE, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, shotSrc, stackIcon } from "../profile";
+import { AI_FLOW, AI_PRACTICE, CAREER, INTRO, LINKS, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, shotSrc, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
@@ -52,7 +52,7 @@ const words = {
 }[lang];
 
 /** How many research & side projects share a slide, how many troubleshooting cases, and how many skill areas. */
-const SIDE_PER_SLIDE: number = 4;
+const SIDE_PER_SLIDE: number = 2;
 const CASES_PER_SLIDE: number = 2;
 const AREAS_PER_SLIDE: number = 2;
 
@@ -466,10 +466,22 @@ const stillCaption = (shot: Shot): string =>
                                         {slide.projects.map((project: CollectionEntry<"projects">) => {
                                             const slug: string = slugOf(project);
                                             const href: string = absolute(projectPath(lang, slug));
+                                            const mark: "ros" | "app" = project.data.category === "ros-package" ? "ros" : "app";
+                                            const flow: readonly FlowStep[] | undefined = project.data.cover === undefined ? SIDE_FLOWS[slug] : undefined;
                                             return (
                                                 <li class="card side-card">
                                                     <a href={href}>
-                                                        <Thumb seed={slug} mark={project.data.category === "ros-package" ? "ros" : "app"} src={sized(project.data.cover, 900)} eager />
+                                                        <span class="side-frame">
+                                                            {flow !== undefined ? (
+                                                                <Thumb seed={slug} mark={mark} diagram>
+                                                                    <div class="flow-zoom side-flow">
+                                                                        <Flow lang={lang} steps={flow} label={`${project.data.title} · ${t.flow}`} />
+                                                                    </div>
+                                                                </Thumb>
+                                                            ) : (
+                                                                <Thumb seed={slug} mark={mark} src={sized(project.data.cover, 900)} eager />
+                                                            )}
+                                                        </span>
                                                         <span class="side-body">
                                                             <span class="label">
                                                                 {project.data.kind === "personal" ? t.personal : t.work} · {project.data.period.replaceAll("-", ".")}
@@ -1315,34 +1327,62 @@ const stillCaption = (shot: Shot): string =>
         list-style: none;
     }
 
-    .side-card a {
+    /* A row each, as the work projects (jmkang 12-08): the data flow (or the cover) on the left, the
+       words on the right; the rows share the panel's height. */
+    .side-grid .cards {
         display: flex;
         flex-direction: column;
+    }
+
+    .side-grid .cards > li {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .side-card a {
+        display: grid;
+        grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
         height: 100%;
         overflow: hidden;
         border-radius: inherit;
     }
 
-    .side-card :global(.thumb) {
-        aspect-ratio: 16 / 9;
+    .side-frame {
+        display: flex;
+        min-height: 0;
+        overflow: hidden;
+        border-right: 1px solid var(--border);
+    }
+
+    .side-frame :global(.thumb) {
+        flex: 1;
+        height: 100%;
+        aspect-ratio: auto;
+        border-bottom: 0;
+    }
+
+    .side-flow {
+        zoom: 1.3;
     }
 
     .side-body {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        padding: 18px 22px 22px;
+        justify-content: center;
+        gap: 12px;
+        padding: 24px 36px;
+        min-width: 0;
     }
 
     .side-body strong {
         font-family: var(--mono);
-        font-size: 22px;
+        font-size: 28px;
     }
 
     .side-summary {
         color: var(--muted);
-        font-size: 18px;
-        line-height: 1.6;
+        font-size: 20px;
+        line-height: 1.65;
     }
 
     .chips {

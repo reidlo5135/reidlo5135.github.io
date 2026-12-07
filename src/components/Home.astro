@@ -3,15 +3,14 @@ import type { CollectionEntry } from "astro:content";
 import Base from "../layouts/Base.astro";
 import Showcase from "./Showcase.astro";
 import Panel from "./Panel.astro";
-import ProjectCard from "./ProjectCard.astro";
 import Flow from "./Flow.astro";
 import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath, monthInSeoul, monthsBetween, tenure } from "../i18n";
+import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Case, Education, FlowStep, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, CAREER, EDUCATION, INTRO, PRINCIPLES, PROFILE, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, iconStack, shotSrc, stackIcon } from "../profile";
+import { AI_FLOW, AI_PRACTICE, CAREER, EDUCATION, INTRO, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, iconStack, shotSrc, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
-import { sideProjectsIn, workPagesIn } from "../projects";
+import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
 interface Props {
     readonly lang: Lang;
@@ -176,11 +175,51 @@ const stays = CAREER.map((career: Career) => ({
     {
         sideProjects.length > 0 && (
             <Panel id="projects" icon="folder" title={t.projects} aside={String(sideProjects.length)}>
-                <ul class="grid">
-                    {sideProjects.map((project: CollectionEntry<"projects">) => (
-                        <ProjectCard lang={lang} project={project} />
-                    ))}
-                </ul>
+                {/* A row each, as the work projects (jmkang 12-08): the cover or the data flow on the left, the words on the right. */}
+                <ol class="jobs">
+                    {sideProjects.map((project: CollectionEntry<"projects">) => {
+                        const slug: string = slugOf(project);
+                        const data = project.data;
+                        const flow: readonly FlowStep[] | undefined = data.cover === undefined ? SIDE_FLOWS[slug] : undefined;
+                        const mark: "ros" | "app" = data.category === "ros-package" ? "ros" : "app";
+                        return (
+                            <li class="job wide linked">
+                                <div class="frame">
+                                    {flow !== undefined ? (
+                                        <Thumb seed={slug} mark={mark} diagram>
+                                            <Flow lang={lang} steps={flow} label={`${data.title} · ${t.flow}`} />
+                                        </Thumb>
+                                    ) : (
+                                        <Thumb seed={slug} mark={mark} src={data.cover} alt={data.title} short />
+                                    )}
+                                </div>
+                                <div class="job-body">
+                                    <div class="job-head">
+                                        <h4>
+                                            <a class="stretched" href={projectPath(lang, slug)}>
+                                                {data.title}
+                                            </a>
+                                        </h4>
+                                        <span class="label">
+                                            {data.kind === "personal" ? t.personal : t.work} · {data.period.replaceAll("-", ".")}
+                                        </span>
+                                    </div>
+                                    <p class="job-summary">{data.summary}</p>
+                                    <div class="job-foot">
+                                        <ul class="chips" aria-label={t.stack}>
+                                            {data.stack.map((item: string) => (
+                                                <li>{item}</li>
+                                            ))}
+                                        </ul>
+                                        <span class="more" aria-hidden="true">
+                                            {t.details} →
+                                        </span>
+                                    </div>
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ol>
             </Panel>
         )
     }
@@ -1033,15 +1072,6 @@ const stays = CAREER.map((career: Career) => ({
 
     .principle .evidence {
         margin-top: 8px;
-    }
-
-    .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-        gap: 14px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
     }
 
     .areas {

@@ -448,7 +448,7 @@ export const CAREER: readonly Career[] = [
                         en: "Designed the three-company data link: client K's trip database (MSSQL), our integration layer, and partner C's FMS",
                     },
                     {
-                        ko: "1차 연동: K사 차량 GPS 좌표·임무 시작/종료 시각 등 운행 기록 엑셀을 C사 AI 배차·경로 최적화 엔진 입력 규격의 JSON으로 변환하는 Python ETL 개발",
+                        ko: "1차 연동: K사 운행 DB에서 뽑은 차량 GPS 좌표·임무 시작/종료 시각 등 운행 기록 엑셀을 C사 AI 배차·경로 최적화 엔진 입력 규격의 JSON으로 변환하는 Python ETL 개발",
                         en: "An integration adapter that turns K's trip records, such as vehicle GPS positions and mission start and end times, into the input of C's AI dispatch and route-optimization engine",
                     },
                     {
@@ -1013,6 +1013,41 @@ export const WORK_SLUGS: ReadonlySet<string> = new Set(
         career.projects.flatMap((project: CareerProject) => (project.slug === undefined ? [] : [project.slug])),
     ),
 );
+
+/**
+ * A research & side project's main data flow, by its page's slug: drawn where its card has no picture,
+ * as on the work projects' cards (jmkang 12-08: the side projects in long rows like the work ones). Each
+ * is the "한눈에 보는 구조" diagram of its page, cut to the main path; the lit steps are the package's own.
+ */
+export const SIDE_FLOWS: Readonly<Record<string, readonly FlowStep[]>> = {
+    "ros-follow-navigation": [
+        { label: { ko: "LiDAR", en: "LiDAR" }, sub: "/scan" },
+        { label: { ko: "물체 검출·추적", en: "Object detection, tracking" }, sub: "follow_object_server", key: true },
+        { label: { ko: "대상 고정·재획득", en: "Target lock, reacquire" }, sub: "follow_navigator", key: true },
+        { label: { ko: "P 제어·안전 장치", en: "P control, safety" }, sub: "follow_controller_server", key: true },
+        { label: { ko: "TurtleBot3", en: "TurtleBot3" }, sub: "/cmd_vel" },
+    ],
+    "ros-slam-mapper": [
+        { label: { ko: "LiDAR·휠 오도메트리", en: "LiDAR, wheel odometry" }, sub: "/scan · /odom" },
+        { label: { ko: "스캔 필터", en: "Scan filter" }, sub: "slam_laser_filter", key: true },
+        { label: { ko: "스캔 매칭·서브맵", en: "Scan matching, submaps" }, sub: "slam_pgraph_server", key: true },
+        { label: { ko: "포즈 그래프·루프 클로저", en: "Pose graph, loop closure" }, sub: "PoseGraphServer", key: true },
+        { label: { ko: "점유 격자 지도", en: "Occupancy grid" }, sub: "/slam/map/temp · TF" },
+    ],
+    "ros-teleop-twist": [
+        { label: { ko: "키보드", en: "Keyboard" }, sub: "termios raw" },
+        { label: { ko: "키 입력 스레드", en: "Key listener thread" }, sub: "POSIX threads", key: true },
+        { label: { ko: "속도 상태", en: "Velocity state" }, sub: "mutex", key: true },
+        { label: { ko: "rclc 타이머·퍼블리셔", en: "rclc timer, publisher" }, sub: "rclc executor", key: true },
+        { label: { ko: "/cmd_vel", en: "/cmd_vel" }, sub: "Twist" },
+    ],
+    "ros-mqtt-bridge": [
+        { label: { ko: "ROS 2 그래프", en: "ROS 2 graph" }, sub: "topics · services", both: true },
+        { label: { ko: "동적 브리지", en: "Dynamic bridge" }, sub: "rclpy · CDR · JSON", both: true, key: true },
+        { label: { ko: "MQTT 브로커", en: "MQTT broker" }, sub: "MQTT 3.1.1", both: true },
+        { label: { ko: "원격 클라이언트", en: "Remote clients" } },
+    ],
+};
 
 // Facts from the project pages, each checked against its lines (12-07); the RCS case's cause and fix are
 // from jmkang's own investigation (11-30), not yet written on the ros-rcs page.
