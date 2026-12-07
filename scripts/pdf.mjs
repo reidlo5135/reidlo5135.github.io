@@ -5,7 +5,8 @@
 // Without a browser it stops the build on CI and only warns elsewhere, so a local build still works.
 import { fileURLToPath } from "node:url";
 import { preview } from "astro";
-import { PAGES, launchBrowser, pdfName, printPortfolio } from "./portfolio-pdf.mjs";
+import { writeFile } from "node:fs/promises";
+import { PAGES, SpillError, launchBrowser, pdfName, printPortfolios } from "./portfolio-pdf.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PORT = 4329;
@@ -28,10 +29,21 @@ try {
     server = await preview({ root: ROOT, server: { host: "127.0.0.1", port: PORT }, logLevel: "warn" });
     // The port it got: Vite moves on to the next one when PORT is taken.
     const origin = `http://127.0.0.1:${server.port}`;
-    for (const { lang } of PAGES) {
+    // Both languages or neither: a slide that does not fit stops the build before any PDF is written.
+    const printed = await printPortfolios(browser, origin, PAGES.map(({ lang }) => lang));
+    for (const { lang, pdf } of printed) {
         const file = `${ROOT}dist/${pdfName(lang)}`;
-        await printPortfolio(browser, origin, lang, file);
+        await writeFile(file, pdf);
         console.log(`[pdf] ${file}`);
+    }
+} catch (error) {
+    if (error instanceof SpillError) {
+        console.error(`[pdf] not printed - the build stops:\n${error.message}`);
+        console.error("[pdf] open the deck page (/deck/, /en/deck/) to see the slides, and shorten or split them.");
+        process.exitCode = 2;
+    } else {
+        console.error(`[pdf] ${error instanceof Error ? error.message : String(error)}`);
+        process.exitCode = 1;
     }
 } finally {
     await browser?.close();

@@ -22,7 +22,10 @@ export const pdfName = (lang) => `junmo-kang-portfolio-${lang}.pdf`;
 /** A slide, in CSS pixels (Deck.astro's @page). */
 export const SLIDE = { width: 1920, height: 1080 };
 
-/** Screenshots go in at this width: a slide shows one at about 1000px, so the full 2160px only made the file large. */
+/**
+ * Screenshots go in at most this wide: a slide shows one at about 1000px, so the full 2160px only made
+ * the file large. A picture asked for as `?w=<px>` (a strip's thumbnail, a card) goes in at that width.
+ */
 const SHOT_WIDTH = 1600;
 
 /** sharp comes with Astro; without it the screenshots simply go in at full size. */
@@ -51,14 +54,19 @@ export async function launchBrowser() {
     throw new Error(`no browser to print with:\n  ${errors.join("\n  ")}`);
 }
 
-/** A slide that does not fit: its number, and by how many pixels down and across it spills. */
+/** Slides that do not fit, per language: their numbers, and by how many pixels they spill. */
 export class SpillError extends Error {
-    constructor(lang, spills) {
+    constructor(entries) {
         super(
-            `${lang}: ${spills.length} slide(s) do not fit - ` +
-                spills.map((spill) => `slide ${spill.slide} (${spill.what}, +${spill.down}px down, +${spill.across}px across)`).join("; "),
+            entries
+                .map(
+                    ({ lang, spills }) =>
+                        `${lang}: ${spills.length} slide(s) do not fit - ` +
+                        spills.map((spill) => `slide ${spill.slide} (${spill.what}, +${spill.down}px down, +${spill.across}px across)`).join("; "),
+                )
+                .join("\n"),
         );
-        this.spills = spills;
+        this.entries = entries;
     }
 }
 
@@ -123,8 +131,10 @@ export async function printPortfolio(browser, origin, lang, file) {
                 try {
                     const response = await route.fetch();
                     if (!response.ok()) return await route.fulfill({ response });
+                    const asked = Number(new URL(route.request().url()).searchParams.get("w"));
+                    const width = Number.isFinite(asked) && asked > 0 ? Math.min(asked, SHOT_WIDTH) : SHOT_WIDTH;
                     const body = await sharp(await response.body())
-                        .resize({ width: SHOT_WIDTH, withoutEnlargement: true })
+                        .resize({ width, withoutEnlargement: true })
                         .jpeg({ quality: 86, mozjpeg: true })
                         .toBuffer();
                     await route.fulfill({ response, body, headers: { ...response.headers(), "content-type": "image/jpeg" } });
@@ -134,9 +144,17 @@ export async function printPortfolio(browser, origin, lang, file) {
             });
         }
         await page.emulateMedia({ media: "print", reducedMotion: "reduce" });
-        const response = await page.goto(`${origin}${entry.path}`, { waitUntil: "networkidle" });
+        const address = `${origin}${entry.path}`;
+        let response;
+        try {
+            response = await page.goto(address, { waitUntil: "networkidle" });
+        } catch (error) {
+            // Playwright's own text, its first line only (the rest is its call log).
+            const reason = String(error instanceof Error ? error.message : error).split("\n")[0].replace(/^page\.goto:\s*/, "");
+            throw new Error(`${lang}: cannot open ${address} (${reason}) - is the site served there?`);
+        }
         if (response === null || !response.ok()) {
-            throw new Error(`${lang}: ${origin}${entry.path} answered ${response?.status() ?? "nothing"} - is the site built and served?`);
+            throw new Error(`${lang}: ${address} answered ${response?.status() ?? "nothing"} - is the site built and served?`);
         }
         const count = await page.locator("[data-slide]").count();
         if (count === 0) throw new Error(`${lang}: ${origin}${entry.path} has no slides - is it the deck page?`);
@@ -150,7 +168,7 @@ export async function printPortfolio(browser, origin, lang, file) {
             );
         });
         const spills = await page.evaluate(findSpills);
-        if (spills.length > 0) throw new SpillError(lang, spills);
+        if (spills.length > 0) throw new SpillError([{ lang, spills }]);
         return await page.pdf({
             path: file,
             width: `${SLIDE.width}px`,
@@ -164,4 +182,24 @@ export async function printPortfolio(browser, origin, lang, file) {
     } finally {
         await page.close();
     }
+}
+
+/**
+ * Every language's PDF, or none: all are printed (into memory) and checked first, so a language that
+ * spills never leaves the others written beside an older copy of itself. Throws one SpillError naming
+ * every language and slide that does not fit.
+ */
+export async function printPortfolios(browser, origin, langs) {
+    const printed = [];
+    const spilled = [];
+    for (const lang of langs) {
+        try {
+            printed.push({ lang, pdf: await printPortfolio(browser, origin, lang) });
+        } catch (error) {
+            if (error instanceof SpillError) spilled.push(...error.entries);
+            else throw error;
+        }
+    }
+    if (spilled.length > 0) throw new SpillError(spilled);
+    return printed;
 }

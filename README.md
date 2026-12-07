@@ -26,8 +26,9 @@ npx portfolio-pdf --no-build          # 이미 빌드한 dist/ 로
 npx portfolio-pdf --url http://localhost:4321   # 떠 있는 dev 서버에서
 ```
 
-- 순서: 표지 → 목차 → 회사마다 회사 한 장 + 실무 프로젝트 한 장씩 → 연구·사이드(4개씩) → 기술(2분야씩) → 개발에서의 AI. 내용은 `src/profile.ts`·프로젝트 문서에서 그대로 가져온다.
-- **잘리는 슬라이드는 만들지 않는다**: 내용이 슬라이드를 넘치면 PDF 를 쓰지 않고 그 슬라이드 번호와 넘친 픽셀을 알리며 끝난다(종료 코드 2). 문구를 줄이거나 나눈 뒤 다시 뽑는다. 빌드(`npm run build`)도 같은 검사로 멈춘다.
+- 순서: 표지 → 목차 → 회사마다 회사 한 장 + 실무 프로젝트 한 장씩 → 연구·사이드(4개씩) → 문제 해결(2개씩) → 일하는 방식(명세에서 코드까지 · 설계 원칙 · AI 에이전트 팀) → 기술(2분야씩). 내용은 `src/profile.ts`·프로젝트 문서에서 그대로 가져온다.
+- PDF 책갈피는 구역 → 회사 → 프로젝트 순(각 구역 첫 슬라이드 위 띠의 구역 이름이 h1). 본문 글꼴은 정적 Pretendard(가변 글꼴은 PDF 에 Type 3 로 들어가 일부 채용 시스템이 못 읽음), 하늘은 미리 그린 `public/deck-sky.jpg` 한 장.
+- **잘리는 슬라이드는 만들지 않는다**: 내용이 슬라이드를 넘치면 어느 언어의 PDF 도 쓰지 않고 그 슬라이드 번호와 넘친 픽셀을 알리며 끝난다(종료 코드 2). 문구를 줄이거나 나눈 뒤 다시 뽑는다. 빌드(`npm run build`)도 같은 검사로 멈춘다.
 - 설치된 Chrome 또는 Edge 를 쓴다(`PDF_BROWSER=<실행 파일>` 로 바꿀 수 있음). 결과 폴더 `pdf/` 는 git 에서 제외된다.
 
 - 프로젝트 하나 = 언어별 Markdown 파일 하나: `src/content/projects/ko/<slug>.md`, `src/content/projects/en/<slug>.md`. Frontmatter 스키마는 `src/content.config.ts`에 정의되어 있다.

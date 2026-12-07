@@ -9,13 +9,14 @@
 //                                      prints from a server already running (astro dev or preview)
 //
 // The slides are src/components/Deck.astro; scripts/portfolio-pdf.mjs prints them. A slide that does not
-// fit stops the print with its number (exit code 2) - nothing is written cut.
-import { mkdir } from "node:fs/promises";
+// fit stops the print with its number (exit code 2) - nothing is written, for any language.
+import { existsSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { PAGES, SpillError, launchBrowser, pdfName, printPortfolio } from "./portfolio-pdf.mjs";
+import { PAGES, SpillError, launchBrowser, pdfName, printPortfolios } from "./portfolio-pdf.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const HELP = `portfolio-pdf - the portfolio deck (wide slides in the site's look) as PDFs
@@ -52,7 +53,7 @@ if (values.help) {
 const langs = values.lang === "all" ? PAGES.map((page) => page.lang) : [values.lang];
 for (const lang of langs) {
     if (!PAGES.some((page) => page.lang === lang)) {
-        console.error(`[pdf] unknown language "${lang}" (ko, en or all)`);
+        console.error(`[pdf] unknown language "${lang}" (ko, en or all)\n\n${HELP}`);
         process.exit(1);
     }
 }
@@ -79,16 +80,20 @@ try {
         if (!values["no-build"]) {
             console.log("[pdf] building the site ...");
             await build({ root: ROOT, logLevel: "warn" });
+        } else if (!existsSync(resolve(ROOT, "dist", "deck", "index.html"))) {
+            throw new Error("--no-build, but there is no built site (dist/deck/) yet - run without --no-build, it builds first");
         }
         server = await preview({ root: ROOT, server: { host: "127.0.0.1", port: await freePort() }, logLevel: "warn" });
         // The port it got: Vite moves on to the next one when the asked one was taken meanwhile.
         origin = `http://127.0.0.1:${server.port}`;
     }
     browser = await launchBrowser();
+    // All languages are printed and checked before any file is written (and before the folder is made).
+    const printed = await printPortfolios(browser, origin, langs);
     await mkdir(out, { recursive: true });
-    for (const lang of langs) {
+    for (const { lang, pdf } of printed) {
         const file = resolve(out, pdfName(lang));
-        await printPortfolio(browser, origin, lang, file);
+        await writeFile(file, pdf);
         console.log(`[pdf] ${file}`);
     }
 } catch (error) {

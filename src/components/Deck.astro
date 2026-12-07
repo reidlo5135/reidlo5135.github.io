@@ -133,6 +133,24 @@ const sectionOf = (slide: Slide): string => {
     }
 };
 
+/** A slide's section and the rest of its label: "실무 경험" and "(주)엠엑스온". */
+const headOf = (slide: Slide): { readonly name: string; readonly rest: string } => {
+    const [name = "", ...rest] = sectionOf(slide).split(" · ");
+    return { name, rest: rest.join(" · ") };
+};
+/**
+ * The first slide of each section carries the section's name as its h1: the PDF's bookmarks are its
+ * headings, so they read section → company → project (a heading that is only hidden is left out of
+ * them by the browser, so it is the visible label at the top).
+ */
+const opensSection = (index: number): boolean => {
+    const before: Slide | undefined = slides[index - 1];
+    const here: Slide | undefined = slides[index];
+    return here !== undefined && (before === undefined || headOf(before).name !== headOf(here).name);
+};
+/** A screenshot at the width it is shown at (twice over): the printer resizes to ?w=. */
+const sized = (src: string | undefined, width: number): string | undefined => (src === undefined ? undefined : `${src}?w=${width}`);
+
 const hrefOf = (page: WorkPage | undefined): string | undefined => (page === undefined ? undefined : absolute(page.href));
 /** A clip's caption for its still: a PDF cannot play it, so "(영상, 8배속)" · "(video, 8x)" goes. */
 const stillCaption = (shot: Shot): string =>
@@ -147,6 +165,7 @@ const stillCaption = (shot: Shot): string =>
         <meta name="robots" content="noindex" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <title>{`${PROFILE.name[lang]} — ${words.deck}`}</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
     </head>
     <body>
         {
@@ -154,12 +173,12 @@ const stillCaption = (shot: Shot): string =>
                 const number: number = index + 1;
                 return (
                     <section class:list={["slide", slide.kind]} id={anchor(number)} data-slide={number}>
-                        <div class="sky" aria-hidden="true">
-                            <span class="s1" />
-                            <span class="s2" />
-                        </div>
+                        <div class="sky" aria-hidden="true" />
                         <header class="bar">
-                            <span class="label section">{sectionOf(slide)}</span>
+                            <div class="label section">
+                                {opensSection(index) ? <h1>{headOf(slide).name}</h1> : <span>{headOf(slide).name}</span>}
+                                {headOf(slide).rest !== "" && <span class="rest">· {headOf(slide).rest}</span>}
+                            </div>
                             <span class="label">
                                 {PROFILE.name[lang]} · {PROFILE.role[lang]}
                             </span>
@@ -170,11 +189,11 @@ const stillCaption = (shot: Shot): string =>
                                 <div class="cover-grid">
                                     <div class="cover-text">
                                         <p class="label eyebrow">{PROFILE.eyebrow}</p>
-                                        <h1>
+                                        <p class="statement">
                                             {t.greeting.split(", ").map((part: string, at: number, all: readonly string[]) => (
                                                 <span class="line">{at < all.length - 1 ? `${part},` : part}</span>
                                             ))}
-                                        </h1>
+                                        </p>
                                         <div class="intro">
                                             {INTRO[lang].map((line: string) => (
                                                 <p>{line}</p>
@@ -207,7 +226,7 @@ const stillCaption = (shot: Shot): string =>
 
                             {slide.kind === "contents" && (
                                 <div class="contents-grid">
-                                    <h2 class="title">{words.contents}</h2>
+                                    <p class="title">{words.contents}</p>
                                     <ol class="toc">
                                         <li class="toc-section">
                                             <a href={`#${anchor(numberOf((s: Slide) => s.kind === "company"))}`}>
@@ -346,7 +365,7 @@ const stillCaption = (shot: Shot): string =>
                                                 <li class="card">
                                                     <a href={`#${anchor(at)}`}>
                                                         <span class="mini">
-                                                            <Thumb seed={job.title.en} mark={job.mark} src={first?.src} alt="" eager />
+                                                            <Thumb seed={job.title.en} mark={job.mark} src={sized(first?.src, 480)} alt="" eager />
                                                         </span>
                                                         <span class="mini-text">
                                                             <span class="mini-head">
@@ -389,7 +408,7 @@ const stillCaption = (shot: Shot): string =>
                                                         <ul class="strip">
                                                             {shots.slice(1).map((shot: Shot) => (
                                                                 <li>
-                                                                    <img src={shot.src} alt={shot.alt[lang]} width="2160" height="1350" loading="eager" decoding="sync" />
+                                                                    <img src={sized(shot.src, 320)} alt={shot.alt[lang]} width="2160" height="1350" loading="eager" decoding="sync" />
                                                                 </li>
                                                             ))}
                                                         </ul>
@@ -402,7 +421,7 @@ const stillCaption = (shot: Shot): string =>
                                                     {slide.career.company[lang]}
                                                     {job.period !== undefined && ` · ${job.period}`}
                                                 </p>
-                                                <h2 class="job-title">{job.title[lang]}</h2>
+                                                <h3 class="job-title">{job.title[lang]}</h3>
                                                 <p class="job-summary">{job.summary[lang]}</p>
                                                 <ul class="points">
                                                     {job.points.map((point: Localized) => (
@@ -442,7 +461,7 @@ const stillCaption = (shot: Shot): string =>
 
                             {slide.kind === "side" && (
                                 <div class="side-grid">
-                                    <h2 class="title">{t.projects}</h2>
+                                    <p class="title">{t.projects}</p>
                                     <ul class="cards">
                                         {slide.projects.map((project: CollectionEntry<"projects">) => {
                                             const slug: string = slugOf(project);
@@ -450,7 +469,7 @@ const stillCaption = (shot: Shot): string =>
                                             return (
                                                 <li class="card side-card">
                                                     <a href={href}>
-                                                        <Thumb seed={slug} mark={project.data.category === "ros-package" ? "ros" : "app"} src={project.data.cover} eager />
+                                                        <Thumb seed={slug} mark={project.data.category === "ros-package" ? "ros" : "app"} src={sized(project.data.cover, 900)} eager />
                                                         <span class="side-body">
                                                             <span class="label">
                                                                 {project.data.kind === "personal" ? t.personal : t.work} · {project.data.period}
@@ -473,7 +492,7 @@ const stillCaption = (shot: Shot): string =>
 
                             {slide.kind === "skills" && (
                                 <div class="skills-grid">
-                                    <h2 class="title">{t.skills}</h2>
+                                    <p class="title">{t.skills}</p>
                                     <div class="areas">
                                         {slide.groups.map((group: SkillGroup) => (
                                             <section class="card area">
@@ -509,7 +528,7 @@ const stillCaption = (shot: Shot): string =>
 
                             {slide.kind === "cases" && (
                                 <div class="cases-grid">
-                                    <h2 class="title">{t.troubleshooting}</h2>
+                                    <p class="title">{t.troubleshooting}</p>
                                     <ol class="case-list">
                                         {slide.cases.map((item: Case) => {
                                             const page: WorkPage | undefined = pageOf(item.slug);
@@ -656,6 +675,12 @@ const stillCaption = (shot: Shot): string =>
         margin: 0;
     }
 
+    /* Pretendard in its static cut: a variable font goes into a PDF as Type 3, which some applicant
+       tracking systems cannot read. */
+    :root {
+        --sans: "Pretendard", system-ui, sans-serif;
+    }
+
     html,
     body {
         margin: 0;
@@ -700,44 +725,39 @@ const stillCaption = (shot: Shot): string =>
         }
     }
 
+    /* The site's sky, drawn once into a still picture (public/deck-sky.jpg): the CSS stars and nebulae
+       would each be printed as many images on every page. */
     .sky {
         position: absolute;
         inset: 0;
         z-index: 0;
         pointer-events: none;
-        overflow: hidden;
-        background:
-            radial-gradient(ellipse 70% 55% at 50% -10%, var(--nebula-a), transparent 70%),
-            radial-gradient(ellipse 50% 40% at 85% 25%, var(--nebula-c), transparent 70%),
-            radial-gradient(ellipse 60% 45% at 10% 70%, var(--nebula-b), transparent 70%),
-            var(--bg);
+        background: var(--bg) url("/deck-sky.jpg") center / cover no-repeat;
     }
 
-    .sky span {
-        position: absolute;
-        inset: 0;
-        background-repeat: repeat;
+    /* The section's name and where in it the slide is; on a section's first slide the name is its h1. */
+    .section {
+        display: inline-flex;
+        gap: 6px;
+        color: var(--brand);
     }
 
-    .sky .s1 {
-        background-image:
-            radial-gradient(1px 1px at 12px 34px, var(--star) 50%, transparent 100%),
-            radial-gradient(1px 1px at 171px 92px, var(--star) 50%, transparent 100%),
-            radial-gradient(1px 1px at 230px 201px, var(--star-dim) 50%, transparent 100%),
-            radial-gradient(1px 1px at 57px 160px, var(--star-dim) 50%, transparent 100%),
-            radial-gradient(1px 1px at 300px 20px, var(--star) 50%, transparent 100%),
-            radial-gradient(1px 1px at 100px 290px, var(--star-dim) 50%, transparent 100%);
-        background-size: 340px 320px;
+    .section h1 {
+        margin: 0;
+        font: inherit;
+        letter-spacing: inherit;
     }
 
-    .sky .s2 {
-        background-image:
-            radial-gradient(1.5px 1.5px at 40px 60px, var(--star) 50%, transparent 100%),
-            radial-gradient(1.5px 1.5px at 390px 240px, var(--star-cyan) 50%, transparent 100%),
-            radial-gradient(1px 1px at 250px 140px, var(--star) 50%, transparent 100%),
-            radial-gradient(2px 2px at 470px 420px, var(--star-violet) 50%, transparent 100%),
-            radial-gradient(1px 1px at 140px 400px, var(--star-dim) 50%, transparent 100%);
-        background-size: 520px 480px;
+    .section .rest {
+        color: var(--brand);
+    }
+
+    /* A heading keeps the space where it wraps: the PDF's bookmarks are taken from the laid-out text. */
+    h1,
+    h2,
+    h3,
+    h4 {
+        white-space: pre-wrap;
     }
 
     .bar,
@@ -795,7 +815,10 @@ const stillCaption = (shot: Shot): string =>
 
     .title {
         margin: 0 0 28px;
+        font-family: var(--mono);
         font-size: 40px;
+        font-weight: 700;
+        line-height: 1.3;
     }
 
     /* A panel of the site: translucent over the sky, a hairline border, round corners. */
@@ -819,23 +842,23 @@ const stillCaption = (shot: Shot): string =>
         height: 100%;
     }
 
-    .cover h1 {
+    .cover .statement {
         margin: 18px 0 36px;
         font-size: 64px;
         line-height: 1.25;
         letter-spacing: -0.02em;
     }
 
-    .cover h1 .line {
+    .cover .statement .line {
         display: block;
     }
 
     /* The English lines are longer: a size that keeps each to two lines. */
-    :global(html[lang="en"]) .cover h1 {
+    :global(html[lang="en"]) .cover .statement {
         font-size: 48px;
     }
 
-    .cover h1 .line + .line {
+    .cover .statement .line + .line {
         color: var(--brand);
     }
 
