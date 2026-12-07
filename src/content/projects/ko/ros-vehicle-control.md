@@ -15,6 +15,11 @@ tab: 개요
 
 CAN 버스로 가속·조향·제동 명령을 받는 차량을 ROS 2로 제어하기 위한 워크스페이스다. 상위 모듈은 일반 로봇처럼 `/cmd_vel`만 발행하면 된다. 이 워크스페이스가 속도 명령을 차량이 해석할 수 있는 CAN 프레임으로 변환하고, 차량이 보내는 상태 프레임을 다시 ROS 토픽으로 발행한다. ROS 2 Humble 기반 C++17 패키지 4개(노드 3개, 공용 라이브러리 1개)로 구성되어 있다. 회사 업무로 팀에서 개발한 코드이며, 2026-02에 개인 GitHub로 옮겼다.
 
+<figure>
+<video src="/projects/wavem/mgc.webm" poster="/projects/wavem/mgc.webp" width="1440" height="900" controls muted loop playsinline autoplay preload="metadata"></video>
+<figcaption>자율·추종 주행 골프 카트 필드 실차 주행 시험.</figcaption>
+</figure>
+
 ## 무엇을 위한 워크스페이스인가
 
 ROS 2의 경로 계획·원격 조종 노드는 속도를 `geometry_msgs/Twist`로 발행한다. 선속도는 m/s, 각속도는 rad/s 단위다. 반면 차량은 8바이트 CAN 프레임만 해석한다. 속도는 km/h와 기어로, 조향은 바퀴 각도(도)로, 제동은 압력으로 보내야 하며 신호마다 정수 raw 값과 factor·offset이 따로 정해져 있다. 상태 역시 같은 방식으로 모터 rpm, 배터리, 기어, 주행거리계가 여러 프레임에 나뉘어 수신된다.

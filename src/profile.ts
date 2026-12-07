@@ -504,6 +504,16 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "Python", "CAN", "UART", "MQTT"],
+                shots: [
+                    {
+                        src: "/projects/wavem/mgc.webp",
+                        video: "/projects/wavem/mgc.webm",
+                        alt: {
+                            ko: "자율·추종 주행 골프 카트 — 골프장 필드 실차 주행 시험(영상)",
+                            en: "Autonomous and follow-me golf cart — on-course driving trial (video)",
+                        },
+                    },
+                ],
                 flow: [
                     { label: { ko: "주행 명령", en: "Drive command" }, sub: "/cmd_vel" },
                     { label: { ko: "모션 컨트롤러", en: "Motion controller" }, sub: "PID · Ackermann", key: true },
@@ -537,6 +547,15 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "Python", "MQTT"],
+                shots: [
+                    {
+                        src: "/projects/wavem/confidential.webp",
+                        alt: {
+                            ko: "고객사 보안 정책에 따라 실차 주행 영상 및 관제 화면 비공개",
+                            en: "On-site vehicle footage and control screens withheld under client security policy",
+                        },
+                    },
+                ],
                 flow: [
                     { label: { ko: "관제 서버", en: "Control server" }, sub: "MQTT", both: true },
                     { label: { ko: "ROS 2–MQTT 브리지", en: "ROS 2–MQTT bridge" }, sub: "start · stop · pause", key: true },
@@ -568,6 +587,16 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "Python", "TCP/IP", "MQTT", "React", "Docker"],
+                shots: [
+                    {
+                        src: "/projects/wavem/kec.webp",
+                        video: "/projects/wavem/kec.webm",
+                        alt: {
+                            ko: "반도체 특화 자율주행 배송 차량 — 사업장 내 실차 주행 실증(영상)",
+                            en: "Autonomous delivery vehicle — on-site driving trial at a semiconductor facility (video)",
+                        },
+                    },
+                ],
                 flow: [
                     { label: { ko: "외부 관제 서버", en: "External control server" }, sub: "TCP/IP", both: true },
                     { label: { ko: "통합 컨트롤러", en: "Integrated controller" }, sub: "task · state", key: true },
@@ -602,6 +631,15 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Foxy", "C++14", "Python", "MQTT", "Nav2", "React"],
+                shots: [
+                    {
+                        src: "/projects/wavem/confidential.webp",
+                        alt: {
+                            ko: "고객사 보안 정책에 따라 실차 주행 영상 및 관제 화면 비공개",
+                            en: "On-site vehicle footage and control screens withheld under client security policy",
+                        },
+                    },
+                ],
                 flow: [
                     { label: { ko: "관제 서버", en: "Control server" }, sub: "MQTT", both: true },
                     { label: { ko: "MQTT ↔ ROS 2 브리지", en: "MQTT ↔ ROS 2 bridge" }, sub: "rclcpp", key: true },
@@ -635,6 +673,15 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Foxy", "C++14", "Python", "MQTT"],
+                shots: [
+                    {
+                        src: "/projects/wavem/confidential.webp",
+                        alt: {
+                            ko: "고객사 보안 정책에 따라 실차 주행 영상 및 관제 화면 비공개",
+                            en: "On-site vehicle footage and control screens withheld under client security policy",
+                        },
+                    },
+                ],
                 flow: [
                     { label: { ko: "태블릿 관제", en: "Tablet console" }, sub: "Android · MQTT", both: true },
                     { label: { ko: "MQTT 브리지", en: "MQTT bridge" }, sub: "MQTT ↔ ROS 2", key: true },

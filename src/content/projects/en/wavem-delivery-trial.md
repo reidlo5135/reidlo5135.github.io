@@ -11,6 +11,11 @@ links: []
 
 The control side of client K's field trial of semiconductor-focused autonomous delivery vehicles. I worked on it at WaveM as an assistant manager in the development team, from 2024-01 to 2024-12. The vehicle is a ROS 2 based GPS outdoor autonomous vehicle.
 
+<figure>
+<video src="/projects/wavem/kec.webm" poster="/projects/wavem/kec.webp" width="1152" height="720" controls muted loop playsinline autoplay preload="metadata"></video>
+<figcaption>Autonomous delivery vehicle — on-site driving trial at a semiconductor facility.</figcaption>
+</figure>
+
 ## What it is for
 
 Outside the vehicle sits an external control server that speaks TCP/IP. It dispatches jobs; the vehicle has to carry them out and report back when they are done. I built the control pipeline between the two.

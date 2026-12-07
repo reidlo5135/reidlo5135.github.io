@@ -11,6 +11,11 @@ links: []
 
 K사 반도체 특화 자율주행 배송 차량 실증 사업에서 담당한 관제 영역 개발이다. (주)웨이브엠 개발팀 대리로 2024-01부터 2024-12까지 일했다. 대상은 ROS 2 기반 GPS 실외 자율주행 차량이다.
 
+<figure>
+<video src="/projects/wavem/kec.webm" poster="/projects/wavem/kec.webp" width="1152" height="720" controls muted loop playsinline autoplay preload="metadata"></video>
+<figcaption>반도체 특화 자율주행 배송 차량 — 사업장 내 실차 주행 실증.</figcaption>
+</figure>
+
 ## 무엇을 위한 시스템인가
 
 차량 밖에는 TCP/IP로 통신하는 외부 관제 서버가 있다. 관제 서버는 작업을 지시하고, 차량은 그 작업을 수행한 뒤 완료를 보고해야 한다. 이 사이를 잇는 관제 파이프라인을 만들었다.

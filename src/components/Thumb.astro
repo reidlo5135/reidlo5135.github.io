@@ -24,7 +24,7 @@ const HUES: readonly string[] = ["#04b8e1", "#a78bfa", "#4fc764", "#f0b429", "#5
 const hue: string = HUES[[...seed].reduce((sum: number, ch: string) => sum + ch.charCodeAt(0), 0) % HUES.length] ?? HUES[0]!;
 ---
 
-<div class:list={["thumb", { short: short && src === undefined && !diagram, diagram }]} style={`--hue: ${hue}`}>
+<div class:list={["thumb", { short: short && src === undefined && !diagram, diagram, ros: mark === "ros" }]} style={`--hue: ${hue}`}>
     {
         diagram ? null : src !== undefined ? (
             <>
@@ -92,6 +92,10 @@ const hue: string = HUES[[...seed].reduce((sum: number, ch: string) => sum + ch.
         object-fit: cover;
         object-position: top left;
         transition: transform 0.3s ease;
+    }
+
+    .ros img {
+        object-position: center;
     }
 
     /* A clip is never cropped: the whole screen matters (the cockpit's dials sat outside the
