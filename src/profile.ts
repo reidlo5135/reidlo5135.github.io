@@ -427,42 +427,42 @@ export const CAREER: readonly Career[] = [
         end: "2026-01",
         // jmkang 12-07: K사 runs cash and medicine transport and wanted its ageing fleet replaced and fewer
         // guards; Mobility Networks (EV distribution) and C사 (FMS, route-optimization AI) took it on together.
-        // Only Mobility Networks could reach K사's database and servers - C사 could not.
+        // K사 data reached C사 through Mobility Networks; jmkang built that integration layer (shown as a three-company link).
         summary: {
-            ko: "전기차 유통사인 회사가 K사 현금·의약품 수송 차량의 노후 교체와 운영 효율화 사업에 참여하면서, K사 운행 데이터로 차량 효율성 분석 시스템을 개발하고 C사의 경로 최적화 AI·FMS 배차 엔진과 K사 데이터를 잇는 연동 브리지를 맡았습니다.",
-            en: "The company, an EV distributor, joined client K's project to renew its ageing cash and medicine transport fleet and run it more efficiently. I built the fleet efficiency analysis on K's trip data, and the bridge between that data and partner C's route-optimization AI and FMS dispatch engine.",
+            ko: "전기차 유통사인 회사가 K사 현금·의약품 수송 차량의 노후 교체와 운영 효율화 사업에 참여하면서, K사 운행 데이터로 차량 효율성 분석 시스템을 개발하고, 이를 기반으로 C사와 AI 배차·경로 최적화 FMS 연동을 함께 개발했습니다.",
+            en: "The company, an EV distributor, joined client K's project to renew its ageing cash and medicine transport fleet and run it more efficiently. I built the fleet efficiency analysis on K's trip data, and on top of it, together with partner C, the link to C's AI dispatch and route-optimization FMS.",
         },
         projects: [
             {
-                title: { ko: "K사 현금·의약품 수송 차량 FMS 연동 브리지 개발", en: "Client K: FMS integration bridge for a cash and medicine transport fleet" },
-                slug: "mn-fms-bridge",
+                title: { ko: "K사 현금·의약품 수송 차량 AI 배차·경로 최적화 FMS 연동 개발", en: "Client K: AI dispatch and route optimization, FMS integration for a cash and medicine transport fleet" },
+                slug: "mn-fms-dispatch",
                 mark: "app",
                 period: "2025.11 – 2026.01",
                 summary: {
-                    ko: "K사 DB·서버에 접근할 수 없는 C사의 경로 최적화 AI·FMS 배차 엔진에, K사 차량 운행 데이터와 효율성 분석 결과를 넘기는 중간 어댑터·브리지.",
-                    en: "Partner C's route-optimization AI and FMS dispatch engine could not reach client K's database or servers. This adapter sat between them and passed K's fleet data and efficiency results across.",
+                    ko: "K사 수송 차량 운행 데이터를 기반으로, C사의 AI 배차·경로 최적화 엔진과 FMS를 K사 ↔ 모빌리티네트웍스 ↔ C사로 연동하는 협업 개발.",
+                    en: "Linking client K, Mobility Networks and partner C: K's fleet trip data feeding C's AI dispatch and route-optimization engine and its FMS, built together with C.",
                 },
                 points: [
                     {
-                        ko: "K사 DB·서버 권한이 모빌리티네트웍스에만 있는 3사 구조에서, C사 엔진이 K사 시스템에 직접 닿지 않고 브리지를 거쳐서만 데이터를 받도록 연동 경계 설계",
-                        en: "Set the integration boundary in a three-company setup where only Mobility Networks could reach client K's database and servers: partner C's engine gets K's data only through the bridge, never directly",
+                        ko: "K사 운행 DB(MSSQL) ↔ 모빌리티네트웍스 연동 계층 ↔ C사 FMS로 이어지는 3사 데이터 연동 구조 설계",
+                        en: "Designed the three-company data link: client K's trip database (MSSQL), our integration layer, and partner C's FMS",
                     },
                     {
-                        ko: "K사 MSSQL의 차량 GPS 좌표·임무 시작/종료 시각 등 운행 기록을 C사 경로 최적화 AI·FMS 배차 엔진이 받는 형식으로 변환·전달하는 어댑터 개발",
-                        en: "An adapter that turns K's MSSQL trip records, such as vehicle GPS positions and mission start and end times, into the input of C's route-optimization AI and FMS dispatch engine",
+                        ko: "K사 차량 GPS 좌표·임무 시작/종료 시각 등 운행 기록을 C사 AI 배차·경로 최적화 엔진의 입력 규격으로 변환·전달하는 연동 어댑터 개발",
+                        en: "An integration adapter that turns K's trip records, such as vehicle GPS positions and mission start and end times, into the input of C's AI dispatch and route-optimization engine",
                     },
                     {
-                        ko: "OEE·CTE·FEE 효율성 분석 결과를 배차 최적화의 기준 지표로 C사에 제공",
-                        en: "Handed C the OEE, CTE and FEE efficiency results as the baseline for dispatch optimization",
+                        ko: "OEE·CTE·FEE 효율성 분석 결과를 배차 최적화의 기준 지표로 연동하며 C사와 FMS 배차 엔진 적용 협업",
+                        en: "Fed the OEE, CTE and FEE efficiency results in as the baseline for dispatch optimization, working with C on fitting its FMS dispatch engine",
                     },
                 ],
                 stack: ["MSSQL", "Python"],
                 shots: [withheld("data")],
                 flow: [
-                    { label: { ko: "K사 운행 DB", en: "Client K trip DB" }, sub: "MSSQL" },
-                    { label: { ko: "연동 브리지", en: "Bridge" }, sub: "transform · relay", key: true },
-                    { label: { ko: "경로 최적화 엔진", en: "Route optimizer" }, sub: "C사 AI" },
-                    { label: { ko: "FMS 배차", en: "FMS dispatch" }, sub: "C사 FMS" },
+                    { label: { ko: "K사 운행 DB", en: "Client K trip DB" }, sub: "MSSQL", both: true },
+                    { label: { ko: "연동 계층", en: "Integration layer" }, sub: "Mobility Networks", both: true, key: true },
+                    { label: { ko: "C사 AI 배차·경로 최적화", en: "Partner C AI dispatch" }, sub: "route optimization", key: true },
+                    { label: { ko: "C사 FMS", en: "Partner C FMS" }, sub: "dispatch" },
                 ],
             },
             {
@@ -906,10 +906,10 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "협력사가 접근할 수 없는 고객사 운행 DB의 데이터를 협력사 엔진 형식으로 변환·전달하는 FMS 연동 브리지",
-                    en: "An FMS bridge that converts trip data from a client database the partner cannot reach and passes it to the partner's engine",
+                    ko: "고객사 운행 DB(MSSQL)와 협력사 AI 배차 엔진·FMS를 잇는 3사 데이터 연동 계층",
+                    en: "A three-company data link between a client's trip database (MSSQL) and a partner's AI dispatch engine and FMS",
                 },
-                slug: "mn-fms-bridge",
+                slug: "mn-fms-dispatch",
             },
         ],
         items: [

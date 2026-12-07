@@ -73,7 +73,7 @@ Repeating an analysis means rerunning the same pipeline, so each result comes ou
 
 - Trip records standardised into JSON/JSONL, a base for repeated analysis.
 - OEE, CTE and FEE and the reports automated, so the analysis is reproducible and consistent.
-- The reports became the baseline for linking partner C's route-optimization and FMS dispatch engine; that integration is the [FMS integration bridge](/en/projects/mn-fms-bridge/).
+- The reports became the baseline for the link to partner C's AI dispatch and route-optimization engine and FMS; that work is the [AI dispatch and FMS integration](/en/projects/mn-fms-dispatch/).
 
 [//]: # "TODO: examples of improvements the reports surfaced, and any figures that can be published"
 
