@@ -443,10 +443,12 @@ const stays = CAREER.map((career: Career) => ({
     /* Every card takes the whole row (jmkang 11-30: one project a row, the same for all), the picture or diagram on the left and the words on the right, so a
        five-step chain has room to read across and no picture card is left alone in a row. On a narrow
        row they stack, the picture on top. */
+    /* The picture or clip takes seven parts of the row, the words three (jmkang 12-07) - the words
+       never narrower than 340px. */
     .job.wide {
         grid-column: 1 / -1;
         display: grid;
-        grid-template-columns: minmax(0, min(58%, 880px)) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 7fr) minmax(340px, 3fr);
     }
 
     .job.wide .frame {
@@ -648,11 +650,13 @@ const stays = CAREER.map((career: Career) => ({
 
     .job-summary {
         margin: 0;
-        font-size: 14px;
+        font-size: 16px;
     }
 
+    /* The card's words two pixels larger than the panel's other lists (jmkang 12-07). */
     .job .points {
         flex: 1;
+        font-size: 16px;
     }
 
     .job .points li + li {
