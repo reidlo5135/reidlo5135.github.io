@@ -52,28 +52,17 @@ export interface FlowStep {
     readonly key?: boolean;
 }
 
-/** One box of a card's layer diagram: a part of the system and what it is built with. */
-export interface LayerBox {
-    readonly label: Localized;
-    /** Under the label, in small type: what the part holds (devices, topics) when that says more than a logo. */
-    readonly sub?: string;
-    /** Tools and libraries, drawn as their logos (stackIcon) or, without one, as a word. */
-    readonly techs: readonly string[];
-    /** The link from the tier above, written on its arrow: a protocol or an interface. */
-    readonly via?: string;
-    /** Which way the link runs: down (the default, as commands go), up (data rising), or both. */
-    readonly dir?: "down" | "up" | "both";
-    /** Under a tier of two boxes, the one it hangs from (0: left, 1: right); left out, it spans both. */
-    readonly from?: 0 | 1;
-    /** Built in this project: lit in the card's hue, as on the flow diagrams. */
-    readonly key?: boolean;
-}
+/** A tool (drawn with its logo where there is one) or, localized, a plain word on a card's stack panel. */
+export type StackItem = string | Localized;
 
-/** One tier of a card's layer diagram: one box, or two side by side. */
-export interface LayerTier {
-    readonly boxes: readonly [LayerBox] | readonly [LayerBox, LayerBox];
-    /** A link between the tier's two boxes, drawn dashed between them. */
-    readonly between?: Localized;
+/** One row of a work card's stack panel: a layer of the system, what it is made of, and how it is reached. */
+export interface StackLayer {
+    readonly name: Localized;
+    readonly items: readonly StackItem[];
+    /** The protocol or interface the layer is reached by, in small type at the row's end. */
+    readonly via?: string;
+    /** Built in this project: a thin bar in the card's hue beside the name. */
+    readonly key?: boolean;
 }
 
 /** One project done at a company. `slug` links it to a project page where that page exists in the language. */
@@ -85,9 +74,10 @@ export interface CareerProject {
     readonly shots?: readonly Shot[];
     /** The main data flow, drawn in place of a picture when there are no shots. */
     readonly flow?: readonly FlowStep[];
-    /** Beside a picture on a wide card: the system's tiers, which tools each is built with and how they link.
-       Fills the column the picture makes tall, in place of the row of logos (cards without shots are short). */
-    readonly layers?: readonly LayerTier[];
+    /** The system layer by layer under the card's points (StackPanel), in place of the row of logos where it fits. */
+    readonly layers?: readonly StackLayer[];
+    /** Two or three short facts under the panel: the role, the scale, where it was proven - each from the project's page. */
+    readonly meta?: readonly Localized[];
     /** The client keeps this work's material confidential: its card draws the flow on a blueprint with a badge (ArchDiagram), never a screen. */
     readonly nda?: Nda;
     /** "YYYY.MM – YYYY.MM"; left out where it isn't known. */
@@ -348,34 +338,33 @@ export const CAREER: readonly Career[] = [
                 },
                 points: [
                     {
-                        ko: "화면·기능·인터페이스·상태·예외를 하나의 ID 체계로 연결하는 명세서와 설계 문서를 단독 기획·작성",
+                        ko: "화면·기능·인터페이스·상태·예외를 한 ID 체계로 잇는 명세·설계 문서 단독 기획·작성",
                         en: "Sole author of the specifications and design documents, which tie screens, features, interfaces, states and exceptions into one ID scheme",
                     },
                     {
-                        ko: "플리트 런처, 2D 지도·3D 월드 대시보드, 기어 상태를 안전 잠금으로 연동한 원격 운전 콕핏, 주행 이력·통계·파라미터 자동 튜닝 구현",
+                        ko: "플리트 런처, 2D 지도·3D 월드 대시보드, 기어가 곧 안전 잠금인 원격 운전 콕핏, 주행 이력·통계·파라미터 자동 튜닝 구현",
                         en: "Fleet launcher, 2D map and 3D world dashboard, a teleoperation cockpit where the gear is the safety gate, run history, statistics and automatic parameter tuning",
                     },
                     {
-                        ko: "NestJS·PostgreSQL 기반 관리 서버 및 SLAM 지도를 3D 월드로 변환하는 빌더 패키지 개발",
+                        ko: "NestJS·PostgreSQL 관리 서버와 SLAM 지도를 3D 월드로 바꾸는 빌더 개발",
                         en: "A NestJS and PostgreSQL management server, and a package that turns a SLAM map into a 3D world",
                     },
                     {
-                        ko: "로봇 쪽 런타임 NRR(Native Robot Runtime)까지 직접 개발: ROS 2 로봇을 REST·WebSocket·MQTT로 여는 C++17 런타임으로, 제어·주행 기록 프로세스와 스트리밍 프로세스를 분리해 시뮬레이션 로봇 구동에 사용",
+                        ko: "로봇 쪽 C++17 런타임 NRR(Native Robot Runtime)까지 직접 개발: ROS 2 로봇을 REST·WebSocket·MQTT로 열고 제어·주행 기록과 스트리밍 프로세스를 분리해 시뮬레이션 로봇 구동",
                         en: "Also built the robot-side runtime, NRR (Native Robot Runtime): a C++17 runtime that exposes a ROS 2 robot over REST, WebSocket and MQTT, with control and run logging in one process and streaming in another; the simulation robots run on it",
                     },
                 ],
                 stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor", "ROS 2"],
-                // The GUI reaches each robot's NRR itself; the server only checks the robots and reads their run records (res.md 02).
                 layers: [
-                    { boxes: [{ label: { ko: "운영 화면 · 웹 · 데스크톱 · 모바일", en: "Operator UI · web, desktop, mobile" }, techs: ["React 19", "Three.js", "Electron", "Capacitor"], key: true }] },
-                    {
-                        boxes: [
-                            { label: { ko: "관리 서버 · 월드 빌더", en: "Management server · world builder" }, techs: ["NestJS", "PostgreSQL"], via: "REST", key: true },
-                            { label: { ko: "NRR core · stream", en: "NRR core · stream" }, techs: ["C++17"], via: "REST · WebSocket", dir: "both", key: true },
-                        ],
-                        between: { ko: "생존·신원 확인", en: "health · identity" },
-                    },
-                    { boxes: [{ label: { ko: "로봇 · 시뮬레이션", en: "Robot · simulation" }, techs: ["ROS 2", "Nav2", "Gazebo"], via: "rcl", dir: "both", from: 1 }] },
+                    { name: { ko: "운영 화면", en: "Operator UI" }, items: ["React 19", "Three.js", "Electron", "Capacitor"], key: true },
+                    { name: { ko: "관리 서버", en: "Server · data" }, items: ["NestJS", "PostgreSQL"], via: "REST", key: true },
+                    { name: { ko: "로봇 런타임", en: "Robot runtime" }, items: ["C++17", { ko: "NRR core · stream", en: "NRR core · stream" }], via: "REST · WS · MQTT", key: true },
+                    { name: { ko: "로봇 · 시뮬", en: "Robot · sim" }, items: ["ROS 2", "Nav2", "Gazebo"], via: "rcl" },
+                ],
+                meta: [
+                    { ko: "단독 프로젝트", en: "Solo project" },
+                    { ko: "커밋 676 · 문서 73편", en: "676 commits · 73 docs" },
+                    { ko: "GUI 테스트 코드 27,353줄", en: "27,353 lines of GUI tests" },
                 ],
                 slug: "res",
             },
@@ -412,16 +401,16 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["React 18", "Node.js", "Three.js", "Electron", "MQTT.js", "WebSocket", "MCP", "Ollama"],
-                // The screen never speaks ROS: it reaches the broker over WebSocket, and the AI tab an outside chat server (ros-rcs.md 02).
                 layers: [
-                    { boxes: [{ label: { ko: "운영 콘솔 · 웹 · Electron", en: "Operator console · web, Electron" }, techs: ["React 18", "Three.js", "MQTT.js", "Electron"], key: true }] },
-                    {
-                        boxes: [
-                            { label: { ko: "MQTT 브로커", en: "MQTT broker" }, sub: "viz 12 · command 9 · result 8", techs: ["MQTT"], via: "WebSocket", dir: "both" },
-                            { label: { ko: "AI 채팅 서버", en: "AI chat server" }, sub: "qwen3 8B", techs: ["Ollama"], via: "WebSocket", dir: "both" },
-                        ],
-                    },
-                    { boxes: [{ label: { ko: "로봇 측 MQTT 서버 · ROS 2", en: "Robot-side MQTT server · ROS 2" }, techs: ["ROS 2"], via: "MQTT", dir: "both", from: 0 }] },
+                    { name: { ko: "운영 콘솔", en: "Operator console" }, items: ["React 18", "Three.js", "MQTT.js", "Electron"], key: true },
+                    { name: { ko: "메시지 브로커", en: "Message broker" }, items: ["MQTT"], via: "WebSocket" },
+                    { name: { ko: "AI 채팅 서버", en: "AI chat server" }, items: ["Ollama", { ko: "qwen3 8B", en: "qwen3 8B" }], via: "WebSocket" },
+                    { name: { ko: "로봇 · ROS 2", en: "Robot · ROS 2" }, items: ["ROS 2"], via: "MQTT" },
+                ],
+                meta: [
+                    { ko: "단독 프로젝트", en: "Solo project" },
+                    { ko: "MQTT 토픽 29개", en: "29 MQTT topics" },
+                    { ko: "3D 장면 레이어 10개", en: "10 3D scene layers" },
                 ],
                 slug: "ros-rcs",
             },
@@ -448,16 +437,15 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["Qt 6", "C++17", "ROS 2 Humble", "slam_toolbox", "BehaviorTree.CPP", "MQTT", "Ollama"],
-                // Operators drive it from the Qt app or RViz2, remote apps over MQTT; slam_toolbox gives the map and map → odom (ros-amr-navigation.md 01-03).
                 layers: [
-                    {
-                        boxes: [
-                            { label: { ko: "Qt 6 운영 앱 · RViz2", en: "Qt 6 operations app · RViz2" }, techs: ["Qt 6"], key: true },
-                            { label: { ko: "MQTT 로봇 API · AI 명령 처리기", en: "MQTT robot API · AI command processor" }, techs: ["MQTT", "Ollama"], key: true },
-                        ],
-                    },
-                    { boxes: [{ label: { ko: "내비게이션 스택", en: "Navigation stack" }, sub: "costmap · A* · BT · recovery · control", techs: ["C++17", "BehaviorTree.CPP"], via: "ROS 2 action · topic", key: true }] },
-                    { boxes: [{ label: { ko: "로봇 bringup · slam_toolbox", en: "Robot bringup · slam_toolbox" }, techs: ["ROS 2 Humble", "slam_toolbox"], via: "/map · TF · /scan ↔ /cmd_vel", dir: "both" }] },
+                    { name: { ko: "운영 · 원격", en: "Ops · remote" }, items: ["Qt 6", "MQTT", "Ollama"], key: true },
+                    { name: { ko: "내비게이션", en: "Navigation" }, items: ["C++17", "BehaviorTree.CPP"], via: "action · topic", key: true },
+                    { name: { ko: "로봇 · SLAM", en: "Robot · SLAM" }, items: ["ROS 2 Humble", "slam_toolbox"], via: "TF · /scan · /cmd_vel" },
+                ],
+                meta: [
+                    { ko: "단독 프로젝트", en: "Solo project" },
+                    { ko: "C++ 32,639줄", en: "32,639 lines of C++" },
+                    { ko: "패키지 17개", en: "17 packages" },
                 ],
                 shots: [
                     {
@@ -519,6 +507,15 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["MSSQL", "Python"],
+                layers: [
+                    { name: { ko: "원천 DB", en: "Source DB" }, items: ["MSSQL"] },
+                    { name: { ko: "연동 계층", en: "Integration" }, items: ["Python", { ko: "Excel → JSON", en: "Excel → JSON" }], via: "ETL", key: true },
+                    { name: { ko: "C사 엔진", en: "Partner C" }, items: [{ ko: "AI 배차·경로", en: "AI dispatch · routing" }, { ko: "FMS", en: "FMS" }], via: "JSON" },
+                ],
+                meta: [
+                    { ko: "3사 협업", en: "Three-company project" },
+                    { ko: "1차 ETL · 2차 API 설계", en: "Phase 1 ETL · phase 2 API design" },
+                ],
                 nda: "data",
                 flow: [
                     { label: { ko: "K사 운행 DB", en: "Client K trip DB" }, sub: "MSSQL", both: true },
@@ -547,6 +544,15 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["Python 3.12", "Pandas", "MSSQL", "JSON/JSONL"],
+                layers: [
+                    { name: { ko: "원천 DB", en: "Source DB" }, items: ["MSSQL"] },
+                    { name: { ko: "정제 · 표준화", en: "Clean · standardize" }, items: ["Python 3.12", "Pandas", "JSON/JSONL"], via: "ETL", key: true },
+                    { name: { ko: "지표 · 리포트", en: "KPIs · report" }, items: [{ ko: "OEE", en: "OEE" }, { ko: "CTE", en: "CTE" }, { ko: "FEE", en: "FEE" }], key: true },
+                ],
+                meta: [
+                    { ko: "효율 지표 3종 자동 산출", en: "Three efficiency KPIs, automated" },
+                    { ko: "단계별 데이터 검증", en: "Checks at each stage" },
+                ],
                 nda: "data",
                 flow: [
                     { label: { ko: "K사 운행 DB", en: "Client K trip DB" }, sub: "MSSQL" },
@@ -599,16 +605,14 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "Python", "CAN", "UART", "MQTT"],
-                // Decisions and control on top, the two drivers under them, the cart's ECUs and sensors at the bottom (the card's points).
                 layers: [
-                    { boxes: [{ label: { ko: "행동 판단 · 모션 컨트롤러", en: "Behavior · motion controller" }, sub: "mode · path · geofence · PID · Ackermann", techs: ["ROS 2 Humble", "C++17"], key: true }] },
-                    {
-                        boxes: [
-                            { label: { ko: "CAN 매니저", en: "CAN manager" }, sub: "50 ms · watchdog 1 s", techs: ["CAN"], via: "command ↔ status", dir: "both", key: true },
-                            { label: { ko: "UART 드라이버", en: "UART drivers" }, sub: "epoll", techs: ["UART"], via: "GPS · IMU · button", dir: "up", key: true },
-                        ],
-                    },
-                    { boxes: [{ label: { ko: "차량 ECU · 센서", en: "Vehicle ECUs · sensors" }, sub: "MCU · BMS · odometer · GPS · IMU", techs: [], via: "SocketCAN · UART", dir: "both" }] },
+                    { name: { ko: "판단 · 제어", en: "Decision · control" }, items: ["ROS 2 Humble", "C++17", { ko: "PID · Ackermann", en: "PID · Ackermann" }], key: true },
+                    { name: { ko: "차량 인터페이스", en: "Vehicle I/O" }, items: ["CAN", "UART"], via: "SocketCAN · epoll", key: true },
+                    { name: { ko: "차량 · 센서", en: "Vehicle · sensors" }, items: [{ ko: "MCU", en: "MCU" }, { ko: "BMS", en: "BMS" }, { ko: "GPS", en: "GPS" }, { ko: "IMU", en: "IMU" }] },
+                ],
+                meta: [
+                    { ko: "팀 개발 · CAN 매니저 작성", en: "Team project · wrote the CAN manager" },
+                    { ko: "골프장 실차 주행 시험", en: "On-course vehicle trials" },
                 ],
                 shots: [
                     {
@@ -653,6 +657,16 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "Python", "MQTT"],
+                layers: [
+                    { name: { ko: "관제 연동", en: "Control link" }, items: ["MQTT", "ROS 2 Humble", "C++17", "Python"], via: "MQTT", key: true },
+                    { name: { ko: "실행 관리", en: "Process mgmt" }, items: [{ ko: "감시·재시작", en: "watch · restart" }, { ko: "launch container", en: "launch container" }], key: true },
+                    { name: { ko: "주행 제어", en: "Driving" }, items: [{ ko: "속도·조향", en: "speed · steering" }], key: true },
+                    { name: { ko: "차량", en: "Vehicle" }, items: [{ ko: "5G", en: "5G" }] },
+                ],
+                meta: [
+                    { ko: "관제 연동·주행 제어·실행 관리 담당", en: "Control link, driving, process management" },
+                    { ko: "단일 launch container 배포", en: "One launch container" },
+                ],
                 nda: "footage",
                 flow: [
                     { label: { ko: "관제 서버", en: "Control server" }, sub: "MQTT", both: true },
@@ -685,20 +699,15 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "Python", "TCP/IP", "MQTT", "React", "Docker"],
-                // Orders come from the outside server over TCP/IP, or over MQTT in indoor tests where the React web shows progress (the card's points).
                 layers: [
-                    {
-                        boxes: [
-                            { label: { ko: "외부 관제 서버", en: "External control server" }, techs: [] },
-                            { label: { ko: "실내 시험 관제 · 관제 웹", en: "Indoor test control · web console" }, techs: ["React", "MQTT"], key: true },
-                        ],
-                    },
-                    {
-                        boxes: [
-                            { label: { ko: "통합 컨트롤러", en: "Integrated controller" }, sub: "task · state · report", techs: ["ROS 2 Humble", "Docker"], via: "TCP/IP · MQTT", dir: "both", key: true },
-                        ],
-                    },
-                    { boxes: [{ label: { ko: "GPS 실외 자율주행 차량", en: "Outdoor GPS autonomous vehicle" }, techs: [], via: "ROS 2 task", dir: "both" }] },
+                    { name: { ko: "관제", en: "Control" }, items: ["React", "MQTT"], via: "TCP/IP · MQTT", key: true },
+                    { name: { ko: "통합 컨트롤러", en: "Controller" }, items: ["ROS 2 Humble", "C++17", "Python"], key: true },
+                    { name: { ko: "실행 환경", en: "Runtime" }, items: ["Docker"], key: true },
+                    { name: { ko: "차량", en: "Vehicle" }, items: [{ ko: "GPS 실외 자율주행", en: "Outdoor GPS driving" }], via: "ROS 2" },
+                ],
+                meta: [
+                    { ko: "관제 서버·스케줄러 담당", en: "Control server and scheduler" },
+                    { ko: "사업장 실차 실증", en: "On-site vehicle trial" },
                 ],
                 shots: [
                     {
@@ -744,6 +753,16 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Foxy", "C++14", "Python", "MQTT", "Nav2", "React"],
+                layers: [
+                    { name: { ko: "관제 연동", en: "Control link" }, items: ["MQTT", "ROS 2 Foxy"], via: "MQTT", key: true },
+                    { name: { ko: "좌표 정합", en: "GPS ↔ SLAM" }, items: ["C++14", "Python"], key: true },
+                    { name: { ko: "주행 제어", en: "Driving" }, items: ["Nav2"], via: "goal", key: true },
+                    { name: { ko: "시험 도구", en: "Test tool" }, items: ["React"], key: true },
+                ],
+                meta: [
+                    { ko: "내 커밋 41 / 46", en: "41 of 46 commits mine" },
+                    { ko: "실내 시험 → 실차 검증", en: "Indoor tests → vehicle validation" },
+                ],
                 nda: "footage",
                 flow: [
                     { label: { ko: "관제 서버", en: "Control server" }, sub: "MQTT", both: true },
@@ -778,6 +797,16 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Foxy", "C++14", "Python", "MQTT"],
+                layers: [
+                    { name: { ko: "관제", en: "Control" }, items: [{ ko: "Android 태블릿", en: "Android tablet" }], via: "MQTT" },
+                    { name: { ko: "MQTT 브리지", en: "MQTT bridge" }, items: ["MQTT", "ROS 2 Foxy", "C++14", "Python"], key: true },
+                    { name: { ko: "좌표 정합", en: "GPS → SLAM" }, items: [{ ko: "기준점 보정", en: "reference points" }, { ko: "시계열 동기화", en: "time sync" }], key: true },
+                    { name: { ko: "주행 제어", en: "Driving" }, items: [{ ko: "goal · 피드백", en: "goal · feedback" }], key: true },
+                ],
+                meta: [
+                    { ko: "Android 태블릿 관제 연동", en: "Android tablet console link" },
+                    { ko: "개발·시험·실차 환경 일원화", en: "One setup: dev, test, vehicle" },
+                ],
                 nda: "footage",
                 flow: [
                     { label: { ko: "태블릿 관제", en: "Tablet console" }, sub: "Android · MQTT", both: true },
@@ -1275,22 +1304,12 @@ for (const project of CAREER.flatMap((career: Career): readonly CareerProject[] 
     }
 }
 
-// A layer diagram fills the tall column a picture makes; a card without a picture is short and has its flow.
+// Every work card shows its stack by layer and two or three facts under it.
 for (const project of CAREER.flatMap((career: Career): readonly CareerProject[] => career.projects)) {
-    const tiers: readonly LayerTier[] = project.layers ?? [];
-    if (tiers.length > 0 && (project.shots === undefined || project.nda !== undefined)) {
-        throw new Error(`${project.title.en}: a layer diagram goes beside a picture - only on a card with shots`);
-    }
-    if (tiers.length === 1 || tiers.length > 4) throw new Error(`${project.title.en}: a layer diagram has two to four tiers`);
-    tiers.forEach((tier: LayerTier, index: number): void => {
-        const above: number = index === 0 ? 0 : tiers[index - 1].boxes.length;
-        for (const box of tier.boxes) {
-            if (box.from !== undefined && (tier.boxes.length !== 1 || above !== 2)) {
-                throw new Error(`${project.title.en}: "from" picks a box of a two-box tier above a one-box tier`);
-            }
-        }
-        if (tier.between !== undefined && tier.boxes.length !== 2) throw new Error(`${project.title.en}: "between" links two boxes`);
-    });
+    const rows: number = project.layers?.length ?? 0;
+    const facts: number = project.meta?.length ?? 0;
+    if (rows < 2 || rows > 4) throw new Error(`${project.title.en}: a stack panel has two to four layers`);
+    if (facts < 2 || facts > 3) throw new Error(`${project.title.en}: a card has two or three facts under its stack panel`);
 }
 
 // Principles the RES documents state, each where it shows (res-planning, res-server, res-client).
