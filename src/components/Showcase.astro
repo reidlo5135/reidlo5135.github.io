@@ -28,15 +28,20 @@ const label = {
                     class="slide"
                     data-slide={index}
                     aria-roledescription="slide"
-                    aria-label={`${index + 1} / ${SHOWCASE.length}`}
+                    aria-label={`${index + 1} / ${SHOWCASE.length} · ${shot.area}`}
                 >
                     {shot.slug === undefined ? (
-                        <img src={shot.src} alt={shot.caption[lang]} width="2160" height="1350" loading={index < 3 ? "eager" : "lazy"} decoding="async" />
-                    ) : (
-                        <a href={projectPath(lang, shot.slug)} tabindex="-1">
+                        <div class="picture">
                             <img src={shot.src} alt={shot.caption[lang]} width="2160" height="1350" loading={index < 3 ? "eager" : "lazy"} decoding="async" />
+                            {shot.video !== undefined && <video src={shot.video} poster={shot.src} muted loop playsinline preload="none" aria-hidden="true" data-clip />}
+                        </div>
+                    ) : (
+                        <a class="picture" href={projectPath(lang, shot.slug)} tabindex="-1">
+                            <img src={shot.src} alt={shot.caption[lang]} width="2160" height="1350" loading={index < 3 ? "eager" : "lazy"} decoding="async" />
+                            {shot.video !== undefined && <video src={shot.video} poster={shot.src} muted loop playsinline preload="none" aria-hidden="true" data-clip />}
                         </a>
                     )}
+                    <span class="area" aria-hidden="true">{shot.area}</span>
                 </figure>
             ))
         }
@@ -48,7 +53,10 @@ const label = {
         </button>
     </div>
     <div class="foot">
-        <p class="caption" aria-live="polite" data-caption>{SHOWCASE[0]?.caption[lang]}</p>
+        <p class="caption" aria-live="polite" data-caption>
+            <span class="title" data-title>{SHOWCASE[0]?.caption[lang]}</span>
+            <span class="keywords" data-keywords>{SHOWCASE[0]?.keywords[lang]}</span>
+        </p>
         <div class="dots">
             {
                 SHOWCASE.map((_: Showcase, index: number) => (
@@ -57,7 +65,7 @@ const label = {
             }
         </div>
     </div>
-    <script type="application/json" data-captions set:html={JSON.stringify(SHOWCASE.map((shot: Showcase) => shot.caption[lang]))} />
+    <script type="application/json" data-captions set:html={JSON.stringify(SHOWCASE.map((shot: Showcase) => [shot.caption[lang], shot.keywords[lang]]))} />
 </section>
 
 <script>
@@ -66,8 +74,9 @@ const label = {
     for (const root of document.querySelectorAll<HTMLElement>("[data-showcase]")) {
         const slides: HTMLElement[] = [...root.querySelectorAll<HTMLElement>("[data-slide]")];
         const dots: HTMLElement[] = [...root.querySelectorAll<HTMLElement>("[data-dot]")];
-        const caption: HTMLElement | null = root.querySelector("[data-caption]");
-        const captions: string[] = JSON.parse(root.querySelector("[data-captions]")?.textContent ?? "[]");
+        const title: HTMLElement | null = root.querySelector("[data-title]");
+        const keywords: HTMLElement | null = root.querySelector("[data-keywords]");
+        const captions: [string, string][] = JSON.parse(root.querySelector("[data-captions]")?.textContent ?? "[]");
         const count: number = slides.length;
         const still: boolean = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         let at: number = 0;
@@ -88,9 +97,26 @@ const label = {
                 slide.dataset.pos = Math.abs(offset) > 1 ? (offset < 0 ? "-far" : "far") : String(offset);
                 slide.setAttribute("aria-hidden", offset === 0 ? "false" : "true");
                 slide.querySelector("a")?.setAttribute("tabindex", offset === 0 ? "0" : "-1");
+                // A clip runs only in front; elsewhere its poster stands still, and it starts over when it comes back.
+                const clip: HTMLVideoElement | null = slide.querySelector("[data-clip]");
+                if (clip !== null) {
+                    if (offset === 0 && !still) {
+                        clip.currentTime = 0;
+                        void clip
+                            .play()
+                            .then((): void => {
+                                if (slide.dataset.pos === "0") slide.classList.add("playing");
+                            })
+                            .catch((): void => {});
+                    } else {
+                        clip.pause();
+                        slide.classList.remove("playing");
+                    }
+                }
             }
             dots.forEach((dot: HTMLElement, index: number) => dot.setAttribute("aria-current", index === at ? "true" : "false"));
-            if (caption !== null) caption.textContent = captions[at] ?? "";
+            if (title !== null) title.textContent = captions[at]?.[0] ?? "";
+            if (keywords !== null) keywords.textContent = captions[at]?.[1] ?? "";
         };
 
         const turn = (): void => {
@@ -219,8 +245,58 @@ const label = {
         -webkit-user-drag: none;
     }
 
-    .slide a {
+    .picture {
+        position: relative;
         display: block;
+    }
+
+    /* The clip over its poster, shown once it plays so a slow start never flashes black. */
+    .picture video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+    }
+
+    .slide.playing .picture video {
+        opacity: 1;
+    }
+
+    /* A shade at the top left and along the foot: bright field footage settles into the dark screens beside
+       it, and the badge reads on any picture. Over a dark screen it is hardly there. */
+    .picture::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+            radial-gradient(90% 60% at 0% 0%, rgba(8, 11, 18, 0.5), transparent 55%),
+            linear-gradient(to top, rgba(8, 11, 18, 0.45), transparent 28%);
+        pointer-events: none;
+    }
+
+    /* Which side of the work the slide shows. */
+    .area {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 1;
+        padding: 3px 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 4px;
+        background: rgba(8, 11, 18, 0.62);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+        color: rgba(255, 255, 255, 0.88);
+        font-family: var(--mono);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        line-height: 1.4;
+        white-space: nowrap;
+        pointer-events: none;
     }
 
     .slide[data-pos="0"] {
@@ -311,15 +387,31 @@ const label = {
         min-width: 0;
     }
 
+    /* The slide's name, and under it its key technology in mono. */
     .caption {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
         min-width: 0;
         margin: 0;
+    }
+
+    .caption > span {
         overflow: hidden;
-        color: var(--muted);
-        font-family: var(--mono);
-        font-size: 13px;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .title {
+        color: var(--text);
+        font-size: 13.5px;
+        font-weight: 600;
+    }
+
+    .keywords {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 12px;
     }
 
     .dots {
@@ -354,6 +446,7 @@ const label = {
 
     @media (prefers-reduced-motion: reduce) {
         .slide,
+        .picture video,
         .dot {
             transition: none;
         }

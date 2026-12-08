@@ -192,49 +192,84 @@ export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
  */
 export const IEA_VISIBLE: boolean = false;
 
-/** One screen in the home page's showcase; `slug` links it to its project page. */
+/** Which side of the work a showcase slide shows: its corner badge (the same words in both languages). */
+export type ShowcaseArea = "REAL VEHICLE" | "OPERATOR UI" | "FIELD TEST" | "ROS 2 CORE" | "SAFETY UX";
+
+/** One slide in the home page's showcase; `slug` links it to its project page. */
 export interface Showcase {
+    /** The picture, or the clip's poster where there is a clip. */
     readonly src: string;
+    /** A silent clip that plays while its slide is in front (never by itself for reduced motion). */
+    readonly video?: string;
+    readonly area: ShowcaseArea;
     readonly caption: Localized;
+    /** One line of the work's key technology under the caption. */
+    readonly keywords: Localized;
     readonly slug?: string;
 }
 
-/** The screens that turn beside the intro, the tools in turn; `slug` links one to its project page. */
+/**
+ * The slides that turn beside the intro, in this order: the vehicles on the ground and the screens people
+ * run them from, in turn (jmkang 12-08). Slot 1 is the newest real machine - a new robot's footage goes
+ * in at the top of this list. All pictures are 16:10.
+ */
 const SHOWCASE_ALL: readonly Showcase[] = [
     {
+        src: "/projects/wavem/mgc.webp",
+        video: "/projects/wavem/mgc.webm",
+        area: "REAL VEHICLE",
+        caption: { ko: "M사 자율·추종 주행 골프 카트 · 골프장 필드 실차 주행", en: "Client M golf cart · on-course driving trial" },
+        keywords: { ko: "ROS 2 Humble · SocketCAN · PID · Ackermann · GPS · IMU", en: "ROS 2 Humble · SocketCAN · PID · Ackermann · GPS · IMU" },
+        slug: "ros-vehicle-control",
+    },
+    {
         src: "/projects/res/dashboard-dark.webp",
+        area: "OPERATOR UI",
         caption: { ko: "Robot Engineering Studio · 관제 대시보드", en: "Robot Engineering Studio · dashboard" },
+        keywords: { ko: "React 19 · Three.js · 2D SLAM 지도 + 3D 월드 · NestJS", en: "React 19 · Three.js · 2D SLAM map + 3D world · NestJS" },
         slug: "res",
     },
     {
+        src: "/projects/wavem/kec.webp",
+        video: "/projects/wavem/kec.webm",
+        area: "FIELD TEST",
+        caption: { ko: "K사 반도체 특화 자율주행 배송 차량 · 사업장 실차 실증", en: "Client K delivery vehicle · on-site trial at a semiconductor plant" },
+        keywords: { ko: "ROS 2 Humble · TCP/IP · MQTT · React · Docker", en: "ROS 2 Humble · TCP/IP · MQTT · React · Docker" },
+        slug: "wavem-delivery-trial",
     },
     {
-        src: "/projects/rcs/ai.webp",
-        caption: { ko: "Robot Control System · AI 탭 — 채팅 명령 기반 자율주행", en: "Robot Control System · AI tab — a drive ordered in chat" },
-        slug: "ros-rcs",
+        src: "/projects/amr/rviz.webp",
+        area: "ROS 2 CORE",
+        caption: { ko: "자체 AMR 내비게이션 스택 · RViz2", en: "My own AMR navigation stack · RViz2" },
+        keywords: { ko: "C++17 · 코스트맵 · A* · BehaviorTree.CPP · slam_toolbox", en: "C++17 · costmap · A* · BehaviorTree.CPP · slam_toolbox" },
+        slug: "ros-amr-navigation",
     },
     {
         src: "/projects/res/teleop.webp",
-        caption: { ko: "Robot Engineering Studio · 원격 운전", en: "Robot Engineering Studio · teleoperation" },
+        area: "SAFETY UX",
+        caption: { ko: "Robot Engineering Studio · 원격 운전 콕핏", en: "Robot Engineering Studio · teleoperation cockpit" },
+        keywords: { ko: "P·R·N·D 기어 인터록 · cmd_vel 20Hz · 미션 중 조작 잠금", en: "P·R·N·D gear interlock · cmd_vel at 20 Hz · locked during a mission" },
         slug: "res",
     },
     {
+        area: "OPERATOR UI",
+        keywords: { ko: "React · NestJS · PostgreSQL", en: "React · NestJS · PostgreSQL" },
     },
     {
-        src: "/projects/rcs/drive.webp",
-        caption: { ko: "Robot Control System · Manual 탭 — 실시간 지도 생성 및 주행", en: "Robot Control System · Manual tab — driving while the map is drawn" },
-        slug: "ros-rcs",
+        area: "OPERATOR UI",
+        keywords: { ko: "React · NestJS · PostgreSQL", en: "React · NestJS · PostgreSQL" },
     },
     {
-        src: "/projects/res/world-editor.webp",
-        caption: { ko: "Robot Engineering Studio · 월드 편집기", en: "Robot Engineering Studio · world editor" },
-        slug: "res",
+        area: "OPERATOR UI",
+        keywords: { ko: "React · Three.js · NestJS", en: "React · Three.js · NestJS" },
     },
     {
+        area: "OPERATOR UI",
+        keywords: { ko: "React · NestJS · PostgreSQL", en: "React · NestJS · PostgreSQL" },
     },
     {
-    },
-    {
+        area: "OPERATOR UI",
+        keywords: { ko: "React · Three.js · Gazebo", en: "React · Three.js · Gazebo" },
     },
 ];
 
