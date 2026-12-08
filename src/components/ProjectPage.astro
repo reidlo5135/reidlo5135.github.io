@@ -86,8 +86,8 @@ checkSections(project.id, headings);
                     </nav>
                 )
             }
-            {isRoot && head.tagline !== undefined && <p class="tagline">{head.tagline}</p>}
-            <p class="summary">{data.summary}</p>
+            {/* The project's own page opens on its one-line definition; the summary (cards, search) says the same at length. */}
+            {isRoot && head.tagline !== undefined ? <p class="tagline">{head.tagline}</p> : <p class="summary">{data.summary}</p>}
             <dl>
                 <dt class="label">{t.role}</dt>
                 <dd>{data.role}</dd>
@@ -172,7 +172,7 @@ checkSections(project.id, headings);
 
     .tagline {
         max-width: 920px;
-        margin: 0 0 6px;
+        margin: 0 0 24px;
         font-size: 20px;
         font-weight: 600;
     }
