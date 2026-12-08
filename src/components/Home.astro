@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import Base from "../layouts/Base.astro";
 import ArchDiagram from "./ArchDiagram.astro";
+import LayerStack from "./LayerStack.astro";
 import Showcase from "./Showcase.astro";
 import Panel from "./Panel.astro";
 import Flow from "./Flow.astro";
@@ -74,7 +75,7 @@ const stays = CAREER.map((career: Career) => ({
                                     const first: Shot | undefined = shots[0];
                                     const diagram: boolean = first === undefined && job.flow !== undefined;
                                     return (
-                                        <li class:list={["job", "wide", { linked: page !== undefined }]} data-shots={shots.length > 1 ? "" : undefined}>
+                                        <li class:list={["job", "wide", { linked: page !== undefined, layered: job.layers !== undefined }]} data-shots={shots.length > 1 ? "" : undefined}>
                                             {/* The title's link covers the whole card, so a click anywhere opens the project page; the strip of screens sits above it. */}
                                             <div class="frame">
                                                 {diagram && job.flow !== undefined ? (
@@ -126,6 +127,7 @@ const stays = CAREER.map((career: Career) => ({
                                                         <li>{point[lang]}</li>
                                                     ))}
                                                 </ul>
+                                                {job.layers !== undefined && <LayerStack lang={lang} tiers={job.layers} label={`${job.title[lang]} · ${t.layers}`} />}
                                                 <div class="job-foot">
                                                     <ul class="stack" aria-label={t.stack}>
                                                         {iconStack(job.stack).map((item: string) => {
@@ -457,6 +459,31 @@ const stays = CAREER.map((career: Career) => ({
         inView.observe(clip);
     }
 
+    // A layer diagram goes in where it fits in the free height beside the picture: tried, and taken back
+    // if the card grows. Tried again whenever the cards change width.
+    const layered: HTMLElement[] = Array.from(document.querySelectorAll<HTMLElement>(".job.layered"));
+    const fit = (): void => {
+        for (const card of layered) {
+            card.classList.remove("fits");
+            const before: number = card.offsetHeight;
+            card.classList.add("fits");
+            if (card.offsetHeight > before + 1) {
+                card.classList.remove("fits");
+            }
+        }
+    };
+    let width: number = -1;
+    const resized: ResizeObserver = new ResizeObserver((entries: ResizeObserverEntry[]): void => {
+        const now: number = entries[0]?.contentRect.width ?? 0;
+        if (now !== width) {
+            width = now;
+            fit();
+        }
+    });
+    if (layered[0]?.parentElement != null) {
+        resized.observe(layered[0].parentElement);
+    }
+
     for (const card of document.querySelectorAll<HTMLElement>("[data-shots]")) {
         const picture: HTMLImageElement | null = card.querySelector<HTMLImageElement>("[data-thumb-img]");
         const clip: HTMLVideoElement | null = card.querySelector<HTMLVideoElement>("[data-thumb-video]");
@@ -650,6 +677,25 @@ const stays = CAREER.map((career: Career) => ({
             min-height: 0;
             aspect-ratio: 16 / 9;
         }
+    }
+
+    /* A card's layer diagram (LayerStack) stands in for its row of logos only where it fits in the height
+       the picture leaves beside the words - the script below marks those cards "fits". Elsewhere (a narrow
+       row, the card stacked, no script) the logos stay, so the diagram never makes a card taller. */
+    .job.layered :global(.layers) {
+        display: none;
+    }
+
+    .job.layered.fits :global(.layers) {
+        display: flex;
+    }
+
+    .job.layered.fits .points {
+        flex: none;
+    }
+
+    .job.layered.fits .stack {
+        display: none;
     }
 
     .job {

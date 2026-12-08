@@ -52,6 +52,30 @@ export interface FlowStep {
     readonly key?: boolean;
 }
 
+/** One box of a card's layer diagram: a part of the system and what it is built with. */
+export interface LayerBox {
+    readonly label: Localized;
+    /** Under the label, in small type: what the part holds (devices, topics) when that says more than a logo. */
+    readonly sub?: string;
+    /** Tools and libraries, drawn as their logos (stackIcon) or, without one, as a word. */
+    readonly techs: readonly string[];
+    /** The link from the tier above, written on its arrow: a protocol or an interface. */
+    readonly via?: string;
+    /** Which way the link runs: down (the default, as commands go), up (data rising), or both. */
+    readonly dir?: "down" | "up" | "both";
+    /** Under a tier of two boxes, the one it hangs from (0: left, 1: right); left out, it spans both. */
+    readonly from?: 0 | 1;
+    /** Built in this project: lit in the card's hue, as on the flow diagrams. */
+    readonly key?: boolean;
+}
+
+/** One tier of a card's layer diagram: one box, or two side by side. */
+export interface LayerTier {
+    readonly boxes: readonly [LayerBox] | readonly [LayerBox, LayerBox];
+    /** A link between the tier's two boxes, drawn dashed between them. */
+    readonly between?: Localized;
+}
+
 /** One project done at a company. `slug` links it to a project page where that page exists in the language. */
 export interface CareerProject {
     readonly title: Localized;
@@ -61,6 +85,9 @@ export interface CareerProject {
     readonly shots?: readonly Shot[];
     /** The main data flow, drawn in place of a picture when there are no shots. */
     readonly flow?: readonly FlowStep[];
+    /** Beside a picture on a wide card: the system's tiers, which tools each is built with and how they link.
+       Fills the column the picture makes tall, in place of the row of logos (cards without shots are short). */
+    readonly layers?: readonly LayerTier[];
     /** The client keeps this work's material confidential: its card draws the flow on a blueprint with a badge (ArchDiagram), never a screen. */
     readonly nda?: Nda;
     /** "YYYY.MM – YYYY.MM"; left out where it isn't known. */
@@ -338,6 +365,18 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor", "ROS 2"],
+                // The GUI reaches each robot's NRR itself; the server only checks the robots and reads their run records (res.md 02).
+                layers: [
+                    { boxes: [{ label: { ko: "운영 화면 · 웹 · 데스크톱 · 모바일", en: "Operator UI · web, desktop, mobile" }, techs: ["React 19", "Three.js", "Electron", "Capacitor"], key: true }] },
+                    {
+                        boxes: [
+                            { label: { ko: "관리 서버 · 월드 빌더", en: "Management server · world builder" }, techs: ["NestJS", "PostgreSQL"], via: "REST", key: true },
+                            { label: { ko: "NRR core · stream", en: "NRR core · stream" }, techs: ["C++17"], via: "REST · WebSocket", dir: "both", key: true },
+                        ],
+                        between: { ko: "생존·신원 확인", en: "health · identity" },
+                    },
+                    { boxes: [{ label: { ko: "로봇 · 시뮬레이션", en: "Robot · simulation" }, techs: ["ROS 2", "Nav2", "Gazebo"], via: "rcl", dir: "both", from: 1 }] },
+                ],
                 slug: "res",
             },
             {
@@ -373,6 +412,17 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["React 18", "Node.js", "Three.js", "Electron", "MQTT.js", "WebSocket", "MCP", "Ollama"],
+                // The screen never speaks ROS: it reaches the broker over WebSocket, and the AI tab an outside chat server (ros-rcs.md 02).
+                layers: [
+                    { boxes: [{ label: { ko: "운영 콘솔 · 웹 · Electron", en: "Operator console · web, Electron" }, techs: ["React 18", "Three.js", "MQTT.js", "Electron"], key: true }] },
+                    {
+                        boxes: [
+                            { label: { ko: "MQTT 브로커", en: "MQTT broker" }, sub: "viz 12 · command 9 · result 8", techs: ["MQTT"], via: "WebSocket", dir: "both" },
+                            { label: { ko: "AI 채팅 서버", en: "AI chat server" }, sub: "qwen3 8B", techs: ["Ollama"], via: "WebSocket", dir: "both" },
+                        ],
+                    },
+                    { boxes: [{ label: { ko: "로봇 측 MQTT 서버 · ROS 2", en: "Robot-side MQTT server · ROS 2" }, techs: ["ROS 2"], via: "MQTT", dir: "both", from: 0 }] },
+                ],
                 slug: "ros-rcs",
             },
             {
@@ -398,6 +448,17 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["Qt 6", "C++17", "ROS 2 Humble", "slam_toolbox", "BehaviorTree.CPP", "MQTT", "Ollama"],
+                // Operators drive it from the Qt app or RViz2, remote apps over MQTT; slam_toolbox gives the map and map → odom (ros-amr-navigation.md 01-03).
+                layers: [
+                    {
+                        boxes: [
+                            { label: { ko: "Qt 6 운영 앱 · RViz2", en: "Qt 6 operations app · RViz2" }, techs: ["Qt 6"], key: true },
+                            { label: { ko: "MQTT 로봇 API · AI 명령 처리기", en: "MQTT robot API · AI command processor" }, techs: ["MQTT", "Ollama"], key: true },
+                        ],
+                    },
+                    { boxes: [{ label: { ko: "내비게이션 스택", en: "Navigation stack" }, sub: "costmap · A* · BT · recovery · control", techs: ["C++17", "BehaviorTree.CPP"], via: "ROS 2 action · topic", key: true }] },
+                    { boxes: [{ label: { ko: "로봇 bringup · slam_toolbox", en: "Robot bringup · slam_toolbox" }, techs: ["ROS 2 Humble", "slam_toolbox"], via: "/map · TF · /scan ↔ /cmd_vel", dir: "both" }] },
+                ],
                 shots: [
                     {
                         src: "/projects/amr/drive.webp",
@@ -538,6 +599,17 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "Python", "CAN", "UART", "MQTT"],
+                // Decisions and control on top, the two drivers under them, the cart's ECUs and sensors at the bottom (the card's points).
+                layers: [
+                    { boxes: [{ label: { ko: "행동 판단 · 모션 컨트롤러", en: "Behavior · motion controller" }, sub: "mode · path · geofence · PID · Ackermann", techs: ["ROS 2 Humble", "C++17"], key: true }] },
+                    {
+                        boxes: [
+                            { label: { ko: "CAN 매니저", en: "CAN manager" }, sub: "50 ms · watchdog 1 s", techs: ["CAN"], via: "command ↔ status", dir: "both", key: true },
+                            { label: { ko: "UART 드라이버", en: "UART drivers" }, sub: "epoll", techs: ["UART"], via: "GPS · IMU · button", dir: "up", key: true },
+                        ],
+                    },
+                    { boxes: [{ label: { ko: "차량 ECU · 센서", en: "Vehicle ECUs · sensors" }, sub: "MCU · BMS · odometer · GPS · IMU", techs: [], via: "SocketCAN · UART", dir: "both" }] },
+                ],
                 shots: [
                     {
                         src: "/projects/wavem/mgc.webp",
@@ -613,6 +685,21 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "Python", "TCP/IP", "MQTT", "React", "Docker"],
+                // Orders come from the outside server over TCP/IP, or over MQTT in indoor tests where the React web shows progress (the card's points).
+                layers: [
+                    {
+                        boxes: [
+                            { label: { ko: "외부 관제 서버", en: "External control server" }, techs: [] },
+                            { label: { ko: "실내 시험 관제 · 관제 웹", en: "Indoor test control · web console" }, techs: ["React", "MQTT"], key: true },
+                        ],
+                    },
+                    {
+                        boxes: [
+                            { label: { ko: "통합 컨트롤러", en: "Integrated controller" }, sub: "task · state · report", techs: ["ROS 2 Humble", "Docker"], via: "TCP/IP · MQTT", dir: "both", key: true },
+                        ],
+                    },
+                    { boxes: [{ label: { ko: "GPS 실외 자율주행 차량", en: "Outdoor GPS autonomous vehicle" }, techs: [], via: "ROS 2 task", dir: "both" }] },
+                ],
                 shots: [
                     {
                         src: "/projects/wavem/kec.webp",
@@ -1186,6 +1273,24 @@ for (const project of CAREER.flatMap((career: Career): readonly CareerProject[] 
     if (project.nda !== undefined && (project.flow === undefined || project.shots !== undefined)) {
         throw new Error(`${project.title.en}: withheld work is drawn from its flow - give it a flow and no shots`);
     }
+}
+
+// A layer diagram fills the tall column a picture makes; a card without a picture is short and has its flow.
+for (const project of CAREER.flatMap((career: Career): readonly CareerProject[] => career.projects)) {
+    const tiers: readonly LayerTier[] = project.layers ?? [];
+    if (tiers.length > 0 && (project.shots === undefined || project.nda !== undefined)) {
+        throw new Error(`${project.title.en}: a layer diagram goes beside a picture - only on a card with shots`);
+    }
+    if (tiers.length === 1 || tiers.length > 4) throw new Error(`${project.title.en}: a layer diagram has two to four tiers`);
+    tiers.forEach((tier: LayerTier, index: number): void => {
+        const above: number = index === 0 ? 0 : tiers[index - 1].boxes.length;
+        for (const box of tier.boxes) {
+            if (box.from !== undefined && (tier.boxes.length !== 1 || above !== 2)) {
+                throw new Error(`${project.title.en}: "from" picks a box of a two-box tier above a one-box tier`);
+            }
+        }
+        if (tier.between !== undefined && tier.boxes.length !== 2) throw new Error(`${project.title.en}: "between" links two boxes`);
+    });
 }
 
 // Principles the RES documents state, each where it shows (res-planning, res-server, res-client).

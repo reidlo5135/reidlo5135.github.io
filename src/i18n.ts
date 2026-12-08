@@ -15,6 +15,8 @@ interface Strings {
     readonly detailsKorean: string;
     readonly screens: string;
     readonly flow: string;
+    /** A work card's layer diagram, for screen readers. */
+    readonly layers: string;
     readonly pdf: string;
     readonly education: string;
     readonly projects: string;
@@ -79,6 +81,7 @@ export const STRINGS: Record<Lang, Strings> = {
         detailsKorean: "프로젝트 상세",
         screens: "화면 선택",
         flow: "데이터 흐름",
+        layers: "구성 계층",
         pdf: "포트폴리오 PDF 다운로드",
         education: "학력",
         projects: "연구 / 사이드",
@@ -136,6 +139,7 @@ export const STRINGS: Record<Lang, Strings> = {
         detailsKorean: "Project page (Korean)",
         screens: "choose a screen",
         flow: "data flow",
+        layers: "System layers",
         pdf: "Download the portfolio (PDF)",
         education: "Education",
         projects: "Research / side",
