@@ -23,19 +23,66 @@ const HEADING = "h4, h5, h6";
  */
 const isWide = (block) =>
     block.matches("figure, [data-deck-wide], ul.brief") ||
-    (block.matches("table") && !(block.rows.length <= 9 && Math.max(...[...block.rows].map((row) => row.cells.length)) <= 2));
+    (block.matches("table") &&
+        !(block.rows.length <= 9 && Math.max(...[...block.rows].map((row) => row.cells.length)) <= 2 && heightInColumn(block) <= TALL_IN_COLUMN));
+
+/** A column's width on a slide (Deck.astro: the body less the gap between the two, halved). */
+const COLUMN_WIDTH = 815;
+/**
+ * A two-column table taller than this in a column (its cells long sentences: "뷰 / 하는 일") takes the whole
+ * width instead: in a column it runs down most of the slide beside a near-empty other one.
+ */
+const TALL_IN_COLUMN = 380;
+
+/** How tall a block is set at a column's width. */
+function heightInColumn(block) {
+    const probe = document.createElement("div");
+    probe.style.width = `${COLUMN_WIDTH}px`;
+    block.before(probe);
+    probe.append(block);
+    const height = block.getBoundingClientRect().height;
+    probe.before(block);
+    probe.remove();
+    return height;
+}
 
 /**
  * How tightly a page body may be set (jmkang 12-08: no slide left half empty). Each project is laid out at
- * each density - the type a step smaller and closer each time (Deck.astro, .slide.detail[data-density]) -
- * and the layout that scores best is kept: fewest slides, each slide under half full counting extra, the
+ * each density - the type a step smaller and closer each time, then the pictures lower (Deck.astro,
+ * .slide.detail[data-density]) - and the layout that scores best is kept: fewest slides, each slide under half full counting extra, the
  * plainest density on a tie.
  */
-const DENSITIES = [0, 1, 2];
+const DENSITIES = [0, 1, 2, 3];
 /** A slide filled less than this far down counts as half empty. */
 const HALF = 0.5;
 /** What one half-empty slide costs, in slides. */
 const HALF_COST = 0.75;
+/** How far over the two's average the slide before a half-empty last one may be held, tried in turn. */
+const SHARES = [0.06, 0.02, 0.1, -0.02, 0.14];
+
+/** A paragraph under a heading shorter than this is its lead line ("…는 다음과 같다"): it stays with what follows. */
+const LEAD_LINE = 90;
+
+/**
+ * What introduces `node` in its column and must not part from it: the headings just above it, and - before
+ * a list, a table or code - a short lead line between them and it.
+ */
+function leadOf(node) {
+    const lead = [];
+    let at = node.previousElementSibling;
+    if (!node.matches("p") && at?.matches("p") && at.getBoundingClientRect().height < LEAD_LINE && at.previousElementSibling?.matches(HEADING)) {
+        lead.unshift(at);
+        at = at.previousElementSibling;
+    }
+    while (at?.matches(HEADING)) {
+        lead.unshift(at);
+        at = at.previousElementSibling;
+    }
+    return lead;
+}
+
+/** A table of this many rows or fewer is kept whole: cut, it reads as two small tables. */
+const SHORT_TABLE = 5;
 
 /** No page needs this many slides: past it the layout is going round in circles, so it stops loudly. */
 const MOST_SLIDES = 60;
@@ -223,9 +270,13 @@ function layOut(project, stage, density, cap) {
         return run;
     };
     /** On to the next column: the right one, or the left one of a new slide. Headings left last go along. */
-    const next = () => {
+    const next = (led = false) => {
         const from = column();
-        const stranded = trailingHeadings(from);
+        // Headings left last go along; so does a short lead line under them where `led` says what moves on
+        // is a list, table or code it introduces ("규모" · "…기준으로 집계한 수치다." · the figures).
+        const tail = from.lastElementChild;
+        const lead = led && tail?.matches("p") && tail.getBoundingClientRect().height < LEAD_LINE ? leadOf(tail) : [];
+        const stranded = lead.length > 0 ? [...lead, tail] : trailingHeadings(from);
         // Only headings in the left column: the right one is no taller, so on to a new slide.
         if (columns.at === 0 && !(stranded.length > 0 && stranded.length === from.childElementCount)) columns.at = 1;
         else turn();
@@ -249,8 +300,26 @@ function layOut(project, stage, density, cap) {
             column().append(node);
             if (fits() || alone()) return;
             node.remove();
-            next();
+            next(node.matches("ul, ol, table, pre"));
         }
+    };
+
+    /**
+     * Where a cut would leave fewer than `parts.keep` units of a split block on one side (a table's last row
+     * alone atop a slide, say), the units just before the cut go on with it: none at all where the block
+     * has only just started, else as many as the other side needs while this side keeps as many. `placed`
+     * units are in the part so far, `index` is the one that did not fit. Returns the units taken out.
+     */
+    const carried = (parts, part, index, placed, first) => {
+        const keep = parts.keep ?? 1;
+        if (keep <= 1) return [];
+        const rest = parts.units.length - index;
+        let back = 0;
+        if (first && placed < keep) back = placed;
+        else if (rest < keep && placed - (keep - rest) >= keep) back = keep - rest;
+        const moving = parts.units.slice(index - back, index);
+        for (const unit of [...moving].reverse()) parts.remove(part, unit);
+        return moving;
     };
 
     /** A block in the columns; a list, a table or code longer than the room goes on piece by piece. */
@@ -265,28 +334,73 @@ function layOut(project, stage, density, cap) {
         }
         let part = parts.make();
         column().append(part);
-        for (const unit of parts.units) {
+        let placed = 0;
+        for (const [index, unit] of parts.units.entries()) {
             parts.add(part, unit);
-            if (fits()) continue;
+            if (fits()) {
+                placed += 1;
+                continue;
+            }
             parts.remove(part, unit);
-            if (parts.empty(part)) part.remove();
+            const moving = [...carried(parts, part, index, placed, part.isConnected && placed === index), unit];
+            const started = !parts.empty(part);
+            if (!started) part.remove();
             for (;;) {
-                next();
+                next(!started);
                 part = parts.make();
                 column().append(part);
-                parts.add(part, unit);
+                for (const one of moving) parts.add(part, one);
                 if (fits() || alone()) break;
-                parts.remove(part, unit);
+                for (const one of [...moving].reverse()) parts.remove(part, one);
                 part.remove();
             }
+            placed = moving.length;
         }
+    };
+
+    /**
+     * A whole-width row on to a new slide, with what introduces it rather than leave that ending this one:
+     * the headings just above it, or headings and the short lead line under them ("…총 7개의 뷰로 구성된다.").
+     */
+    const carryOn = (row) => {
+        row.remove();
+        const before = page.flow.lastElementChild;
+        const last = before?.matches(".detail-cols") ? [...before.querySelectorAll(".detail-col")].reverse().find((col) => col.childElementCount > 0) : undefined;
+        let lead = last === undefined ? [] : trailingHeadings(last);
+        const tail = last?.lastElementChild;
+        if (lead.length === 0 && tail?.matches("p") && tail.getBoundingClientRect().height < LEAD_LINE) {
+            const above = leadOf(tail);
+            if (above.length > 0) lead = [...above, tail];
+        }
+        turn();
+        if (lead.length > 0) {
+            column().append(...lead);
+            if (before.querySelector(".detail-col > *") === null) before.remove();
+            columns = undefined;
+        }
+        page.flow.append(row);
     };
 
     /** A whole-width block under what is on the slide, or atop a new one; a picture shrinks to the room. */
     const placeWide = (block) => {
+        // The headings that end the words above it are its own (a "구성" over its diagram): they come out of
+        // the column and stand over it, across the same width (a lead line under them stays in the column:
+        // moved too, it makes the part taller and sends more of them on to a slide of their own). The words
+        // above are then done: shared out over both columns now, as they will print, so the room under them
+        // is measured right.
+        const above = page.flow.lastElementChild;
+        let titles = [];
+        if (above?.matches(".detail-cols")) {
+            const last = [...above.querySelectorAll(":scope > .detail-col")].reverse().find((col) => col.childElementCount > 0);
+            titles = last === undefined ? [] : trailingHeadings(last);
+            for (const title of titles) title.remove();
+            if (above.querySelector(".detail-col > *") === null) above.remove();
+            else balance(above);
+        }
         columns = undefined;
         const row = document.createElement("div");
         row.className = "detail-wide";
+        row.append(...titles);
         // How full the slide is without it: moving it on would leave this one half empty.
         const before = page.flow.childElementCount > 0 ? fillOf(page) : 1;
         row.append(block);
@@ -319,27 +433,7 @@ function layOut(project, stage, density, cap) {
         const room = page.flow.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
         const splitHere = block.matches("table") && room > page.flow.clientHeight * 0.3;
         if (row !== page.flow.firstElementChild && !splitHere) {
-            row.remove();
-            // What introduces it goes along, rather than end the slide alone: the headings just above it,
-            // and a short lead line under them ("…는 다음과 같다").
-            const before = page.flow.lastElementChild;
-            const last = before?.matches(".detail-cols") ? [...before.querySelectorAll(".detail-col")].reverse().find((col) => col.childElementCount > 0) : undefined;
-            let lead = [];
-            if (last !== undefined) {
-                lead = trailingHeadings(last);
-                const tail = last.lastElementChild;
-                if (lead.length === 0 && tail?.matches("p") && tail.getBoundingClientRect().height < 90) {
-                    const above = trailingHeadings({ lastElementChild: tail.previousElementSibling });
-                    if (above.length > 0) lead = [...above, tail];
-                }
-            }
-            turn();
-            if (lead.length > 0) {
-                column().append(...lead);
-                if (before.querySelector(".detail-col > *") === null) before.remove();
-                columns = undefined;
-            }
-            page.flow.append(row);
+            carryOn(row);
             if (fits()) return;
         }
         if (graphic !== null) {
@@ -351,19 +445,29 @@ function layOut(project, stage, density, cap) {
         block.remove();
         let part = parts.make();
         row.append(part);
-        for (const unit of parts.units) {
+        let placed = 0;
+        for (const [index, unit] of parts.units.entries()) {
             parts.add(part, unit);
-            if (fits()) continue;
+            if (fits()) {
+                placed += 1;
+                continue;
+            }
             parts.remove(part, unit);
-            // Not even its first row went in: no header-only table left behind.
-            if (parts.empty(part)) part.parentElement.remove();
-            turn();
-            const again = document.createElement("div");
-            again.className = "detail-wide";
-            page.flow.append(again);
-            part = parts.make();
-            again.append(part);
-            parts.add(part, unit);
+            const moving = [...carried(parts, part, index, placed, placed === index), unit];
+            if (parts.empty(part)) {
+                // Not even its first rows went in: no header-only table left behind; it starts on the next
+                // slide with what introduces it.
+                carryOn(part.parentElement);
+            } else {
+                turn();
+                const again = document.createElement("div");
+                again.className = "detail-wide";
+                page.flow.append(again);
+                part = parts.make();
+                again.append(part);
+            }
+            for (const one of moving) parts.add(part, one);
+            placed = moving.length;
         }
     };
 
@@ -416,18 +520,23 @@ async function layOutBest(project, prepared) {
     let best;
     for (const density of DENSITIES) {
         let pages = await layOutCopy(project, prepared, density);
-        // A last slide under half full: the slide before it is held to about the two's average height, so
-        // what spills over shares the last one - two slides more than half full rather than one full and one
-        // nearly empty. Kept only where it keeps the count of slides and does fill the last one better.
+        // A last slide under half full: the slide before it is held to part of its height, so what spills over
+        // shares the last one - two slides more than half full rather than one full and one nearly empty.
+        // Several holds are tried, from about the two's average up (SHARES); the one that leaves the fuller of
+        // the two emptier slides is kept, and only where it keeps the count of slides.
         if (pages.length >= 2 && fillOf(pages.at(-1)) < HALF) {
-            const before = fillOf(pages.at(-2));
-            const fill = Math.min(0.95, Math.max(HALF + 0.05, (before + fillOf(pages.at(-1))) / 2 + 0.06));
-            const shared = await layOutCopy(project, prepared, density, { page: pages.length - 2, fill });
-            if (shared.length === pages.length && fillOf(shared.at(-1)) > fillOf(pages.at(-1))) {
-                for (const page of pages) page.slide.remove();
-                pages = shared;
-            } else {
-                for (const page of shared) page.slide.remove();
+            const average = (fillOf(pages.at(-2)) + fillOf(pages.at(-1))) / 2;
+            const lowOf = (laid) => Math.min(fillOf(laid.at(-2)), fillOf(laid.at(-1)));
+            for (const step of SHARES) {
+                const fill = Math.min(0.95, Math.max(HALF + 0.02, average + step));
+                const shared = await layOutCopy(project, prepared, density, { page: pages.length - 2, fill });
+                if (shared.length === pages.length && lowOf(shared) > lowOf(pages)) {
+                    for (const page of pages) page.slide.remove();
+                    pages = shared;
+                } else {
+                    for (const page of shared) page.slide.remove();
+                }
+                if (lowOf(pages) >= HALF) break;
             }
         }
         const score = scoreOf(pages);
@@ -437,30 +546,77 @@ async function layOutBest(project, prepared) {
         } else {
             for (const page of pages) page.slide.remove();
         }
-        // Nothing half empty at the plainest density: no reason to set it tighter.
-        if (best.score === best.pages.length) break;
     }
     return best.pages;
 }
 
 /**
- * A row whose words all stayed in the left column (what came next took the whole width, on the next
- * slide) shares them out over both columns, in reading order, rather than leave the right one empty.
+ * Shares a row's words out over its two columns, in reading order, so both end at about the same height:
+ * a row left with its right column short or empty (what came next took the whole width, or went on to the
+ * next slide) would otherwise leave a hole beside the left one. Parts move from the end of the left column
+ * to the top of the right one while that lowers the row - a part with the headings and lead line over it,
+ * a long list item by item - and never so that the slide spills.
  */
 function balance(row) {
     const [left, right] = row.querySelectorAll(":scope > .detail-col");
-    if (right.childElementCount > 0 || left.childElementCount < 2) return;
+    const flow = row.closest(".detail-flow");
+    const spills = () => flow !== null && flow.scrollHeight > flow.clientHeight + 1;
+    // Headings alone on the right (they head what comes next) count as an empty column: they go back to the
+    // end of the left one, and over again with the words below.
+    if (right.childElementCount > 0 && [...right.children].every((kid) => kid.matches(HEADING))) left.append(...right.children);
     // How far down a column's words reach (the columns themselves stretch to the row's height).
     const height = (col) => (col.lastElementChild === null ? 0 : col.lastElementChild.getBoundingClientRect().bottom - col.getBoundingClientRect().top);
+    const tall = () => Math.max(height(left), height(right));
     for (;;) {
         const last = left.lastElementChild;
-        if (left.childElementCount < 2 || height(left) - last.getBoundingClientRect().height < height(right)) break;
-        right.prepend(last);
+        if (last === null) break;
+        const group = last.matches(HEADING) ? [last] : [...leadOf(last), last];
+        // The left column keeps something more than headings.
+        const stays = [...left.children].slice(0, left.childElementCount - group.length);
+        if (stays.some((kid) => !kid.matches(HEADING))) {
+            const was = tall();
+            right.prepend(...group);
+            if (tall() < was - 1 && !spills()) continue;
+            left.append(...group);
+        }
+        if (last.matches("ul, ol")) splitList(last, left, right, tall, spills);
+        break;
     }
-    // A heading does not end the left column: it goes over with what it heads.
-    while (left.childElementCount > 1 && left.lastElementChild.matches(HEADING)) right.prepend(left.lastElementChild);
-    // Nothing but headings left on the left (a section of one paragraph): it stays whole there instead.
-    if ([...left.children].every((kid) => kid.matches(HEADING))) left.append(...right.children);
+    // A heading does not end the left column: it goes over with what it heads, room allowing.
+    while (left.childElementCount > 1 && left.lastElementChild.matches(HEADING)) {
+        const heading = left.lastElementChild;
+        right.prepend(heading);
+        if (spills()) {
+            left.append(heading);
+            break;
+        }
+    }
+}
+
+/**
+ * A list ending the left column, shared with the right one item by item: the last items go to the top of
+ * the right column, as many as lower the row most, at least two on each side.
+ */
+function splitList(list, left, right, tall, spills) {
+    const items = [...list.children];
+    if (items.length < 4) return;
+    const ordered = list.matches("ol");
+    const start = Number(list.getAttribute("start") ?? 1);
+    const rest = list.cloneNode(false);
+    right.prepend(rest);
+    let best = { moved: 0, height: tall() };
+    for (let moved = 1; moved <= items.length - 2; moved += 1) {
+        rest.prepend(items[items.length - moved]);
+        if (spills()) break;
+        if (moved >= 2 && tall() < best.height - 1) best = { moved, height: tall() };
+    }
+    // Back to the best share.
+    for (const item of [...rest.children].slice(0, rest.childElementCount - best.moved)) list.append(item);
+    if (best.moved === 0) {
+        rest.remove();
+        return;
+    }
+    if (ordered) rest.setAttribute("start", String(start + list.childElementCount));
 }
 
 /** How a block longer than its room is cut: a list by its items, a table by its rows, code by its lines. */
@@ -469,6 +625,9 @@ function splitter(block) {
         const start = Number(block.getAttribute("start") ?? 1);
         let count = 0;
         return {
+            // No item left alone at the foot of a column, nor carried alone to the next; a decision card
+            // (ul.adr: question, alternatives, reason, trade-off) is never cut at all.
+            keep: block.matches("ul.adr") ? block.childElementCount : 2,
             units: [...block.children],
             make: () => {
                 const list = block.cloneNode(false);
@@ -488,6 +647,8 @@ function splitter(block) {
     }
     if (block.matches("table") && block.tBodies.length === 1) {
         return {
+            // A table is never cut leaving one row alone on either side, and a short one is never cut at all.
+            keep: block.tBodies[0].rows.length <= SHORT_TABLE ? block.tBodies[0].rows.length : 2,
             units: [...block.tBodies[0].rows],
             make: () => {
                 const table = block.cloneNode(false);

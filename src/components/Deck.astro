@@ -830,6 +830,17 @@ const stillCaption = (shot: Shot): string =>
         margin: 6px 0 22px;
     }
 
+    /* A whole-width part under its own headings (deck-details.js moves them out of the column): the
+       headings across the top, the part centred under them. */
+    .detail-wide:has(> :is(h4, h5, h6)) {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .detail-wide > :is(h4, h5, h6) {
+        align-self: stretch;
+    }
+
     .detail-prose {
         color: var(--text);
         font-size: 19px;
@@ -1019,13 +1030,14 @@ const stillCaption = (shot: Shot): string =>
     }
 
     /* A page body set tighter where that spares a slide or a half-empty one (public/deck-details.js,
-       DENSITIES): the type a step smaller and closer each step, the pictures a little lower. */
+       DENSITIES): the type a step smaller and closer each step, the pictures a little lower. The last step
+       keeps the type and lowers only the pictures (RCS: its last slide held one paragraph). */
     .slide.detail[data-density="1"] .detail-prose {
         font-size: 18px;
         line-height: 1.68;
     }
 
-    .slide.detail[data-density="2"] .detail-prose {
+    .slide.detail:is([data-density="2"], [data-density="3"]) .detail-prose {
         font-size: 17px;
         line-height: 1.62;
     }
@@ -1034,7 +1046,7 @@ const stillCaption = (shot: Shot): string =>
         font-size: 15.5px;
     }
 
-    .slide.detail[data-density="2"] .detail-prose table {
+    .slide.detail:is([data-density="2"], [data-density="3"]) .detail-prose table {
         font-size: 15px;
     }
 
@@ -1044,6 +1056,10 @@ const stillCaption = (shot: Shot): string =>
 
     .slide.detail[data-density="2"] .detail-picture img {
         max-height: 480px;
+    }
+
+    .slide.detail[data-density="3"] .detail-picture img {
+        max-height: 420px;
     }
 
     .detail-picture figcaption {
