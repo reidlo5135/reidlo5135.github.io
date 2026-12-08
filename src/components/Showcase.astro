@@ -33,12 +33,12 @@ const label = {
                     {shot.slug === undefined ? (
                         <div class="picture">
                             <img src={shot.src} alt={shot.caption[lang]} width="2160" height="1350" loading={index < 3 ? "eager" : "lazy"} decoding="async" />
-                            {shot.video !== undefined && <video src={shot.video} poster={shot.src} muted playsinline preload="none" aria-hidden="true" data-clip />}
+                            {shot.video !== undefined && <video src={shot.video} poster={shot.src} data-until={shot.until} muted playsinline preload="none" aria-hidden="true" data-clip />}
                         </div>
                     ) : (
                         <a class="picture" href={projectPath(lang, shot.slug)} tabindex="-1">
                             <img src={shot.src} alt={shot.caption[lang]} width="2160" height="1350" loading={index < 3 ? "eager" : "lazy"} decoding="async" />
-                            {shot.video !== undefined && <video src={shot.video} poster={shot.src} muted playsinline preload="none" aria-hidden="true" data-clip />}
+                            {shot.video !== undefined && <video src={shot.video} poster={shot.src} data-until={shot.until} muted playsinline preload="none" aria-hidden="true" data-clip />}
                         </a>
                     )}
                     <span class="area" aria-hidden="true">{shot.area}</span>
@@ -149,10 +149,13 @@ const label = {
             }, wait);
         };
 
-        // A clip at its end: the next slide, once it has stood long enough and nobody holds it; else once more.
+        // A clip at its end - or at its data-until, where only its start makes the point: the next slide, once
+        // it has stood long enough and nobody holds it; else once more from the start.
         for (const slide of slides) {
             const clip: HTMLVideoElement | null = slide.querySelector<HTMLVideoElement>("[data-clip]");
-            clip?.addEventListener("ended", (): void => {
+            if (clip === null) continue;
+            const until: number = Number(clip.dataset.until ?? Number.POSITIVE_INFINITY);
+            const atEnd = (): void => {
                 if (slide.dataset.pos !== "0") return;
                 if (!held && !document.hidden && performance.now() - since >= CLIP_MIN_MS) {
                     show(at + 1);
@@ -161,6 +164,10 @@ const label = {
                 }
                 clip.currentTime = 0;
                 void clip.play().catch((): void => {});
+            };
+            clip.addEventListener("ended", atEnd);
+            clip.addEventListener("timeupdate", (): void => {
+                if (clip.currentTime >= until && !clip.paused) atEnd();
             });
         }
 

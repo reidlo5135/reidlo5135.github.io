@@ -201,6 +201,8 @@ export interface Showcase {
     readonly src: string;
     /** A silent clip that plays while its slide is in front (never by itself for reduced motion). */
     readonly video?: string;
+    /** Where the showcase stops the clip, in seconds, when only its start makes the point. */
+    readonly until?: number;
     readonly area: ShowcaseArea;
     readonly caption: Localized;
     /** One line of the work's key technology under the caption. */
@@ -247,6 +249,8 @@ const SHOWCASE_ALL: readonly Showcase[] = [
     {
         src: "/projects/rcs/ai.webp",
         video: "/projects/rcs/ai.webm",
+        // The chat line, the tool call's answer and the robot setting off (jmkang 12-08); the full 73 s loop is on the page.
+        until: 24,
         area: "AI COMMAND",
         caption: { ko: "Robot Control System · AI 탭 — 채팅 한 줄로 경유점 순회 주행", en: "Robot Control System · AI tab — a waypoint loop ordered in one chat line" },
         keywords: { ko: "Ollama · qwen3 8B · MCP 도구 호출 · MQTT.js · Three.js", en: "Ollama · qwen3 8B · MCP tool call · MQTT.js · Three.js" },
