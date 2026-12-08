@@ -428,11 +428,13 @@ export const CAREER: readonly Career[] = [
                         video: "/projects/rcs/ai.webm",
                         alt: { ko: "RCS AI 탭 — 채팅 한 줄로 경유점 4곳 순회 지시, 로컬 LLM이 MCP 도구 호출로 변환해 주행(영상, 3배속)", en: "RCS AI tab — one chat line orders a four-waypoint loop; a local LLM turns it into an MCP tool call and the robot drives it (video, 3x)" },
                     },
+                    { src: "/projects/rcs/ai-chat.webp", alt: { ko: "RCS AI 탭 — 채팅으로 지시한 순회 주행의 3번째 구간, 지시 원문과 진행 상황이 한 타임라인에 표시", en: "RCS AI tab — the third leg of a chat-ordered loop, the order and its progress on one timeline" } },
                     {
                         src: "/projects/rcs/drive.webp",
                         video: "/projects/rcs/drive.webm",
                         alt: { ko: "RCS Manual 탭 — 실시간 지도 생성과 함께 복도 일주 주행(영상, 6배속)", en: "RCS Manual tab — a corridor loop while the map is drawn from scratch (video, 6x)" },
                     },
+                    { src: "/projects/rcs/manual.webp", alt: { ko: "RCS Manual 탭 — 지도 위에 드래그로 찍은 경유점 3개를 차례로 주행, 1번 완료·2번 진행 중", en: "RCS Manual tab — three waypoints dragged onto the map, driven in turn: the first done, the second under way" } },
                 ],
                 period: "2026.04",
                 summary: {

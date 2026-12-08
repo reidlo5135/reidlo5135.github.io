@@ -148,8 +148,8 @@ flowchart LR
 로봇이 정지한 원인은 풋프린트 색상으로 표시한다. 안전 게이트에 의해 차단되면 빨간색, 코스트맵 충돌로 막히면 파란색으로 바뀌며, 차단 지점 좌표가 수신되면 해당 위치에 초록색 풋프린트를 추가로 표시한다.
 
 <figure>
-<img src="/projects/rcs/drive.webp" alt="RCS Manual 화면" width="1440" height="900" loading="lazy">
-<figcaption>Manual 화면 — 중앙에 상단 시점의 지도와 전역·지역 코스트맵, 경로를 배치하고, 좌측에 연결·명령·레이어 패널, 우측에 주행 상태·이벤트·조이스틱을 구성했다. 0.1.8을 로컬에서 실행하고 로봇 측에는 실제 스택(ros-amr-navigation의 내비게이션·MQTT 서버, slam_toolbox)을 연동했다. 로봇은 사무실 SLAM 지도의 벽면을 그대로 세운 Gazebo 월드 안의 TurtleBot3이며, 화면의 지도는 복도를 주행하며 처음부터 새로 매핑한 결과다. 복도 일주를 마친 직후 촬영했다.</figcaption>
+<img src="/projects/rcs/manual.webp" alt="RCS Manual 화면 — 드래그로 찍은 경유점 3개를 차례로 주행" width="2160" height="1350" loading="lazy">
+<figcaption>Manual 화면 — 중앙에 상단 시점의 지도와 전역·지역 코스트맵, 경유점 3개 및 경로를 배치하고, 좌측에 연결·명령·레이어 패널, 우측에 주행 상태·이벤트·조이스틱을 구성했다. 경유점은 지도 위를 드래그해 찍었고(주황 화살표가 목표 방향), 좌측 목록에서 1번은 완료, 2번은 진행 중으로 표시된다. 로봇이 1번 경유점 (3.06, 0)에 도착해 2번 (5.05, −1.50)으로 꺾어 가는 순간이다. 0.1.8을 로컬에서 실행하고 로봇 측에는 실제 스택(ros-amr-navigation의 내비게이션·MQTT 서버, slam_toolbox)을 연동했다. 로봇은 사무실 SLAM 지도의 벽면을 그대로 세운 Gazebo 월드 안의 TurtleBot3이며, 화면의 지도는 복도를 주행하며 새로 매핑한 결과다.</figcaption>
 </figure>
 
 ### 경유점 주행과 초기 위치
@@ -181,8 +181,8 @@ flowchart LR
 채팅 패널이 로봇에 직접 명령을 내리지는 않는다. LLM 호출과 로봇 제어 명령 실행은 모두 서버 측에서 처리한다. 우측 3D 장면은 MQTT 구독을 그대로 유지하므로, 누가 보낸 목표든 로봇의 경로와 위치를 실시간으로 확인할 수 있다.
 
 <figure>
-<img src="/projects/rcs/ai.webp" alt="RCS AI 탭 — 채팅 명령 기반 순회 주행과 주행 이벤트" width="1440" height="900" loading="lazy">
-<figcaption>AI 탭 — 맨 위 영상의 마지막 장면. 경유점 4개 순회가 "Completed all 4 waypoint goals"로 끝나고, 이어서 상태를 묻자 ping 응답과 왕복 시간(RTT)으로 답했다. 주행 진행은 초당 여러 번 들어오지만 한 줄로 갱신해 지시와 답변이 화면에서 밀려나지 않게 했다. 위 Manual 화면과 동일한 실제 스택 및 사무실 월드에서 촬영했다.</figcaption>
+<img src="/projects/rcs/ai-chat.webp" alt="RCS AI 탭 — 채팅으로 지시한 순회 주행의 진행" width="2160" height="1350" loading="lazy">
+<figcaption>AI 탭 — 채팅창에 "burger1을 map 기준 (2.5, 0) → (5.0, 0) → (5.0, -2.0) → (2.0, -2.0) 순서로 경유해서 한 바퀴 돌아줘"라고 입력하면 채팅 서버의 로컬 LLM(Ollama · qwen3 8B)이 경유점 4개짜리 주행 명령으로 바꾸고, 명령 전송·주행 시작·진행이 지시 아래 한 타임라인에 쌓인다. 주행 진행은 초당 여러 번 들어오지만 한 줄로 갱신해 지시가 화면에서 밀려나지 않게 했다. 로봇이 (5.0, 0)을 돌아 3번째 경유점 (5.0, −2.0)으로 내려가는 중이다. 위 Manual 화면과 동일한 실제 스택 및 사무실 월드에서 촬영했다.</figcaption>
 </figure>
 
 ### 실행 환경
