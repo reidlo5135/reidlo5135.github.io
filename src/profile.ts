@@ -990,8 +990,16 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
                 },
                 slug: "ros-amr-navigation",
             },
+            {
+                text: {
+                    ko: "RES: 단독 기획·설계한 제품을 Claude Code와 협업해 구현 — 커밋 676개 중 601개 공동 작성",
+                    en: "RES: a product planned and designed alone, built with Claude Code - 601 of its 676 commits co-authored",
+                },
+                slug: "res",
+            },
         ],
         items: [
+            { label: "Claude Code", icon: { logo: `${BRAND}claude/ffffff` } },
             { label: "MCP", icon: { logo: `${BRAND}modelcontextprotocol/ffffff` } },
             { label: "Ollama", icon: { logo: `${BRAND}ollama/ffffff` } },
         ],
