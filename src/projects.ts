@@ -1,9 +1,11 @@
+import type { MarkdownHeading } from "astro";
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
 
 import type { Lang } from "./i18n";
 import { projectPath } from "./i18n";
 import { WORK_SLUGS } from "./profile";
+import { DRAWN_IDS, SECTION_IDS, sectionNumber } from "./sections.mjs";
 
 type Project = CollectionEntry<"projects">;
 
@@ -58,4 +60,29 @@ export async function workPagesIn(lang: Lang): Promise<(slug: string | undefined
         if (korean.has(slug)) return { href: projectPath("ko", slug), korean: lang !== "ko" };
         return undefined;
     };
+}
+
+/**
+ * Stops the build on what would break a link or a page's order: two headings with one id, a heading taking
+ * a drawn section's id, a written "## 04"/"## 05" (they are drawn from data), numbered sections out of
+ * order, or a numbered section without its fixed id (a stale content cache).
+ */
+export function checkSections(id: string, headings: readonly MarkdownHeading[]): void {
+    const taken: Set<string> = new Set(DRAWN_IDS);
+    let last: number = 0;
+    for (const heading of headings) {
+        if (taken.has(heading.slug)) throw new Error(`${id}: the heading "${heading.text}" takes #${heading.slug}, which is taken - rename it`);
+        taken.add(heading.slug);
+        if (heading.depth !== 2) continue;
+        if (/^0[45]\s/.test(heading.text)) {
+            throw new Error(`${id}: "${heading.text}" - sections 04 and 05 are drawn from data (src/profile.ts, the page's ai), not written`);
+        }
+        const number = sectionNumber(heading.text);
+        if (number === undefined) continue;
+        if (heading.slug !== SECTION_IDS[number]) {
+            throw new Error(`${id}: "${heading.text}" has the id "${heading.slug}", not "${SECTION_IDS[number]}" - run \`astro sync --force\``);
+        }
+        if (Number(number) <= last) throw new Error(`${id}: the numbered sections are out of order at "${heading.text}"`);
+        last = Number(number);
+    }
 }

@@ -8,7 +8,7 @@ import type { TocEntry } from "./Sidebar.astro";
 import type { MarkdownHeading } from "astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, projectPath } from "../i18n";
-import { familyOf, slugOf } from "../projects";
+import { checkSections, familyOf, slugOf } from "../projects";
 import { WORK_SLUGS } from "../profile";
 
 interface Props {
@@ -27,6 +27,7 @@ const { Content, headings } = await render(project);
 const toc: TocEntry[] = headings
     .filter((heading: MarkdownHeading) => heading.depth === 2)
     .map((heading: MarkdownHeading): TocEntry => ({ slug: heading.slug, text: heading.text }));
+checkSections(project.id, headings);
 const family: CollectionEntry<"projects">[] = await familyOf(project, lang);
 const root: CollectionEntry<"projects"> = family[0] ?? project;
 // A work project's pages lead back to the work projects, the rest to the research & side projects.
