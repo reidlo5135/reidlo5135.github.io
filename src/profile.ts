@@ -302,8 +302,8 @@ export const AI_PRACTICE: readonly AiPractice[] = [
     {
         title: { ko: "화면은 Claude Design 시안부터", en: "Screens start as Claude Design mockups" },
         body: {
-            ko: "새 화면은 바로 구현하지 않고, 화면의 정체·실데이터·지켜야 할 판정 규율·앱 토큰 실값을 담은 설계 브리프를 Claude Design 캔버스에 보내 방향이 다른 시안을 먼저 받습니다. 고른 시안은 핸드오프(캔버스 원본·명세·구현 프롬프트)로 저장소에 들이고, Claude Code가 그 기준으로 구현합니다. RES 홈은 핸드오프 반입 11분 뒤 구현됐고, 월드 편집기는 시안 6장(4a–4f)과 데이터 모델 계약을 받은 날 구현됐습니다.",
-            en: "A new screen is not built straight away. A design brief - what the screen is for, the real data it has, the verdict rules it must keep, the app's actual tokens - goes to a Claude Design canvas, and mockups in different directions come back first. The chosen one enters the repo as a handoff (the canvas source, a spec and an implementation prompt), and Claude Code builds to it. The RES home screen was built 11 minutes after its handoff landed; the world editor was built the day its six mockups (4a-4f) and data-model contract arrived.",
+            ko: "새 화면은 목적·실데이터·판정 규칙·앱 토큰을 담은 브리프로 Claude Design 시안부터 받습니다. 고른 시안은 핸드오프(원본·명세·구현 프롬프트)로 저장소에 들이고, Claude Code가 그 기준으로 구현합니다. RES 홈은 핸드오프 반입 11분 뒤 구현됐습니다.",
+            en: "A new screen starts as Claude Design mockups, from a brief carrying its purpose, real data, verdict rules and the app's tokens. The chosen mockup enters the repo as a handoff (source, spec, implementation prompt) and Claude Code builds to it. The RES home screen was built 11 minutes after its handoff landed.",
         },
     },
     {
@@ -317,7 +317,7 @@ export const AI_PRACTICE: readonly AiPractice[] = [
         title: { ko: "외부 영향 작업의 단계별 승인", en: "Anything that leaves the machine is approved each time" },
         body: {
             ko: "실물 로봇 명령 전송, 위키 반영, 공개 저장소 push처럼 외부에 영향을 미치는 작업은 매번 직접 승인합니다. 작업 중 정립한 규칙(공유 체크아웃의 커밋 범위 등)은 세션 메모리에 기록해 다음 세션에서도 일관되게 이어갑니다.",
-            en: "Sending to a real robot, writing to the wiki and pushing to a public repo each wait for my approval. Rules a session learns on the job (such as what a commit may touch in a shared checkout) go into session memory for the next session.",
+            en: "Sending to a real robot, writing to the wiki and pushing to a public repo each wait for my approval. Rules learned on the job (such as what a commit may touch in a shared checkout) go into session memory.",
         },
     },
     {
@@ -331,7 +331,7 @@ export const AI_PRACTICE: readonly AiPractice[] = [
         title: { ko: "대규모 점검의 병렬 교차 검증", en: "Large checks run as many agents" },
         body: {
             ko: "저장소 전체 감사처럼 범위가 큰 점검은 여러 에이전트에 나눠 맡기고, 결과를 서로 교차 검증하게 합니다. 포트폴리오 PDF도 한·영 두 벌을 에이전트 6개가 나눠 검토했고, 지적 사항 중 다른 에이전트가 원본 해상도로 다시 확인한 것만 고쳤습니다.",
-            en: "Large checks such as a repository audit are split across many agents, and their findings are checked against each other. This portfolio's PDFs were reviewed that way: six agents split the Korean and English decks, and only the findings another agent confirmed at full resolution were fixed.",
+            en: "Large checks such as a repository audit are split across many agents that check each other's findings. Six agents reviewed this portfolio's two PDFs, and only findings another agent confirmed at full resolution were fixed.",
         },
     },
 ];

@@ -1886,7 +1886,7 @@ const stillCaption = (shot: Shot): string =>
         font-size: 16px;
     }
 
-    /* Five ways of working: three cards over two, the row filled both times. */
+    /* Ways of working, three to a row: five are three over two, the row filled both times; six are three over three. */
     .practices.three {
         grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 20px;
@@ -1898,7 +1898,7 @@ const stillCaption = (shot: Shot): string =>
         padding: 26px 30px;
     }
 
-    .practices.three .practice:nth-child(n + 4) {
+    .practices.three .practice:first-child:nth-last-child(5) ~ .practice:nth-child(n + 4) {
         grid-column: span 3;
     }
 
