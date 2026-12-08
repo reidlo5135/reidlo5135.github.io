@@ -707,7 +707,7 @@ sequenceDiagram
 - `error` is a catalogue code. There are 36: five shared, unprefixed codes spelled the same as VRR's (`not_found`, `method_not_allowed`, `invalid_request_body`, `invalid_parameter`, `internal_error`) and 31 RES-specific `res_` codes. The code alone tells a client which server to ask about it.
 - The catalogue holds the status, the fixed wording and the `source`; a call site holds only the code and a `detail` that is true of that one occurrence. A code that is not in the catalogue is a type error and does not compile.
 - `source` says where to look: the request, RES itself, VRR, the robot, or infrastructure. It is what lets the GUI tell apart two 503s: `res_gateway_silent` (VRR did not answer) and `res_gateway_database_unavailable` (VRR's run database could not be reached).
-- Postgres unique and foreign-key violations (23505 · 23503) are turned into catalogue codes by constraint name. An unanticipated constraint still answers a catalogued code rather than a 500, with the constraint name in `detail`.
+- Postgres unique violations (23505) are turned into catalogue codes by constraint name. An unanticipated constraint still answers a catalogued code rather than a 500, with the constraint name in `detail`. A foreign-key violation (23503) when recording an artifact version's provenance or release answers "robot not registered" if the constraint name contains `robot`, otherwise "version not found".
 - An unhandled exception returns only `500 internal_error` and a `request_id`. The stack goes to the log under the same `request_id`.
 - Errors Nest raises on its own (an unknown path, an unreadable body) are reshaped too. Left alone, their `error` field holds an HTTP phrase such as "Not Found" that looks like a code and matches none.
 - Messages are in English. The GUI branches on the code and writes its own operator wording; the server's message is the fallback for a code it does not know.
@@ -746,7 +746,7 @@ stateDiagram-v2
 
 ### GUI side (summary of the state and exception spec)
 
-The `docs/06` state and exception spec covers the GUI's states. Where the code has moved past the doc, this follows the code.
+The `docs/06` state and exception spec, in the parent repository, covers the GUI's states. Where the code has moved past the doc, this follows the code.
 
 - **Stream connection.** `idle → connecting → connected`, then `closed` or `error` on loss. It reconnects after 2 s and resends its subscriptions. The last data received is not cleared.
 - **Preflight has three states.** ok · fail · unknown, with fail in red and unknown in amber, so a reported fault and an unobserved value look different. The doc says an unknown e-stop also blocks Start; the code decided it does not, because VRR publishes no e-stop state today and blocking on it would refuse every drive forever. It stays on the panel as `N/A` so the gap is visible, and an unknown localization still blocks.
