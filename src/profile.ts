@@ -300,6 +300,13 @@ export const AI_PRACTICE: readonly AiPractice[] = [
         },
     },
     {
+        title: { ko: "화면은 Claude Design 시안부터", en: "Screens start as Claude Design mockups" },
+        body: {
+            ko: "새 화면은 바로 구현하지 않고, 화면의 정체·실데이터·지켜야 할 판정 규율·앱 토큰 실값을 담은 설계 브리프를 Claude Design 캔버스에 보내 방향이 다른 시안을 먼저 받습니다. 고른 시안은 핸드오프(캔버스 원본·명세·구현 프롬프트)로 저장소에 들이고, Claude Code가 그 기준으로 구현합니다. RES 홈은 핸드오프 반입 11분 뒤 구현됐고, 월드 편집기는 시안 6장(4a–4f)과 데이터 모델 계약을 받은 날 구현됐습니다.",
+            en: "A new screen is not built straight away. A design brief - what the screen is for, the real data it has, the verdict rules it must keep, the app's actual tokens - goes to a Claude Design canvas, and mockups in different directions come back first. The chosen one enters the repo as a handoff (the canvas source, a spec and an implementation prompt), and Claude Code builds to it. The RES home screen was built 11 minutes after its handoff landed; the world editor was built the day its six mockups (4a-4f) and data-model contract arrived.",
+        },
+    },
+    {
         title: { ko: "문서 기반 의사결정", en: "Decisions live in documents" },
         body: {
             ko: "의사결정 기록과 설계 문서를 사내 위키에 관리하고, 각 세션은 해당 문서를 근거로 작업합니다. 작업이 끝나면 바뀐 결정과 그 근거를 문서와 커밋에 남깁니다.",
