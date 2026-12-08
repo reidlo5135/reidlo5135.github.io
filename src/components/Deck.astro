@@ -1003,8 +1003,12 @@ const stillCaption = (shot: Shot): string =>
         align-items: center;
     }
 
+    /* Both sides auto, so a picture held to the height shrinks across too instead of being squashed (its
+       width and height attributes would otherwise keep the full width). */
     .detail-picture img {
         display: block;
+        width: auto;
+        height: auto;
         max-width: 100%;
         max-height: 560px;
         border: 1px solid var(--border);
