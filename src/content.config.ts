@@ -2,6 +2,24 @@ import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 
+/** A path under public/: the site and the deck both load it from the site's root. */
+const asset = z.string().startsWith("/");
+
+/** A figure that sizes the project in its page's header (00): "676" over "커밋". */
+const kpi = z.strictObject({ value: z.string().min(1), label: z.string().min(1), note: z.string().optional() });
+
+/**
+ * The one picture at the top of a project's own page: a clip, or a product screen (its dark version, the
+ * site being dark, its light one a click away). `caption` keeps the words of the body's figure it replaces.
+ */
+const hero = z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("video"), src: asset, poster: asset, alt: z.string().min(1), caption: z.string().optional() }),
+    z.strictObject({ kind: z.literal("image"), src: asset, light: asset.optional(), alt: z.string().min(1), caption: z.string().optional() }),
+]);
+
+/** Fields about the whole project: set on its own page, read by its tabs too. */
+const ROOT_ONLY = ["tagline", "contribution", "kpis", "hero", "core", "repo"] as const;
+
 // One Markdown file per project and language: src/content/projects/<lang>/<slug>.md
 const projects = defineCollection({
     loader: glob({ pattern: "**/*.md", base: "./src/content/projects" }),
@@ -23,6 +41,26 @@ const projects = defineCollection({
         category: z.enum(["application", "ros-package"]).optional(),
         /** The card's thumbnail on the home page (a path under public/); without it the card draws one. */
         cover: z.string().optional(),
+        // The header (00, plan step 2). All optional: the English pages and the pages not yet moved build as they are.
+        /** What the project is, in a line, over its summary. */
+        tagline: z.string().min(1).max(80).optional(),
+        /** My share of the work, beside role and period. */
+        contribution: z.string().min(1).optional(),
+        kpis: z.array(kpi).min(1).max(4).optional(),
+        hero: hero.optional(),
+        /** The research & side card's tools, picked from `stack` (at most five); without it the card takes `stack`. */
+        core: z.array(z.string()).min(1).max(5).optional(),
+        /** The public repository, apart from the other links: on every tab of the project. */
+        repo: z.strictObject({ href: z.url(), label: z.string().min(1) }).optional(),
+    }).superRefine((data, ctx): void => {
+        if (data.parent !== undefined) {
+            for (const key of ROOT_ONLY) {
+                if (data[key] !== undefined) ctx.addIssue({ code: "custom", path: [key], message: `${key} is about the whole project: set it on "${data.parent}", not on a tab` });
+            }
+        }
+        for (const item of data.core ?? []) {
+            if (!data.stack.includes(item)) ctx.addIssue({ code: "custom", path: ["core"], message: `"${item}" is not in stack - core picks from it` });
+        }
     }),
 });
 

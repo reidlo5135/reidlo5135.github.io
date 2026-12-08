@@ -43,6 +43,12 @@ interface Strings {
     readonly aiTeam: string;
     readonly copyEmail: string;
     readonly copied: string;
+    /** A project page's header (00, plan step 2). */
+    readonly keyFigures: string;
+    readonly contribution: string;
+    readonly theme: string;
+    readonly themeDark: string;
+    readonly themeLight: string;
 }
 
 export const STRINGS: Record<Lang, Strings> = {
@@ -84,6 +90,11 @@ export const STRINGS: Record<Lang, Strings> = {
         aiTeam: "AI 에이전트 팀",
         copyEmail: "이메일 주소 복사",
         copied: "복사했습니다",
+        keyFigures: "핵심 수치",
+        contribution: "기여도",
+        theme: "화면 테마",
+        themeDark: "다크",
+        themeLight: "라이트",
     },
     en: {
         title: "Junmo Kang — Robotics Product Engineer",
@@ -123,6 +134,11 @@ export const STRINGS: Record<Lang, Strings> = {
         aiTeam: "AI agents as a team",
         copyEmail: "Copy the e-mail address",
         copied: "Copied",
+        keyFigures: "Key figures",
+        contribution: "Contribution",
+        theme: "Screen theme",
+        themeDark: "Dark",
+        themeLight: "Light",
     },
 };
 

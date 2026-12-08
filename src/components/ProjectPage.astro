@@ -2,8 +2,10 @@
 import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
 import Base from "../layouts/Base.astro";
+import Kpis from "./Kpis.astro";
 import Mermaid from "./Mermaid.astro";
 import Panel from "./Panel.astro";
+import ProjectHero from "./ProjectHero.astro";
 import type { TocEntry } from "./Sidebar.astro";
 import type { MarkdownHeading } from "astro";
 import type { Lang } from "../i18n";
@@ -32,6 +34,13 @@ const family: CollectionEntry<"projects">[] = await familyOf(project, lang);
 const root: CollectionEntry<"projects"> = family[0] ?? project;
 // A work project's pages lead back to the work projects, the rest to the research & side projects.
 const isWork: boolean = WORK_SLUGS.has(slugOf(root));
+type Data = CollectionEntry<"projects">["data"];
+type ProjectLink = Data["links"][number];
+// The project's own page (not a design tab): the tagline, the figures and the picture are its.
+const isRoot: boolean = project.id === root.id;
+const head: Data = root.data;
+// The public repository is the project's: on every tab, once, ahead of the page's other links.
+const links: readonly ProjectLink[] = data.links.filter((link: ProjectLink): boolean => link.href !== head.repo?.href);
 ---
 
 <Base
@@ -60,12 +69,21 @@ const isWork: boolean = WORK_SLUGS.has(slugOf(root));
                     </nav>
                 )
             }
+            {isRoot && head.tagline !== undefined && <p class="tagline">{head.tagline}</p>}
             <p class="summary">{data.summary}</p>
             <dl>
                 <dt class="label">{t.role}</dt>
                 <dd>{data.role}</dd>
                 <dt class="label">{t.period}</dt>
                 <dd>{data.period}</dd>
+                {
+                    head.contribution !== undefined && (
+                        <>
+                            <dt class="label">{t.contribution}</dt>
+                            <dd>{head.contribution}</dd>
+                        </>
+                    )
+                }
                 <dt class="label">{t.stack}</dt>
                 <dd>
                     <ul class="chips">
@@ -73,13 +91,16 @@ const isWork: boolean = WORK_SLUGS.has(slugOf(root));
                     </ul>
                 </dd>
             </dl>
+            {isRoot && head.kpis !== undefined && <Kpis kpis={head.kpis} label={t.keyFigures} />}
             {
-                data.links.length > 0 && (
+                (head.repo !== undefined || links.length > 0) && (
                     <p class="links">
-                        {data.links.map((link: { label: string; href: string }) => <a href={link.href}>{link.label} ↗</a>)}
+                        {head.repo !== undefined && <a href={head.repo.href}>{head.repo.label} ↗</a>}
+                        {links.map((link: ProjectLink) => <a href={link.href}>{link.label} ↗</a>)}
                     </p>
                 )
             }
+            {isRoot && head.hero !== undefined && <ProjectHero lang={lang} hero={head.hero} />}
         </header>
         <div class="body">
             <Content />
@@ -128,6 +149,13 @@ const isWork: boolean = WORK_SLUGS.has(slugOf(root));
         background: var(--surface);
         color: var(--brand);
         box-shadow: 0 0 0 1px var(--border);
+    }
+
+    .tagline {
+        max-width: 920px;
+        margin: 0 0 6px;
+        font-size: 20px;
+        font-weight: 600;
     }
 
     .summary {

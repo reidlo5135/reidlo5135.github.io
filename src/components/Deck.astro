@@ -511,7 +511,7 @@ const stillCaption = (shot: Shot): string =>
                                                             <strong>{project.data.title}</strong>
                                                             <span class="side-summary">{project.data.summary}</span>
                                                             <span class="chips">
-                                                                {project.data.stack.map((item: string) => (
+                                                                {(project.data.core ?? project.data.stack).map((item: string) => (
                                                                     <span>{item}</span>
                                                                 ))}
                                                             </span>

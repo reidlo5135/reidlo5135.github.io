@@ -209,7 +209,7 @@ const stays = CAREER.map((career: Career) => ({
                                     <div class="job-foot">
                                         {/* The same tool icons as a work card: build tools with no logo (colcon, launch) stay on the page. */}
                                         <ul class="stack" aria-label={t.stack}>
-                                            {iconStack(data.stack).map((item: string) => {
+                                            {iconStack(data.core ?? data.stack).map((item: string) => {
                                                 const icon: SkillIcon = stackIcon(item);
                                                 return (
                                                     <li data-tip={item}>
