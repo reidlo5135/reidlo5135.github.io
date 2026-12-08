@@ -1,0 +1,52 @@
+# The résumé PDFs (scripts/resume-pdf.mjs) - kept apart from the public site's deploy (deploy.yml), which never
+# builds them. On a push or pull request that touches what they are made of, they are printed with
+# placeholders, which checks the pages still fit two A4 sheets. Run by hand (Actions → Résumé → Run workflow),
+# they are printed with the private fields from the repository's secrets and attached to the run.
+#
+# The repository is public, so any signed-in GitHub user can download a run's attachments; jmkang (12-08) is
+# fine with the contact details being seen there. They are never in the code, the site or gh-pages.
+name: Résumé
+
+on:
+  push:
+    branches: [main]
+    paths: [src/**, scripts/**, astro.config.mjs, package.json, package-lock.json, .github/workflows/resume.yml]
+  pull_request:
+    paths: [src/**, scripts/**, astro.config.mjs, package.json, package-lock.json, .github/workflows/resume.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resume:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Check the two pages (placeholders)
+        if: github.event_name != 'workflow_dispatch'
+        run: npm run pdf:resume -- --placeholders
+
+      - name: Print with the private fields
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RESUME_EMAIL: ${{ secrets.RESUME_EMAIL }}
+          RESUME_PHONE: ${{ secrets.RESUME_PHONE }}
+          RESUME_LINKEDIN: ${{ secrets.RESUME_LINKEDIN }}
+          RESUME_EDUCATION: ${{ secrets.RESUME_EDUCATION }}
+        run: npm run pdf:resume
+
+      - name: Attach the PDFs to the run
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: resume
+          path: output/resume/*.pdf
+          if-no-files-found: error
+          retention-days: 7
