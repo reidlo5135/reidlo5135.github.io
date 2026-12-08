@@ -1,7 +1,8 @@
 # The résumé PDFs (scripts/resume-pdf.mjs) - kept apart from the public site's deploy (deploy.yml), which never
 # builds them. On a push or pull request that touches what they are made of, they are printed with
-# placeholders, which checks the pages still fit two A4 sheets. Run by hand (Actions → Résumé → Run workflow),
-# they are printed with the private fields from the repository's secrets and attached to the run.
+# placeholders, which checks the pages still print whole on two or three A4 pages. Run by hand (Actions → Résumé → Run workflow),
+# they are printed with the private fields from the repository's secrets and attached to the run - all but the
+# photo, which is a local file (RESUME_PHOTO) and so only in a local print.
 #
 # The repository is public, so any signed-in GitHub user can download a run's attachments; jmkang (12-08) is
 # fine with the contact details being seen there. They are never in the code, the site or gh-pages.
@@ -29,7 +30,7 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - name: Check the two pages (placeholders)
+      - name: Check the pages (placeholders)
         if: github.event_name != 'workflow_dispatch'
         run: npm run pdf:resume -- --placeholders
 
@@ -40,6 +41,11 @@ jobs:
           RESUME_PHONE: ${{ secrets.RESUME_PHONE }}
           RESUME_LINKEDIN: ${{ secrets.RESUME_LINKEDIN }}
           RESUME_EDUCATION: ${{ secrets.RESUME_EDUCATION }}
+          RESUME_BIRTH: ${{ secrets.RESUME_BIRTH }}
+          RESUME_LOCATION: ${{ secrets.RESUME_LOCATION }}
+          RESUME_AWARDS: ${{ secrets.RESUME_AWARDS }}
+          RESUME_LANGUAGES: ${{ secrets.RESUME_LANGUAGES }}
+          RESUME_CERTIFICATES: ${{ secrets.RESUME_CERTIFICATES }}
         run: npm run pdf:resume
 
       - name: Attach the PDFs to the run

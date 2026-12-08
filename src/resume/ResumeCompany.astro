@@ -1,6 +1,7 @@
 ---
-// One company on the résumé: its name, role and dates, then each job with its page link (↗), its tools and
-// its lines. A job never breaks across pages.
+// One company on the résumé, as rows of the experience section: its heading (name, dates and length, role)
+// rides with its first job - and, for the first company, the section's name and the total length too - so a
+// page never ends on a heading. Each job: its title with the page link, its period, its tools and its lines.
 import type { Lang } from "../i18n";
 import type { Career, CareerProject, Localized } from "../profile";
 import type { Piece } from "./text";
@@ -16,44 +17,54 @@ export interface Job {
 interface Props {
     readonly lang: Lang;
     readonly career: Career;
-    /** "2026.02 – 현재" */
+    /** "2026.02 – 현재 · 11개월" */
     readonly when: string;
     readonly jobs: readonly Job[];
     readonly emphasis: readonly string[];
-    /** What the ↗ link is called for screen readers. */
+    /** What the page link is called. */
     readonly pageWord: string;
+    /** The section's name, on the first company only. */
+    readonly heading?: string | undefined;
+    /** "총 경력 3년 11개월", on the first company only. */
+    readonly total?: string | undefined;
 }
 
-const { lang, career, when, jobs, emphasis, pageWord }: Props = Astro.props;
+const { lang, career, when, jobs, emphasis, pageWord, heading, total }: Props = Astro.props;
 ---
 
-<div class="company">
-    <div class="company-head">
-        <h3>{career.company[lang]}</h3>
-        <span class="role">{career.role[lang]}</span>
-        <span class="when">{when}</span>
-    </div>
-    {
-        jobs.map((job: Job) => (
-            <article class="job">
-                <div class="job-head">
-                    <h4>
-                        {job.project.title[lang]}
-                        {job.url !== undefined && (
-                            <a class="deep" href={job.url} aria-label={`${job.project.title[lang]} · ${pageWord}`}>
-                                ↗
-                            </a>
-                        )}
-                    </h4>
-                    {job.project.period !== undefined && <span class="when">{job.project.period}</span>}
-                </div>
-                <p class="stack">{job.project.stack.join(" · ")}</p>
-                <ul class="lines">
-                    {job.lines.map((line: Localized) => (
-                        <li>{marked(line[lang], emphasis).map((piece: Piece) => (piece.strong ? <strong>{piece.text}</strong> : piece.text))}</li>
-                    ))}
-                </ul>
-            </article>
-        ))
-    }
-</div>
+{
+    jobs.map((job: Job, index: number) => (
+        <div class="row">
+            {index === 0 && heading !== undefined ? <h2>{heading}</h2> : <span />}
+            <div class="cell">
+                {index === 0 && total !== undefined && <p class="total">{total}</p>}
+                {index === 0 && (
+                    <div class="company-head">
+                        <h3>{career.company[lang]}</h3>
+                        <span class="when">{when}</span>
+                        <p class="role">{career.role[lang]}</p>
+                    </div>
+                )}
+                <article class="entry">
+                    <div class="entry-head">
+                        <h4>
+                            {job.project.title[lang]}
+                            {job.url !== undefined && (
+                                <a class="deep" href={job.url}>
+                                    {pageWord} ↗
+                                </a>
+                            )}
+                        </h4>
+                        {job.project.period !== undefined && <span class="when">{job.project.period}</span>}
+                    </div>
+                    <p class="sub">{job.project.stack.join(" · ")}</p>
+                    <ul class="lines">
+                        {job.lines.map((line: Localized) => (
+                            <li>{marked(line[lang], emphasis).map((piece: Piece) => (piece.strong ? <strong>{piece.text}</strong> : piece.text))}</li>
+                        ))}
+                    </ul>
+                </article>
+            </div>
+        </div>
+    ))
+}

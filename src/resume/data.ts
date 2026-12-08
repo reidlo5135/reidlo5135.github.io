@@ -14,24 +14,32 @@ export const RESUME: ResumeData = {
     tracks: {
         product: {
             title: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" },
-            summary: ko("로봇·모빌리티 소프트웨어 경력 4년 차. ROS 2 로봇 런타임부터 NestJS·PostgreSQL 관리 서버, React·Three.js 관제·원격 운전 화면까지 기획·설계·구현 End-to-End 담당. 수송 차량 운행 데이터의 3사 FMS 연동 구조 설계·연동 ETL 개발. 단독 기획·설계 제품을 Claude Code 협업으로 구현(커밋 676개 중 601개 공동 작성), 역할별 멀티 세션 협업 운영"),
-            badges: [ko("RES 단독 · 커밋 676"), ko("단일 소스 웹·데스크톱·모바일"), ko("3사 FMS 연동 설계")],
+            headline: ko("안녕하세요! 로봇 제어부터 관제 화면까지 하나의 시스템으로 설계하는 엔지니어 {name}입니다."),
+            summary: ko("로봇·모빌리티 소프트웨어 경력 {years}입니다. ROS 2 로봇 런타임부터 NestJS·PostgreSQL 관리 서버, React·Three.js 관제·원격 운전 화면까지 기획·설계·구현을 End-to-End로 맡고 있습니다. 수송 차량 운행 데이터를 AI 배차 엔진에 연결하는 3사 FMS 연동 구조를 설계하고 연동 ETL을 개발했습니다. 혼자 기획·설계한 제품을 Claude Code와 협업해 구현하며, 역할별 멀티 세션 협업을 운영합니다."),
             skillOrder: ["frontend", "backend", "robotics", "ai"],
-            emphasis: ["End-to-End", "NestJS", "PostgreSQL", "React", "Three.js", "관제·원격 운전", "3사 FMS 연동", "Claude Code", "멀티 세션", "4년 차"],
+            emphasis: [
+                "End-to-End", "NestJS", "PostgreSQL", "React", "Three.js", "관제·원격 운전", "3사 FMS 연동", "Claude Code", "멀티 세션", "{years}",
+                "3사 데이터 연동", "Python ETL", "OEE·CTE·FEE", "CAN 매니저", "TCP/IP", "React 관제 웹", "MQTT ↔ ROS 2", "GPS ↔ SLAM", "MQTT 브리징 노드",
+            ],
         },
         embedded: {
             title: { ko: "Robotics Software Engineer (ROS 2 · Embedded Control)", en: "Robotics Software Engineer (ROS 2 · Embedded Control)" },
-            summary: ko("실차·시뮬레이션 ROS 2 로봇 소프트웨어 개발 3년 이상. Nav2 없이 코스트맵·경로 계획·BT 내비게이터를 C++17로 직접 구현한 AMR 내비게이션 스택 단독 개발. 팀 개발 골프 카트의 SocketCAN CAN 매니저(50ms 재전송·1초 워치독) 작성, 이 제어 파이프라인으로 골프장 실차 주행 시험 진행. GPS↔SLAM 좌표 정합 노드 설계·구현"),
-            badges: [ko("C++ 32,639줄 내비 스택"), ko("CAN 매니저 1,707줄"), ko("골프장 실차 주행 시험")],
+            headline: ko("안녕하세요! ROS 2로 로봇과 실차의 내비게이션·제어를 직접 구현하는 엔지니어 {name}입니다."),
+            summary: ko("로봇·모빌리티 소프트웨어 경력 {years}이며, 그중 실차·시뮬레이션 ROS 2 개발이 3년 이상입니다. Nav2 없이 코스트맵·경로 계획·BT 내비게이터를 C++17로 직접 구현한 AMR 내비게이션 스택(C++ 32,639줄)을 혼자 개발했습니다. 팀 개발 골프 카트에서는 SocketCAN CAN 매니저(1,707줄, 50ms 재전송·1초 워치독)를 작성했고, 이 제어 파이프라인으로 골프장 실차 주행 시험을 진행했습니다. GPS ↔ SLAM 좌표 정합 노드도 설계·구현했습니다."),
             skillOrder: ["robotics", "backend", "frontend", "ai"],
-            emphasis: ["C++17", "ROS 2", "Nav2 없이", "SocketCAN", "CAN", "워치독", "epoll", "UART", "실차 주행 시험", "GPS↔SLAM"],
+            emphasis: [
+                "C++17", "ROS 2", "Nav2 없이", "SocketCAN", "CAN", "워치독", "epoll", "UART", "실차 주행 시험", "{years}",
+                "50ms 재전송", "Ackermann", "TCP/IP", "MQTT ↔ ROS 2", "GPS ↔ SLAM", "MQTT 브리징 노드", "Python ETL",
+            ],
+            // By when each ended, newest first: RES (2026.10), the navigation stack (2026.07), RCS (2026.04).
+            currentOrder: ["res", "ros-amr-navigation", "ros-rcs"],
         },
     },
     skills: [
-        { area: "robotics", label: { ko: "Robotics & Embedded", en: "Robotics & Embedded" }, items: ["ROS 2 (rclcpp · rclpy)", "rclc", "Nav2", "slam_toolbox", "BehaviorTree.CPP", "C++17", "C", "SocketCAN", "epoll", "Gazebo", "GoogleTest"] },
+        { area: "robotics", label: { ko: "Robotics & Embedded", en: "Robotics & Embedded" }, items: ["ROS 2 (rclcpp · rclpy)", "rclc", "Nav2", "slam_toolbox", "BehaviorTree.CPP", "C++17", "C", "CMake", "SocketCAN", "UART", "epoll", "Gazebo", "GoogleTest"] },
         { area: "backend", label: { ko: "Backend & Data", en: "Backend & Data" }, items: ["NestJS", "Node.js", "PostgreSQL", "Vitest", "Python", "Pandas", "MSSQL", "MQTT", "WebSocket", "TCP/IP"] },
         { area: "frontend", label: { ko: "Frontend & 3D", en: "Frontend & 3D" }, items: ["TypeScript", "React", "Three.js", "React Three Fiber", "Zustand", "TanStack Query", "Electron", "Capacitor", "Qt 6", "MQTT.js"] },
-        { area: "ai", label: { ko: "AI & Infra", en: "AI & Infra" }, items: ["Claude Code", "MCP", "Ollama", "Docker"] },
+        { area: "ai", label: { ko: "AI & Infra", en: "AI & Infra" }, items: ["Claude Code", "MCP", "Ollama", "Docker", "Linux (Ubuntu)", "Git"] },
     ],
     projects: [
         {
@@ -43,9 +51,9 @@ export const RESUME: ResumeData = {
                     ko("단독 기획·설계 후 Claude Code 협업 구현: 커밋 676개 중 601개 공동 작성, 설계·구현 문서 73편"),
                 ],
                 embedded: [
-                    ko("로봇별 C++17·ROS 2 런타임 NRR 개발: 제어·주행 기록과 스트리밍 프로세스 분리, 시뮬레이션 로봇 구동"),
+                    ko("로봇별 C++17·ROS 2 런타임 NRR 개발: 제어·주행 기록·스트리밍 프로세스 분리, 시뮬레이션 로봇 구동"),
                     ko("rosbridge 제거 후 NRR stream WebSocket 전환, QoS·토픽·메시지 타입을 NRR 소유로 일원화"),
-                    ko("P·R·N·D 기어 게이트로 cmd_vel 20Hz 발행 제어, 정지 후 600ms만 0 twist를 보내 발행 충돌 방지"),
+                    ko("P·R·N·D 기어 게이트로 cmd_vel 20Hz 발행 제어, 정지 후 600ms만 0 twist 발행해 명령 충돌 방지"),
                 ],
             },
         },
@@ -74,7 +82,7 @@ export const RESUME: ResumeData = {
                 embedded: [
                     ko("Nav2 의존 없이 코스트맵·A*·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현(17개 패키지)"),
                     ko("Gazebo 실시간 매핑 중 7개 경유점 순환 주행 확인: Lifecycle 순차 기동·코스트맵 재구성"),
-                    ko("주행 막힘 시 보고 주체별 단계적 복구(최대 4회)·전방 0.22m 스캔 안전 게이트 구현"),
+                    ko("주행 경로 막힘 시 보고 주체별 단계적 복구 전략(최대 4회)·전방 0.22m 스캔 안전 게이트 구현"),
                 ],
             },
         },
@@ -83,7 +91,7 @@ export const RESUME: ResumeData = {
             bullets: [
                 ko("K사 운행 데이터를 C사 AI 배차·경로 최적화 엔진에 연결하는 3사 데이터 연동 구조 설계"),
                 ko("C사 엔진 입력 규격 JSON으로 운행 기록 엑셀을 변환하는 Python ETL 개발(1차 연동)"),
-                ko("엑셀 변환·전달 단계를 없애기 위한 K사 운행 DB↔C사 엔진 API 직접 연동 설계(설계 단계까지 수행)"),
+                ko("엑셀 변환·전달 단계를 없애기 위한 K사 운행 DB ↔ C사 엔진 API 직접 연동 설계(설계 단계까지 수행)"),
             ],
         },
         {
@@ -97,8 +105,8 @@ export const RESUME: ResumeData = {
             slug: "ros-vehicle-control",
             bullets: {
                 product: [
-                    ko("골프장 실차 주행 시험에 쓰인 M사 골프 카트 팀 개발 중 CAN 매니저(can_manager) 작성"),
-                    ko("모터·배터리·구동·주행거리계 프레임 4종을 단일 차량 상태 토픽으로 통합, 가속·조향·제동 CAN 인코딩 구현"),
+                    ko("M사 골프 카트(골프장 실차 시험) 팀 개발에서 SocketCAN 기반 CAN 매니저(can_manager) 작성"),
+                    ko("모터·배터리·구동·주행거리계 프레임 4종을 단일 차량 상태 토픽으로 통합, 가속·조향·제동 CAN 인코딩"),
                     ko("비공개 차량 CAN 정의를 코드에서 분리, CAN id·factor·offset YAML 파라미터 수신 구조 설계"),
                 ],
                 embedded: [
@@ -114,7 +122,7 @@ export const RESUME: ResumeData = {
                 product: [
                     ko("TCP/IP 관제 명령을 ROS 2 작업으로 변환해 지시부터 완료 보고까지 연결하는 통합 컨트롤러 개발"),
                     ko("MQTT 관제 인터페이스·메시지 포맷 정의로 실내 시험에서 실외와 같은 작업 흐름 재현"),
-                    ko("차량 GPS 위치·작업 진행 상태를 실시간 표시해 운영자가 즉시 파악하는 React 관제 웹 개발"),
+                    ko("차량 GPS 위치와 작업 진행 상태를 실시간 시각화하는 React 관제 웹 개발"),
                 ],
                 embedded: [
                     ko("TCP/IP 관제 명령을 ROS 2 작업으로 변환해 지시부터 완료 보고까지 연결하는 통합 컨트롤러 개발"),
@@ -126,7 +134,7 @@ export const RESUME: ResumeData = {
         {
             slug: "wavem-5g-vehicle",
             bullets: [
-                ko("주행 시작·정지·일시정지·재개 명령을 실시간 전달하고 차량 상태를 회신하는 MQTT ↔ ROS 2 브리지 노드 구현"),
+                ko("주행 시작·정지·일시정지·재개 명령 실시간 전달·차량 상태 회신 MQTT ↔ ROS 2 브리지 노드 구현"),
                 ko("관리 노드·단일 launch container 구성으로 노드·프로세스 상태 확인·재시작·종료 일원화"),
             ],
         },
@@ -134,7 +142,7 @@ export const RESUME: ResumeData = {
             slug: "ros-gps-slam-conversion",
             bullets: [
                 ko("지도 파일 없이 기준점 2개·지도 하단 양 끝점 경위도로 GPS ↔ SLAM 상호 변환, 보정 노드 설계·구현"),
-                ko("새 현장은 YAML·launch 한 쌍 추가로 대응, 현장 파라미터 16개 YAML 분리·C++ → Python 재작성"),
+                ko("현장 파라미터 16개를 YAML로 분리하고 C++에서 Python으로 재작성해 신규 현장 추가 시 YAML·launch 한 쌍만으로 대응"),
             ],
         },
         {
@@ -152,10 +160,16 @@ export const RESUME: ResumeData = {
         },
     ],
     side: [
-        { slug: "ros-follow-navigation", line: ko("LaserScan 하나로 물체를 따라가는 추종 스택, Nav2·SLAM·지도 없이 스캔마다 반응하는 국소 추종") },
-        { slug: "ros-slam-mapper", line: ko("2D LiDAR SLAM 매퍼, 외부 SLAM 라이브러리 없이 스캔 매칭·포즈 그래프 C++17 구현") },
-        { slug: "ros-mqtt-bridge", line: ko("ROS 그래프를 2초마다 스캔해 토픽·서비스를 MQTT와 자동 연결, 토픽은 CDR 바이트 그대로 전달") },
-        { slug: "ros-teleop-twist", line: ko("키보드 원격 조종 노드, rclcpp 대신 micro-ROS용 rclc 위에 순수 C·pthread로 구현") },
+        {
+            slug: "ros-follow-navigation",
+            lines: [ko("Nav2·SLAM·지도 없이 단일 LaserScan만으로 실시간 반응하는 국소 물체 추종 스택"), ko("고른 물체를 정한 거리만큼 떨어져 따라가는 ROS 2 패키지 묶음")],
+        },
+        { slug: "ros-slam-mapper", lines: [ko("2D LiDAR와 휠 오도메트리로 점유 격자 지도를 그리는 SLAM 매퍼"), ko("외부 SLAM 라이브러리 없이 스캔 매칭·포즈 그래프를 C++17로 구현")] },
+        {
+            slug: "ros-mqtt-bridge",
+            lines: [ko("ROS 그래프를 2초마다 스캔해 토픽·서비스를 MQTT와 자동 연결"), ko("토픽은 CDR 바이트 그대로, 서비스는 request_id를 붙인 JSON 봉투로 전달")],
+        },
+        { slug: "ros-teleop-twist", lines: [ko("키보드 원격 조종 노드: rclcpp 대신 micro-ROS용 rclc 위에 순수 C·pthread로 구현")] },
     ],
 };
 
@@ -175,4 +189,14 @@ for (const entry of RESUME.projects) {
         if (lines.length < 2 || lines.length > 3) throw new Error(`resume: "${entry.slug}" (${track}) has ${lines.length} lines - two or three`);
     }
 }
-if (RESUME.side.length !== 4) throw new Error(`resume: ${RESUME.side.length} side projects - the page has room for four`);
+if (RESUME.side.length !== 4) throw new Error(`resume: ${RESUME.side.length} side projects - four`);
+for (const entry of RESUME.side) {
+    if (entry.lines.length < 1 || entry.lines.length > 2) throw new Error(`resume: side project "${entry.slug}" has ${entry.lines.length} lines - one or two`);
+}
+for (const track of TRACKS) {
+    const order: readonly string[] | undefined = RESUME.tracks[track].currentOrder;
+    const current: string[] = (CAREER[0]?.projects ?? []).flatMap((project: CareerProject): string[] => (project.slug === undefined ? [] : [project.slug]));
+    if (order !== undefined && [...order].sort().join() !== [...current].sort().join()) {
+        throw new Error(`resume: ${track}'s currentOrder must list the current company's jobs - ${current.join(", ")}`);
+    }
+}
