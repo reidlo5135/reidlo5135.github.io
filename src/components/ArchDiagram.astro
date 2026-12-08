@@ -38,7 +38,7 @@ const t = STRINGS[lang];
         nda !== undefined && (
             <p class="badge label">
                 {t.ndaBadge}
-                {!print && <span class="visually-hidden">{NDA_NOTE[nda][lang]}</span>}
+                {!print && <span class="visually-hidden">{` — ${NDA_NOTE[nda][lang]}`}</span>}
             </p>
         )
     }
