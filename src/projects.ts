@@ -86,3 +86,13 @@ export function checkSections(id: string, headings: readonly MarkdownHeading[]):
         last = Number(number);
     }
 }
+
+/** A page laid out in 01-05 ("## 01 기획 의도" …): its drawn sections 04 and 05 carry their numbers too. */
+export function isNumbered(headings: readonly MarkdownHeading[]): boolean {
+    return headings.some((heading: MarkdownHeading): boolean => heading.depth === 2 && sectionNumber(heading.text) !== undefined);
+}
+
+/** A drawn section's title: "04 문제 해결" on a numbered page, "문제 해결" on one not yet laid out in 01-05. */
+export function sectionTitle(number: "04" | "05", title: string, numbered: boolean): string {
+    return numbered ? `${number} ${title}` : title;
+}

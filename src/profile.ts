@@ -1056,7 +1056,7 @@ export const SIDE_FLOWS: Readonly<Record<string, readonly FlowStep[]>> = {
 };
 
 // Facts from the project pages, each checked against its lines (12-07); the RCS case's cause and fix are
-// from jmkang's own investigation (11-30), not yet written on the ros-rcs page.
+// from jmkang's own investigation (11-30). Each case is also its project page's section 04 (CaseSection).
 export const TROUBLESHOOTING: readonly Case[] = [
     {
         title: { ko: "RCS 지도에서 책상이 이중으로 보인 문제", en: "Doubled desks on the RCS map" },
@@ -1163,6 +1163,14 @@ export const TROUBLESHOOTING: readonly Case[] = [
         stack: ["ROS 2 Foxy", "Python", "rclpy", "C++"],
     },
 ];
+
+/** A project page's cases, in their order: its section 04 (CaseSection), the one source of their words. */
+export const casesFor = (slug: string): readonly Case[] => TROUBLESHOOTING.filter((item: Case): boolean => item.slug === slug);
+
+// Checked when the site builds: a page shows one case open and at most one folded (plan C).
+for (const slug of new Set(TROUBLESHOOTING.map((item: Case): string => item.slug))) {
+    if (casesFor(slug).length > 2) throw new Error(`${slug}: a project page shows two cases at most (one open, one folded)`);
+}
 
 // Principles the RES documents state, each where it shows (res-planning, res-server, res-client).
 export const PRINCIPLES: readonly Principle[] = [

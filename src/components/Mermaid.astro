@@ -17,6 +17,13 @@
     );
 
     if (blocks.length > 0) {
+        // A link to a part under the diagrams (the home page's cases → #troubleshooting) lands before they are
+        // drawn, and drawing them pushes it down: unless the reader has scrolled since, land on it again.
+        let moved: boolean = false;
+        const stop = (): void => {
+            moved = true;
+        };
+        for (const name of ["wheel", "touchmove", "keydown"] as const) window.addEventListener(name, stop, { once: true, passive: true });
         const { default: mermaid } = (await import(/* @vite-ignore */ MERMAID_URL)) as { default: MermaidApi };
         // The site is dark whatever the OS says, so the diagrams are too (the same colors as the deck's, deck-details.js).
         mermaid.initialize({
@@ -73,6 +80,9 @@
             });
             figure.prepend(open);
         }
+        const hash: string = decodeURIComponent(location.hash.slice(1));
+        const target: HTMLElement | null = hash === "" ? null : document.getElementById(hash);
+        if (!moved && target !== null) target.scrollIntoView();
     }
 </script>
 

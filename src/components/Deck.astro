@@ -597,7 +597,7 @@ const stillCaption = (shot: Shot): string =>
                                                             ))}
                                                         </span>
                                                         {href !== undefined && (
-                                                            <a class="more" href={href} hreflang={page?.korean ? "ko" : undefined}>
+                                                            <a class="more" href={`${href}#troubleshooting`} hreflang={page?.korean ? "ko" : undefined}>
                                                                 {page?.korean ? t.detailsKorean : t.details} → {shown(href)}
                                                             </a>
                                                         )}

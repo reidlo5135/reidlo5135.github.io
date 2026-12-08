@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
 import Base from "../layouts/Base.astro";
+import CaseSection from "./CaseSection.astro";
 import Kpis from "./Kpis.astro";
 import Mermaid from "./Mermaid.astro";
 import Panel from "./Panel.astro";
@@ -10,8 +11,9 @@ import type { TocEntry } from "./Sidebar.astro";
 import type { MarkdownHeading } from "astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, projectPath } from "../i18n";
-import { checkSections, familyOf, slugOf } from "../projects";
-import { WORK_SLUGS } from "../profile";
+import { checkSections, familyOf, isNumbered, sectionTitle, slugOf } from "../projects";
+import type { Case } from "../profile";
+import { WORK_SLUGS, casesFor } from "../profile";
 
 interface Props {
     readonly lang: Lang;
@@ -25,11 +27,6 @@ const t = STRINGS[lang];
 const data = project.data;
 const other: Lang = lang === "ko" ? "en" : "ko";
 const { Content, headings } = await render(project);
-// The page's own sections (its ## headings) for the sidebar's "on this page".
-const toc: TocEntry[] = headings
-    .filter((heading: MarkdownHeading) => heading.depth === 2)
-    .map((heading: MarkdownHeading): TocEntry => ({ slug: heading.slug, text: heading.text }));
-checkSections(project.id, headings);
 const family: CollectionEntry<"projects">[] = await familyOf(project, lang);
 const root: CollectionEntry<"projects"> = family[0] ?? project;
 // A work project's pages lead back to the work projects, the rest to the research & side projects.
@@ -41,6 +38,18 @@ const isRoot: boolean = project.id === root.id;
 const head: Data = root.data;
 // The public repository is the project's: on every tab, once, ahead of the page's other links.
 const links: readonly ProjectLink[] = data.links.filter((link: ProjectLink): boolean => link.href !== head.repo?.href);
+// Section 04 is the project's own page's: its cases (src/profile.ts), never a design tab's.
+const cases: readonly Case[] = isRoot ? casesFor(slugOf(project)) : [];
+const numbered: boolean = isNumbered(headings);
+const caseTitle: string = sectionTitle("04", t.troubleshooting, numbered);
+// The page's own sections (its ## headings), then the drawn ones, for the sidebar's "on this page".
+const toc: TocEntry[] = [
+    ...headings
+        .filter((heading: MarkdownHeading) => heading.depth === 2)
+        .map((heading: MarkdownHeading): TocEntry => ({ slug: heading.slug, text: heading.text })),
+    ...(cases.length > 0 ? [{ slug: "troubleshooting", text: caseTitle }] : []),
+];
+checkSections(project.id, headings);
 ---
 
 <Base
@@ -104,6 +113,7 @@ const links: readonly ProjectLink[] = data.links.filter((link: ProjectLink): boo
         </header>
         <div class="body">
             <Content />
+            <CaseSection lang={lang} cases={cases} title={caseTitle} />
         </div>
     </Panel>
     <Mermaid />
@@ -190,7 +200,7 @@ const links: readonly ProjectLink[] = data.links.filter((link: ProjectLink): boo
     }
 
     /* Lines of text stop at a readable length on a wide screen; pictures, clips and diagrams keep the full width. */
-    .body > :global(:is(p, ul, ol, table, blockquote, h2, h3, h4)) {
+    .body > :global(:is(p, ul, ol, dl, table, blockquote, h2, h3, h4, details)) {
         max-width: 920px;
     }
 

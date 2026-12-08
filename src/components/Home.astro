@@ -273,8 +273,10 @@ const stays = CAREER.map((career: Career) => ({
                                             <li>{name}</li>
                                         ))}
                                     </ul>
+                                    {/* Straight to the case on its page: its section 04 (CaseSection), drawn on the slug's own
+                                        page in every language that has it, so the Korean fallback has it too. */}
                                     {page !== undefined && (
-                                        <a class="more" href={`${page.href}`} hreflang={page.korean ? "ko" : undefined}>
+                                        <a class="more" href={`${page.href}#troubleshooting`} hreflang={page.korean ? "ko" : undefined}>
                                             {page.korean ? t.detailsKorean : t.details} →
                                         </a>
                                     )}
