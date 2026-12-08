@@ -170,7 +170,7 @@ export const PROFILE = {
 
 export const LINKS: readonly Link[] = [
     { label: "GitHub", href: "https://github.com/reidlo5135", icon: "github" },
-    { label: "LinkedIn", href: "https://www.linkedin.com/in/reidlo5135cr", icon: "linkedin" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/junmo-kang-b04812376", icon: "linkedin" },
     { label: "Blog", href: "https://reidlo-sw-develop.tistory.com/", icon: "blog" },
 ];
 
