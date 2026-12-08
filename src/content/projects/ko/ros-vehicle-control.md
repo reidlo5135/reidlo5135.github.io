@@ -11,18 +11,40 @@ links:
   - label: GitHub
     href: https://github.com/reidlo5135/ros-vehicle-control
 tab: 개요
+tagline: CAN으로 가속·조향·제동 명령을 받는 차량을 ROS 2에서 주행·제어하기 위한 Humble 워크스페이스
+kpis:
+  - value: "4개"
+    label: 패키지
+    note: 노드 3개 · 공유 라이브러리 1개
+  - value: "5,171줄"
+    label: C++
+    note: 42개 파일 · Linux can-utils에서 들여온 922줄 제외
+  - value: "1,707줄"
+    label: can_manager C++
+    note: 10개 파일
+  - value: "125개"
+    label: 파라미터 선언
+    note: can_manager 76 · motion_controller 43 · motion_validation 6
+hero:
+  kind: video
+  src: /projects/wavem/mgc.webm
+  poster: /projects/wavem/mgc.webp
+  alt: 자율·추종 주행 골프 카트 — 골프장 필드 실차 주행 시험(영상)
+  caption: "자율·추종 주행 골프 카트 필드 실차 주행 시험."
+repo:
+  href: https://github.com/reidlo5135/ros-vehicle-control
+  label: GitHub
 ---
 
 CAN 버스로 가속·조향·제동 명령을 받는 차량을 ROS 2로 제어하기 위한 워크스페이스다. 상위 모듈은 일반 로봇처럼 `/cmd_vel`만 발행하면 된다. 이 워크스페이스가 속도 명령을 차량이 해석할 수 있는 CAN 프레임으로 변환하고, 차량이 보내는 상태 프레임을 다시 ROS 토픽으로 발행한다. ROS 2 Humble 기반 C++17 패키지 4개(노드 3개, 공용 라이브러리 1개)로 구성되어 있다. 회사 업무로 팀에서 개발한 코드이며, 2026-02에 개인 GitHub로 옮겼다.
 
-<figure>
-<video src="/projects/wavem/mgc.webm" poster="/projects/wavem/mgc.webp" width="1440" height="900" controls muted loop playsinline autoplay preload="metadata"></video>
-<figcaption>자율·추종 주행 골프 카트 필드 실차 주행 시험.</figcaption>
-</figure>
+## 01 기획 의도
 
-## 무엇을 위한 워크스페이스인가
+### 풀려는 문제
 
 ROS 2의 경로 계획·원격 조종 노드는 속도를 `geometry_msgs/Twist`로 발행한다. 선속도는 m/s, 각속도는 rad/s 단위다. 반면 차량은 8바이트 CAN 프레임만 해석한다. 속도는 km/h와 기어로, 조향은 바퀴 각도(도)로, 제동은 압력으로 보내야 하며 신호마다 정수 raw 값과 factor·offset이 따로 정해져 있다. 상태 역시 같은 방식으로 모터 rpm, 배터리, 기어, 주행거리계가 여러 프레임에 나뉘어 수신된다.
+
+### 목표
 
 이 워크스페이스가 그 사이를 맡는다. 코드가 실제로 하는 일은 패키지별로 이렇다.
 
@@ -35,9 +57,56 @@ ROS 2의 경로 계획·원격 조종 노드는 속도를 `geometry_msgs/Twist`�
 
 쓰는 쪽은 같은 차량 위의 다른 ROS 2 모듈이다. 경로 계획·원격 조종은 `/cmd_vel`을, 지도 모듈은 현재 구역과 지오펜스까지의 거리를, 미션 관리는 미션 종류를 보낸다. 운영자는 지오펜스 감속을 켜고 끄고, 그 진행 상태를 받는다.
 
+### 범위와 제약 — 아직 없는 것
+
 차량의 CAN 정의(DBC)는 공개할 수 없는 자료다. 그래서 DBC로 만든 메시지 패키지 `can_msgs`와 C 구조체 패키지 `can_dbc`는 `.gitignore`로 저장소에서 뺐다. `can_manager`는 프레임마다 CAN id, factor, offset을 YAML 파라미터(`can.send.<frame>.id` 같은 키)로 받는다. 이 페이지도 차량과 CAN 신호는 일반적인 용어로만 적는다.
 
-## 주요 기능
+- **이 저장소만으로 하는 빌드.** `can_msgs`와 `can_dbc`가 `.gitignore`로 빠져 있다. 루트 README는 `can_dbc`를 구성 패키지로 적고 있다.
+- **라이선스와 패키지 설명.** `package.xml`에 `TODO: License declaration`과 `TODO: Package description`이 남아 있고, LICENSE 파일이 없다.
+- **CAN 소켓 상태 감시와 주기 전송.** `Adaptor`에 함수는 있지만 주석에 지금은 쓰지 않는다(currently not used)고 적혀 있다.
+
+## 02 설계 의도
+
+```mermaid
+flowchart LR
+    planner["경로 계획·원격 조종"]
+    safety["비상정지 소스"]
+    mapmod["지도 모듈"]
+    mission["미션 관리"]
+    operator["운영자"]
+    gps["GPS 수신기"]
+    subgraph ws["ros-vehicle-control"]
+        mc["motion_controller<br/>PID·Ackermann·지오펜스 감속"]
+        cm["can_manager<br/>R2C·C2R"]
+        mv["motion_validation<br/>거리 검증·칼만 필터"]
+        cu["can_utils<br/>SocketCAN 송수신"]
+    end
+    bus["차량 CAN 버스<br/>기본 채널 vcan0"]
+
+    planner -->|"/cmd_vel"| mc
+    safety -->|"/can/control/emergency"| mc
+    mapmod -->|"/map/position"| mc
+    mission -->|"/devices/mission/type"| mc
+    operator -->|"/motion/deceleration/activate"| mc
+    mc -->|"/motion/deceleration/status"| operator
+    mc -->|"/can/control/accelerate·steering·brake"| cm
+    cm -->|"/can/status/vehicle"| mc
+    cm -->|"/can/status/vehicle"| mv
+    gps -->|"/gps/fix"| mv
+    cm --- cu
+    cu <-->|"CAN 프레임"| bus
+```
+
+- **노드 셋은 토픽으로만 이어진다.** 퍼블리셔 5개, 구독 12개다. 서비스, 액션, TF는 없다.
+- **CAN 소켓을 여는 것은 `can_manager` 하나다.** `motion_controller`는 명령을 토픽으로 발행할 뿐 CAN을 직접 만지지 않는다. 차량 쪽 출입구가 한 곳이다.
+- **명령과 상태는 둘 다 캐시를 거친다.** 명령은 R2C가 저장하고 50ms 루프가 보낸다. 상태는 수신 스레드가 `VehicleStatus`에 쓰고 50ms 타이머가 발행한다.
+- **실행기.** `can_manager`는 ROS 콜백을 단일 스레드로 돌리고, CAN 채널 열기와 수신은 따로 띄운 스레드가 맡는다. 채널이 열릴 때까지 2초마다 다시 시도한다. `motion_controller`와 `motion_validation`은 `MultiThreadedExecutor`에 퍼블리셔·구독마다 콜백 그룹을 따로 둔다.
+- **폴더 규칙.** 세 노드 패키지는 같은 세 층으로 나뉜다. `presentation/`은 `rclcpp::Node`, `application/`은 로직, `domain/`은 파라미터와 엔티티다. 파라미터는 표 하나를 돌며 한꺼번에 선언한다.
+- **실행 단위.** 패키지마다 launch 파일 하나가 노드 하나를 띄우고 YAML 하나를 읽는다. 셋을 묶어 띄우는 launch는 이 저장소에 없다.
+
+노드 그래프·토픽·ROS ↔ CAN 브리지·DFD·시나리오·클래스 구조·안전 장치는 [시스템 설계](/projects/ros-vehicle-control-design/) 탭, PID 속도 제어·애커만 조향각 변환·지오펜스 자동 감속·주행 거리 검증의 계산 로직은 [제어 알고리즘](/projects/ros-vehicle-control-algorithms/) 탭에 정리했다.
+
+## 03 구현 과정
 
 ### `/cmd_vel`을 차량 명령으로
 
@@ -82,46 +151,7 @@ C2R는 커널 CAN 필터에 등록한 id만 받는다. 수신은 epoll로 기다
 
 `can_utils`는 SocketCAN raw 소켓을 감싼다. 수신부는 Linux can-utils의 candump를 바탕으로 만들었고, 채널 두 개까지 epoll 하나로 기다린다. 장치 오류가 나면 소켓을 닫고 2초 뒤 다시 연다. `Adaptor`는 CAN id별 콜백을 들고 있다가, 받은 8바이트를 DBC 구조체로 옮겨 넘긴다. 프레임 출력 함수는 can-utils의 `lib.c`를 들여와 쓴다. CMake 패키지로 내보내 다른 패키지가 `find_package(can_utils)`로 가져다 쓴다.
 
-## 한눈에 보는 구조
-
-```mermaid
-flowchart LR
-    planner["경로 계획·원격 조종"]
-    safety["비상정지 소스"]
-    mapmod["지도 모듈"]
-    mission["미션 관리"]
-    operator["운영자"]
-    gps["GPS 수신기"]
-    subgraph ws["ros-vehicle-control"]
-        mc["motion_controller<br/>PID·Ackermann·지오펜스 감속"]
-        cm["can_manager<br/>R2C·C2R"]
-        mv["motion_validation<br/>거리 검증·칼만 필터"]
-        cu["can_utils<br/>SocketCAN 송수신"]
-    end
-    bus["차량 CAN 버스<br/>기본 채널 vcan0"]
-
-    planner -->|"/cmd_vel"| mc
-    safety -->|"/can/control/emergency"| mc
-    mapmod -->|"/map/position"| mc
-    mission -->|"/devices/mission/type"| mc
-    operator -->|"/motion/deceleration/activate"| mc
-    mc -->|"/motion/deceleration/status"| operator
-    mc -->|"/can/control/accelerate·steering·brake"| cm
-    cm -->|"/can/status/vehicle"| mc
-    cm -->|"/can/status/vehicle"| mv
-    gps -->|"/gps/fix"| mv
-    cm --- cu
-    cu <-->|"CAN 프레임"| bus
-```
-
-- **노드 셋은 토픽으로만 이어진다.** 퍼블리셔 5개, 구독 12개다. 서비스, 액션, TF는 없다.
-- **CAN 소켓을 여는 것은 `can_manager` 하나다.** `motion_controller`는 명령을 토픽으로 발행할 뿐 CAN을 직접 만지지 않는다. 차량 쪽 출입구가 한 곳이다.
-- **명령과 상태는 둘 다 캐시를 거친다.** 명령은 R2C가 저장하고 50ms 루프가 보낸다. 상태는 수신 스레드가 `VehicleStatus`에 쓰고 50ms 타이머가 발행한다.
-- **실행기.** `can_manager`는 ROS 콜백을 단일 스레드로 돌리고, CAN 채널 열기와 수신은 따로 띄운 스레드가 맡는다. 채널이 열릴 때까지 2초마다 다시 시도한다. `motion_controller`와 `motion_validation`은 `MultiThreadedExecutor`에 퍼블리셔·구독마다 콜백 그룹을 따로 둔다.
-- **폴더 규칙.** 세 노드 패키지는 같은 세 층으로 나뉜다. `presentation/`은 `rclcpp::Node`, `application/`은 로직, `domain/`은 파라미터와 엔티티다. 파라미터는 표 하나를 돌며 한꺼번에 선언한다.
-- **실행 단위.** 패키지마다 launch 파일 하나가 노드 하나를 띄우고 YAML 하나를 읽는다. 셋을 묶어 띄우는 launch는 이 저장소에 없다.
-
-## 실행 환경
+### 실행 환경
 
 | 항목 | 내용 |
 | --- | --- |
@@ -136,7 +166,7 @@ flowchart LR
 
 README는 대상 하드웨어나 시뮬레이션에서 SocketCAN을 쓸 수 있는 환경을 요구한다. `can_msgs`와 `can_dbc`가 없으면 빌드되지 않는다.
 
-## 타임라인
+### 마일스톤
 
 git 이력은 회사 저장소의 소스를 옮긴 커밋 하나뿐이다. 그 전 날짜는 코드 주석의 작성자·날짜 태그에서 읽었다.
 
@@ -150,7 +180,7 @@ git 이력은 회사 저장소의 소스를 옮긴 커밋 하나뿐이다. 그 �
 | 날짜 없음 | `motion_validation`. CMake 버전 2.1.0으로 패키지 가운데 가장 높고, 브랜치 이름과 같다 |
 | 2026-02-27 | 개인 GitHub로 옮김. 커밋 하나, 브랜치 `humble/release/2.1.0` |
 
-## 규모
+### 규모
 
 2026-02-27 커밋 기준으로 집계한 수치다.
 
@@ -163,12 +193,6 @@ git 이력은 회사 저장소의 소스를 옮긴 커밋 하나뿐이다. 그 �
 - **설정·실행** — YAML 3개 184줄, launch 파일 3개 70줄, CMakeLists 4개 310줄.
 - **테스트** 0개. `package.xml`에 `ament_lint` 테스트 의존성만 있다.
 - **문서** — README 3개 166줄, `can_manager`의 Doxygen 설정.
-
-## 아직 없는 것
-
-- **이 저장소만으로 하는 빌드.** `can_msgs`와 `can_dbc`가 `.gitignore`로 빠져 있다. 루트 README는 `can_dbc`를 구성 패키지로 적고 있다.
-- **라이선스와 패키지 설명.** `package.xml`에 `TODO: License declaration`과 `TODO: Package description`이 남아 있고, LICENSE 파일이 없다.
-- **CAN 소켓 상태 감시와 주기 전송.** `Adaptor`에 함수는 있지만 주석에 지금은 쓰지 않는다(currently not used)고 적혀 있다.
 
 ## 내 역할
 

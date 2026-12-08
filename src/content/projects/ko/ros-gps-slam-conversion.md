@@ -11,13 +11,37 @@ links:
   - label: GitHub
     href: https://github.com/reidlo5135/gps_slam_conversion
 tab: 개요
+tagline: 실외 로봇의 SLAM 지도 좌표와 GPS 경위도를 서로 바꾸는 ROS 2 Foxy 패키지
+contribution: 회사 업무 — 커밋 46개 가운데 41개가 내 커밋(직접 쓴 33개 · PR 병합 8개), 다른 팀원 한 명이 커밋 5개를 더함
+kpis:
+  - value: "46"
+    label: 커밋
+    note: 내 커밋 41개 · 병합한 PR 8개
+  - value: "910줄"
+    label: Python 코드
+    note: launch·setup.py 포함 · C++ 시절 최대 1,499줄
+  - value: "16개"
+    label: 파라미터
+    note: 현장 지도마다 YAML 하나
+  - value: "3개"
+    label: ROS 패키지
+    note: 메타패키지 · 인터페이스 · 노드
+hero:
+  kind: diagram
+repo:
+  href: https://github.com/reidlo5135/gps_slam_conversion
+  label: GitHub
 ---
 
 실외 로봇이 SLAM 지도 위에서 아는 자기 위치를 GPS 경위도로, GNSS 수신기가 주는 경위도를 SLAM 지도 좌표로 바꾸는 ROS 2 패키지다. 회사 업무로 만들었다. 처음에는 C++로 짰고(2023-10 ~ 11), 2023-12에 Python 노드로 다시 썼다. GitHub 저장소 이름은 `gps_slam_conversion`이다.
 
-## 무엇을 위한 패키지인가
+## 01 기획 의도
+
+### 풀려는 문제
 
 실외 현장의 로봇은 SLAM 지도 위에서 자기 위치를 잡는다. 이 위치는 지도 좌표계의 미터 값이다. GNSS 수신기는 같은 위치를 경도·위도로 낸다. 두 값을 오가려면 SLAM 지도가 지구 위 어디에, 얼마나 기울어, 어떤 축척으로 놓였는지 알아야 한다.
+
+### 목표
 
 이 패키지는 그 셋을 현장에서 잰 몇 개의 점으로 구한다. 지도 파일은 읽지 않는다. 현장 지도마다 YAML 하나에 파라미터 16개를 적는다.
 
@@ -45,36 +69,14 @@ flowchart LR
 
 이 저장소에는 변환 노드와 서비스 정의만 있다. 위치를 내는 위치 추정 스택, GNSS 수신기 드라이버, 변환 결과를 쓰는 쪽은 저장소 밖에 있다. 현장에서 지도를 새로 따면 YAML과 launch 파일 한 쌍을 더하고 노드를 다시 띄운다.
 
-## 주요 기능
+### 범위와 제약 — 아직 없는 것
 
-### SLAM 위치를 경위도로
+저장소에 `TODO`로 남아 있는 것만 적는다.
 
-`/robot_pose`(`geometry_msgs/Pose`)를 받는다. 미터를 픽셀로 바꾼 뒤 경위도로 옮겨 `/slam_to_gps`(`sensor_msgs/NavSatFix`)로 발행한다. 타이머가 없다. 위치가 들어올 때마다 하나씩 발행한다.
+- 노드 패키지 `gps_slam_converter`의 설명. `package.xml`에 `TODO: Package description`으로 남아 있다.
+- 노드 패키지의 라이선스. `package.xml`과 `setup.py`에 `TODO: License declaration`으로 남아 있다. 메타패키지와 인터페이스 패키지는 Apache 2.0이다.
 
-### 경위도를 SLAM 좌표로
-
-`/ublox/fix`(`sensor_msgs/NavSatFix`)를 받아 SLAM 좌표로 바꾸고 `/gps_to_slam`(`geometry_msgs/Pose`)으로 발행한다.
-
-### 여러 점을 한 번에 — 변환 서비스
-
-`/gps_slam_converter/conversion` 서비스(`gps_slam_conversion_msgs/srv/Conversion`)다. 요청의 `conversion_target`이 변환할 방향을 정한다.
-
-| `conversion_target` | 요청 | 응답 |
-| --- | --- | --- |
-| `"SLAM"` | `gps_request_list` — 경위도 목록 | `slam_pose_response_list` — SLAM 포즈 목록 |
-| `"GPS"` | `slam_pose_request_list` — SLAM 포즈 목록 | `gps_response_list` — 경위도 목록 |
-
-서비스 정의는 첫 커밋 이후 바뀌지 않았다.
-
-### 기준점 두 개로 하는 현장 보정
-
-노드가 시작할 때 파라미터 16개를 읽어 한 번 보정한다. 회전각, 축마다의 픽셀당 미터, 정렬 사각형의 크기와 귀퉁이 경위도를 구해 메모리에 둔다. 실행 중에 파라미터를 바꾸는 콜백은 없다. 값을 바꾸면 노드를 다시 띄운다.
-
-### 현장별 설정과 launch
-
-`config/`의 YAML과 `launch/`의 launch 파일이 한 쌍이다. launch 파일은 노드 하나에 YAML 하나를 붙여 띄운다. 릴리스 브랜치에는 시험용 한 쌍과 실외 현장 지도 두 장의 설정이 있다.
-
-## 한눈에 보는 구조
+## 02 설계 의도
 
 ```mermaid
 flowchart LR
@@ -110,7 +112,38 @@ flowchart LR
 - **토픽 네 개는 `qos_profile_sensor_data`를 쓴다.** TF는 쓰지도 발행하지도 않는다.
 - **읽는 파일은 YAML 하나다.** 지도 이미지도, DB도, 쓰는 파일도 없다. 보정 결과는 메모리에만 있다.
 
-## 실행 환경
+패키지와 설치 구조, 파라미터, 노드와 실행 모델, 클래스 구조, 시나리오, DFD, C++에서 Python으로 이어진 이력은 [설계](/projects/ros-gps-slam-conversion-design/) 탭, 좌표계, 보정 순서, 양방향 변환 수식과 계산 예는 [좌표 변환 알고리즘](/projects/ros-gps-slam-conversion-algorithms/) 탭에 정리했다.
+
+## 03 구현 과정
+
+### SLAM 위치를 경위도로
+
+`/robot_pose`(`geometry_msgs/Pose`)를 받는다. 미터를 픽셀로 바꾼 뒤 경위도로 옮겨 `/slam_to_gps`(`sensor_msgs/NavSatFix`)로 발행한다. 타이머가 없다. 위치가 들어올 때마다 하나씩 발행한다.
+
+### 경위도를 SLAM 좌표로
+
+`/ublox/fix`(`sensor_msgs/NavSatFix`)를 받아 SLAM 좌표로 바꾸고 `/gps_to_slam`(`geometry_msgs/Pose`)으로 발행한다.
+
+### 여러 점을 한 번에 — 변환 서비스
+
+`/gps_slam_converter/conversion` 서비스(`gps_slam_conversion_msgs/srv/Conversion`)다. 요청의 `conversion_target`이 변환할 방향을 정한다.
+
+| `conversion_target` | 요청 | 응답 |
+| --- | --- | --- |
+| `"SLAM"` | `gps_request_list` — 경위도 목록 | `slam_pose_response_list` — SLAM 포즈 목록 |
+| `"GPS"` | `slam_pose_request_list` — SLAM 포즈 목록 | `gps_response_list` — 경위도 목록 |
+
+서비스 정의는 첫 커밋 이후 바뀌지 않았다.
+
+### 기준점 두 개로 하는 현장 보정
+
+노드가 시작할 때 파라미터 16개를 읽어 한 번 보정한다. 회전각, 축마다의 픽셀당 미터, 정렬 사각형의 크기와 귀퉁이 경위도를 구해 메모리에 둔다. 실행 중에 파라미터를 바꾸는 콜백은 없다. 값을 바꾸면 노드를 다시 띄운다.
+
+### 현장별 설정과 launch
+
+`config/`의 YAML과 `launch/`의 launch 파일이 한 쌍이다. launch 파일은 노드 하나에 YAML 하나를 붙여 띄운다. 릴리스 브랜치에는 시험용 한 쌍과 실외 현장 지도 두 장의 설정이 있다.
+
+### 실행 환경
 
 | 항목 | 내용 |
 | --- | --- |
@@ -133,7 +166,16 @@ source install/setup.bash
 ros2 launch gps_slam_converter test.launch.py
 ```
 
-## 타임라인
+### 마일스톤
+
+- **2023-10-24 · C++** — 첫 커밋. `rclcpp` 노드, `PositionConverter`, `Conversion.srv` 골격
+- **12-04 · Python** — C++ 소스를 지우고 `rclpy` 노드로 다시 씀
+- **12-05 ~ 07 · Python** — 기준점 두 개로 축마다 축척을 구하는 보정, 첫 실외 현장 launch, `slam_map_resolution` 파라미터. PR #7
+- **2024-03-29 ~ 05-26 · 리허설** — 변환 리허설 브랜치를 만들어 PR #8로 `main`에 병합
+- **2025-06-22 · v1.0.0** — 다른 팀원이 릴리스 브랜치에 소스 동결 커밋을 남김 (`setup.py` 0.1.3, 인터페이스 1.0.0)
+
+<details>
+<summary>전체 타임라인 (12개 항목)</summary>
 
 | 날짜 | 단계 | 내용 |
 | --- | --- | --- |
@@ -150,7 +192,9 @@ ros2 launch gps_slam_converter test.launch.py
 | 2024-11-10 | — | 다른 팀원이 두 번째 지도 설정을 더함 |
 | 2025-06-22 | v1.0.0 | 다른 팀원이 릴리스 브랜치에 소스 동결 커밋을 남김 (`setup.py` 0.1.3, 인터페이스 1.0.0) |
 
-## 규모
+</details>
+
+### 규모
 
 릴리스 브랜치의 v1.0.0 동결 커밋 기준으로 집계한 수치다.
 
@@ -160,13 +204,6 @@ ros2 launch gps_slam_converter test.launch.py
 - **C++ 시절** — 2023-11 말 가장 컸을 때 6개 파일 1,499줄.
 - **커밋** 46개(병합 9개), 병합한 PR 8개. 달별로는 2023년 10월 9, 11월 19, 12월 12, 2024년 3월 1, 4월 1, 5월 2, 11월 1, 2025년 6월 1개다.
 - **브랜치** 원격 11개.
-
-## 아직 없는 것
-
-저장소에 `TODO`로 남아 있는 것만 적는다.
-
-- 노드 패키지 `gps_slam_converter`의 설명. `package.xml`에 `TODO: Package description`으로 남아 있다.
-- 노드 패키지의 라이선스. `package.xml`과 `setup.py`에 `TODO: License declaration`으로 남아 있다. 메타패키지와 인터페이스 패키지는 Apache 2.0이다.
 
 ## 내 역할
 
