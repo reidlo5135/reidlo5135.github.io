@@ -27,3 +27,6 @@ pnpm-debug.log*
 # printed PDFs: the portfolio deck (output/portfolio/ - npx portfolio-pdf, a local build)
 # and the résumé with its temporary build (output/resume/ - npm run pdf:resume)
 output/
+
+# the résumé photo (RESUME_PHOTO in .env.resume) - private, never committed
+entry_photo.jpg
