@@ -18,12 +18,13 @@
 
     if (blocks.length > 0) {
         // A link to a part under the diagrams (the home page's cases → #troubleshooting) lands before they are
-        // drawn, and drawing them pushes it down: unless the reader has scrolled since, land on it again.
+        // drawn, and drawing them pushes it down: land on it again - only on a fresh visit (a reload or Back
+        // restores the reader's own place), while the part is still where the link put it, and nobody scrolled.
         let moved: boolean = false;
         const stop = (): void => {
             moved = true;
         };
-        for (const name of ["wheel", "touchmove", "keydown"] as const) window.addEventListener(name, stop, { once: true, passive: true });
+        for (const name of ["wheel", "touchmove", "keydown", "pointerdown"] as const) window.addEventListener(name, stop, { once: true, passive: true });
         const { default: mermaid } = (await import(/* @vite-ignore */ MERMAID_URL)) as { default: MermaidApi };
         // The site is dark whatever the OS says, so the diagrams are too (the same colors as the deck's, deck-details.js).
         mermaid.initialize({
@@ -53,6 +54,11 @@
             pre.replaceWith(figure);
         }
         // One broken diagram must not stop the others or the full-screen buttons.
+        const hash: string = decodeURIComponent(location.hash.slice(1));
+        const target: HTMLElement | null = hash === "" ? null : document.getElementById(hash);
+        const visit: PerformanceEntry | undefined = performance.getEntriesByType("navigation")[0];
+        const fresh: boolean = visit === undefined || (visit as PerformanceNavigationTiming).type === "navigate";
+        const landed: boolean = target !== null && Math.abs(target.getBoundingClientRect().top) < window.innerHeight / 2;
         await mermaid.run({ querySelector: "figure.mermaid", suppressErrors: true });
 
         // A diagram wider than the panel keeps its own size and scrolls; any diagram opens full screen.
@@ -80,9 +86,7 @@
             });
             figure.prepend(open);
         }
-        const hash: string = decodeURIComponent(location.hash.slice(1));
-        const target: HTMLElement | null = hash === "" ? null : document.getElementById(hash);
-        if (!moved && target !== null) target.scrollIntoView();
+        if (fresh && landed && !moved) target?.scrollIntoView();
     }
 </script>
 
