@@ -11,13 +11,35 @@ links:
   - label: GitHub
     href: https://github.com/reidlo5135/ros-mqtt-bridge
 tab: 개요
+tagline: ROS 그래프를 훑어 찾은 토픽과 서비스를 MQTT와 이어주는 ROS 2 Humble rclpy 노드
+contribution: 100% — 혼자 한 프로젝트, 커밋 1개 작성
+kpis:
+  - value: "1,000줄"
+    label: 패키지 소스
+    note: Python 5개 파일 · topic.py 565 · service.py 382
+  - value: "19개"
+    label: 파라미터
+    note: topic.py 15 · service.py 4
+  - value: "5개"
+    label: 클래스
+    note: dataclass 3개 · 클래스 2개
+  - value: "17개"
+    label: 추적 파일
+    note: 첫 커밋에서 더한 줄 1,397줄
+hero:
+  kind: diagram
+repo:
+  href: https://github.com/reidlo5135/ros-mqtt-bridge
+  label: GitHub
 ---
 
 ROS 2 Humble의 ROS 그래프와 MQTT 브로커를 잇는 rclpy 노드다. 이어줄 토픽과 서비스를 미리 적어 두지 않는다. 노드가 2초마다 그래프를 훑고, 찾은 토픽과 서비스의 타입을 그 자리에서 불러와 연결을 만들고 지운다. 저장소 안의 ROS 패키지 이름은 `ros_mqtt_bridge`, 노드 이름은 `dynamic_bridge`다.
 
 버전은 0.1.0이고 커밋은 하나다. `TODO.md`에 다음 할 일 다섯 가지가 남아 있다.
 
-## 무엇을 위한 패키지인가
+## 01 기획 의도
+
+### 무엇을 위한 패키지인가
 
 ROS 그래프 밖에 있는 MQTT 클라이언트가 ROS 토픽을 받고, ROS 토픽에 쓰고, ROS 서비스를 호출하게 하는 다리다. 무엇을 이을지는 설정 파일이 아니라 그래프가 정한다. 어떤 토픽에 다른 노드가 퍼블리셔나 구독을 갖고 있으면 브리지가 그 토픽을 잇는다. 그 노드가 사라지면 연결도 사라진다.
 
@@ -31,7 +53,67 @@ ROS 그래프 밖에 있는 MQTT 클라이언트가 ROS 토픽을 받고, ROS �
 
 그래서 MQTT 쪽 클라이언트도 같은 ROS 직렬화를 읽고 쓸 줄 알아야 한다. README의 운영 노트가 이 점을 적어 두었다.
 
-## 주요 기능
+### 범위와 제약 — 아직 없는 것
+
+`TODO.md`의 Next에 적어 둔 다섯 가지다. 모두 열려 있다.
+
+- **MQTT TLS, 인증서, last will 파라미터.** 지금은 TCP와 선택적인 사용자 이름·비밀번호뿐이다.
+- **포함 목록과 정규식 선택자.** 지금은 제외 목록으로만 고른다.
+- **액션 브리지.** goal·feedback·status·result를 잇는 설계와 구현. 지금은 액션 내부 서비스를 기본으로 뺀다.
+- **launch 테스트나 통합 테스트.** `package.xml`에 테스트 의존성만 적혀 있고 테스트 디렉터리는 없다.
+- **MQTT 페이로드 메타데이터 헤더.** 운영 환경에서 필요한지 검토하는 일. 지금 토픽 페이로드는 타입 정보 없이 직렬화 바이트만 싣는다.
+
+## 02 설계 의도
+
+### 한눈에 보는 구조
+
+```mermaid
+flowchart LR
+    yaml["params/bridge.yaml<br/>파라미터 19개"]
+    subgraph rosSide["ROS 2 그래프"]
+        pubNode["외부 퍼블리셔<br/>예 /X"]
+        subNode["외부 구독<br/>예 /cmd_vel"]
+        srvNode["서비스 서버<br/>예 /example_service"]
+        rosGraph["그래프 정보<br/>이름·타입·엔드포인트 QoS"]
+    end
+    subgraph proc["dynamic_bridge 프로세스 · Python"]
+        bridgeNode["DynamicBridge<br/>rclpy Node"]
+        svcBridge["DynamicServiceBridge"]
+        reg["연결 사전 4개<br/>RLock 하나로 보호"]
+        paho["paho-mqtt 클라이언트<br/>네트워크 스레드"]
+    end
+    broker["MQTT 브로커<br/>MQTT 3.1.1 · TCP"]
+    remote["원격 MQTT 클라이언트"]
+
+    yaml -->|"시작할 때 한 번"| bridgeNode
+    rosGraph -->|"scan_period_sec마다"| bridgeNode
+    bridgeNode -->|"스캔 위임"| svcBridge
+    bridgeNode --> reg
+    svcBridge --> reg
+    pubNode -->|"ROS 메시지"| bridgeNode
+    bridgeNode -->|"ROS 메시지"| subNode
+    svcBridge <-->|"요청·응답"| srvNode
+    bridgeNode <--> paho
+    svcBridge <--> paho
+    paho -->|"bridge/ros/... · CDR"| broker
+    broker -->|"bridge/mqtt/... · CDR"| paho
+    broker -->|"bridge/service/request/... · JSON"| paho
+    paho -->|"bridge/service/response/... · JSON"| broker
+    broker <--> remote
+```
+
+- **프로세스 하나, 노드 하나.** 실행 파일과 노드 이름이 모두 `dynamic_bridge`다. `main()`이 노드를 `MultiThreadedExecutor`에 올려 돌린다. launch 파일은 이 노드 하나를 패키지에 설치된 YAML과 함께 띄운다.
+- **처음에는 연결이 없다.** 늘 있는 것은 스캔 타이머 하나다. ROS 구독·퍼블리셔·서비스 클라이언트와 MQTT 구독은 스캔이 그래프를 보고 만들고 지운다. 연결은 사전 네 개에 든다. ROS → MQTT는 ROS 토픽으로, MQTT → ROS는 MQTT 토픽으로, 서비스는 서비스 이름과 MQTT 요청 토픽 두 가지로 찾는다.
+- **서비스는 따로 떼었다.** `DynamicServiceBridge`는 노드가 아닌 보통 클래스다. 노드, MQTT 클라이언트, 락을 `DynamicBridge`에게서 받아 함께 쓴다. 토픽은 `bridge/topic.py`, 서비스는 `bridge/service.py`에 있다.
+- **스레드는 두 갈래다.** executor 스레드가 스캔 타이머, ROS 구독 콜백, 서비스 응답을 맡는다. paho 네트워크 스레드가 MQTT 수신을 맡고, ROS 퍼블리시와 서비스 호출은 거기서 나간다.
+- **MQTT 수신은 서비스부터 본다.** 들어온 토픽이 서비스 요청 토픽이면 `DynamicServiceBridge`가 처리한다. 아니면 MQTT → ROS 토픽 연결에서 찾는다. 어느 쪽도 아니면 무시한다.
+- **상태는 메모리에만 있다.** 읽는 파일은 파라미터 YAML 하나이고, 쓰는 파일과 DB는 없다. 직접 정의한 메시지·서비스·액션도 없다. 밖으로 보이는 출력은 화면 로그뿐이다.
+
+[//]: # "그림: 브리지 로그(Bound ROS->MQTT 같은 줄)와 MQTT 구독 터미널을 나란히 놓은 실행 화면"
+
+탐색 루프, 바인딩 규칙, MQTT 토픽 템플릿, 직렬화, 서비스 봉투, 바인딩 수명, 파라미터, 클래스 구조, DFD, 오류 처리는 [설계 · 통신 규약](/projects/ros-mqtt-bridge-design/) 탭에 정리했다.
+
+## 03 구현 과정
 
 ### 네 방향
 
@@ -95,53 +177,7 @@ MQTT 클라이언트는 paho-mqtt 하나다. MQTT 3.1.1로 TCP에 붙는다. 연
 | 매핑 템플릿 | `ros_to_mqtt_template`, `mqtt_to_ros_template`, `mqtt_to_ros_service_request_template`, `ros_to_mqtt_service_response_template` |
 | 거르기 | `include_hidden_topics`, `excluded_topics`, `excluded_prefixes`, `excluded_services`, `excluded_service_prefixes` |
 
-## 한눈에 보는 구조
-
-```mermaid
-flowchart LR
-    yaml["params/bridge.yaml<br/>파라미터 19개"]
-    subgraph rosSide["ROS 2 그래프"]
-        pubNode["외부 퍼블리셔<br/>예 /X"]
-        subNode["외부 구독<br/>예 /cmd_vel"]
-        srvNode["서비스 서버<br/>예 /example_service"]
-        rosGraph["그래프 정보<br/>이름·타입·엔드포인트 QoS"]
-    end
-    subgraph proc["dynamic_bridge 프로세스 · Python"]
-        bridgeNode["DynamicBridge<br/>rclpy Node"]
-        svcBridge["DynamicServiceBridge"]
-        reg["연결 사전 4개<br/>RLock 하나로 보호"]
-        paho["paho-mqtt 클라이언트<br/>네트워크 스레드"]
-    end
-    broker["MQTT 브로커<br/>MQTT 3.1.1 · TCP"]
-    remote["원격 MQTT 클라이언트"]
-
-    yaml -->|"시작할 때 한 번"| bridgeNode
-    rosGraph -->|"scan_period_sec마다"| bridgeNode
-    bridgeNode -->|"스캔 위임"| svcBridge
-    bridgeNode --> reg
-    svcBridge --> reg
-    pubNode -->|"ROS 메시지"| bridgeNode
-    bridgeNode -->|"ROS 메시지"| subNode
-    svcBridge <-->|"요청·응답"| srvNode
-    bridgeNode <--> paho
-    svcBridge <--> paho
-    paho -->|"bridge/ros/... · CDR"| broker
-    broker -->|"bridge/mqtt/... · CDR"| paho
-    broker -->|"bridge/service/request/... · JSON"| paho
-    paho -->|"bridge/service/response/... · JSON"| broker
-    broker <--> remote
-```
-
-- **프로세스 하나, 노드 하나.** 실행 파일과 노드 이름이 모두 `dynamic_bridge`다. `main()`이 노드를 `MultiThreadedExecutor`에 올려 돌린다. launch 파일은 이 노드 하나를 패키지에 설치된 YAML과 함께 띄운다.
-- **처음에는 연결이 없다.** 늘 있는 것은 스캔 타이머 하나다. ROS 구독·퍼블리셔·서비스 클라이언트와 MQTT 구독은 스캔이 그래프를 보고 만들고 지운다. 연결은 사전 네 개에 든다. ROS → MQTT는 ROS 토픽으로, MQTT → ROS는 MQTT 토픽으로, 서비스는 서비스 이름과 MQTT 요청 토픽 두 가지로 찾는다.
-- **서비스는 따로 떼었다.** `DynamicServiceBridge`는 노드가 아닌 보통 클래스다. 노드, MQTT 클라이언트, 락을 `DynamicBridge`에게서 받아 함께 쓴다. 토픽은 `bridge/topic.py`, 서비스는 `bridge/service.py`에 있다.
-- **스레드는 두 갈래다.** executor 스레드가 스캔 타이머, ROS 구독 콜백, 서비스 응답을 맡는다. paho 네트워크 스레드가 MQTT 수신을 맡고, ROS 퍼블리시와 서비스 호출은 거기서 나간다.
-- **MQTT 수신은 서비스부터 본다.** 들어온 토픽이 서비스 요청 토픽이면 `DynamicServiceBridge`가 처리한다. 아니면 MQTT → ROS 토픽 연결에서 찾는다. 어느 쪽도 아니면 무시한다.
-- **상태는 메모리에만 있다.** 읽는 파일은 파라미터 YAML 하나이고, 쓰는 파일과 DB는 없다. 직접 정의한 메시지·서비스·액션도 없다. 밖으로 보이는 출력은 화면 로그뿐이다.
-
-[//]: # "그림: 브리지 로그(Bound ROS->MQTT 같은 줄)와 MQTT 구독 터미널을 나란히 놓은 실행 화면"
-
-## 실행 환경
+### 실행 환경
 
 | 항목 | 내용 |
 | --- | --- |
@@ -153,7 +189,7 @@ flowchart LR
 | 실행 | `ros2 launch ros_mqtt_bridge bridge.launch.py`는 설치된 YAML을 함께 넘긴다. `ros2 run ros_mqtt_bridge dynamic_bridge --ros-args --params-file params/bridge.yaml`로 직접 띄워도 된다 |
 | 로봇·시뮬레이터 | 저장소에 없다. 타입을 실행 중에 불러오므로 특정 메시지 패키지에 묶이지 않는다. 이을 메시지·서비스 타입은 브리지가 도는 환경에 설치되어 있어야 한다 |
 
-## 타임라인
+### 마일스톤
 
 | 날짜 | 버전 | 내용 |
 | --- | --- | --- |
@@ -170,7 +206,7 @@ flowchart LR
 
 브랜치는 `humble/develop/0.1.0` 하나이고 태그는 없다. 커밋이 하나라서 그 전의 작업 순서는 이력에 남아 있지 않다.
 
-## 규모
+### 규모
 
 마지막 커밋(2026-04-08) 기준으로 집계한 수치다.
 
@@ -183,16 +219,6 @@ flowchart LR
 - **그 밖** — README 125줄, TODO 18줄, CHANGELOG 12줄, YAML 31줄, `package.xml` 25줄, rosdep 스크립트 25줄.
 - **로그 호출** 26곳 (info 9, warning 13, error 3, warn 1).
 - **직접 정의한 인터페이스** 0개. **테스트** 0개.
-
-## 아직 없는 것
-
-`TODO.md`의 Next에 적어 둔 다섯 가지다. 모두 열려 있다.
-
-- **MQTT TLS, 인증서, last will 파라미터.** 지금은 TCP와 선택적인 사용자 이름·비밀번호뿐이다.
-- **포함 목록과 정규식 선택자.** 지금은 제외 목록으로만 고른다.
-- **액션 브리지.** goal·feedback·status·result를 잇는 설계와 구현. 지금은 액션 내부 서비스를 기본으로 뺀다.
-- **launch 테스트나 통합 테스트.** `package.xml`에 테스트 의존성만 적혀 있고 테스트 디렉터리는 없다.
-- **MQTT 페이로드 메타데이터 헤더.** 운영 환경에서 필요한지 검토하는 일. 지금 토픽 페이로드는 타입 정보 없이 직렬화 바이트만 싣는다.
 
 ## 내 역할
 
