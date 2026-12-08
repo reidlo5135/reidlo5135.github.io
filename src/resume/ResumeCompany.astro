@@ -1,0 +1,59 @@
+---
+// One company on the résumé: its name, role and dates, then each job with its page link (↗), its tools and
+// its lines. A job never breaks across pages.
+import type { Lang } from "../i18n";
+import type { Career, CareerProject, Localized } from "../profile";
+import type { Piece } from "./text";
+import { marked } from "./text";
+
+export interface Job {
+    readonly project: CareerProject;
+    readonly lines: readonly Localized[];
+    /** The project's page on the live site. */
+    readonly url: string | undefined;
+}
+
+interface Props {
+    readonly lang: Lang;
+    readonly career: Career;
+    /** "2026.02 – 현재" */
+    readonly when: string;
+    readonly jobs: readonly Job[];
+    readonly emphasis: readonly string[];
+    /** What the ↗ link is called for screen readers. */
+    readonly pageWord: string;
+}
+
+const { lang, career, when, jobs, emphasis, pageWord }: Props = Astro.props;
+---
+
+<div class="company">
+    <div class="company-head">
+        <h3>{career.company[lang]}</h3>
+        <span class="role">{career.role[lang]}</span>
+        <span class="when">{when}</span>
+    </div>
+    {
+        jobs.map((job: Job) => (
+            <article class="job">
+                <div class="job-head">
+                    <h4>
+                        {job.project.title[lang]}
+                        {job.url !== undefined && (
+                            <a class="deep" href={job.url} aria-label={`${job.project.title[lang]} · ${pageWord}`}>
+                                ↗
+                            </a>
+                        )}
+                    </h4>
+                    {job.project.period !== undefined && <span class="when">{job.project.period}</span>}
+                </div>
+                <p class="stack">{job.project.stack.join(" · ")}</p>
+                <ul class="lines">
+                    {job.lines.map((line: Localized) => (
+                        <li>{marked(line[lang], emphasis).map((piece: Piece) => (piece.strong ? <strong>{piece.text}</strong> : piece.text))}</li>
+                    ))}
+                </ul>
+            </article>
+        ))
+    }
+</div>

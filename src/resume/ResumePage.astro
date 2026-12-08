@@ -1,0 +1,214 @@
+---
+// The résumé: two A4 pages in the site's type and thin lines, turned light for paper. Built only when
+// BUILD_RESUME=true (astro.config.mjs injects this route then and only then - it is never on the public site)
+// and printed by scripts/resume-pdf.mjs, which first puts the contact details and education into the
+// [data-private] places (they are placeholders here, so nothing private is ever built).
+//
+// Page 1: header, summary, core skills, the current company. Page 2: the earlier companies, research and
+// side projects, education. Every line is text, so it can be selected and searched.
+import type { CollectionEntry } from "astro:content";
+import { getCollection } from "astro:content";
+import type { Lang } from "../i18n";
+import { STRINGS, projectPath } from "../i18n";
+import type { Career, CareerProject, Localized } from "../profile";
+import { CAREER, LINKS, PROFILE } from "../profile";
+import { slugOf } from "../projects";
+import ResumeCompany from "./ResumeCompany.astro";
+import type { Job } from "./ResumeCompany.astro";
+import { RESUME } from "./data";
+import type { ResumeProject, SideEntry, SkillArea, SkillRow, Track, TrackConfig } from "./schema";
+import { TRACKS, forTrack } from "./schema";
+import type { Piece } from "./text";
+import { marked } from "./text";
+import "./resume.css";
+
+export async function getStaticPaths() {
+    // Set by scripts/resume-pdf.mjs; Vite hands the build's environment to the page as import.meta.env.
+    const langs: string[] = String(import.meta.env.RESUME_LANGS ?? "ko").split(",").map((lang: string): string => lang.trim());
+    return langs.flatMap((lang: string) => TRACKS.map((track: Track) => ({ params: { lang, track } })));
+}
+
+const lang: Lang = Astro.params.lang as Lang;
+const track: Track = Astro.params.track as Track;
+const config: TrackConfig = RESUME.tracks[track];
+const t = STRINGS[lang];
+const SITE: string = "https://reidlo5135.github.io";
+
+type Word = "summary" | "skills" | "experience" | "side" | "education" | "page";
+const WORDS: Readonly<Record<Lang, Readonly<Record<Word, string>>>> = {
+    ko: { summary: "요약", skills: "핵심 기술", experience: "경력", side: "리서치 · 사이드 프로젝트", education: "학력", page: "상세" },
+    en: { summary: "Summary", skills: "Core skills", experience: "Experience", side: "Research & side projects", education: "Education", page: "Details" },
+};
+const words: Readonly<Record<Word, string>> = WORDS[lang];
+
+const pages: CollectionEntry<"projects">[] = await getCollection("projects");
+/** The project's page in this language where it has one, else the Korean one. */
+function pageOf(slug: string): CollectionEntry<"projects"> | undefined {
+    const find = (language: Lang): CollectionEntry<"projects"> | undefined =>
+        pages.find((page: CollectionEntry<"projects">): boolean => page.id.startsWith(`${language}/`) && slugOf(page) === slug);
+    return find(lang) ?? find("ko");
+}
+/** That page's address on the live site. */
+function urlOf(slug: string): string | undefined {
+    const page: CollectionEntry<"projects"> | undefined = pageOf(slug);
+    return page === undefined ? undefined : `${SITE}${projectPath(page.id.startsWith("en/") ? "en" : "ko", slug)}`;
+}
+
+const dotted = (month: string): string => month.replace("-", ".");
+const github: string = LINKS.find((link) => link.icon === "github")?.href ?? `https://github.com/${PROFILE.handle}`;
+const bare = (url: string): string => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+const byArea: Map<SkillArea, SkillRow> = new Map(RESUME.skills.map((row: SkillRow): [SkillArea, SkillRow] => [row.area, row]));
+const skills: SkillRow[] = config.skillOrder.map((area: SkillArea): SkillRow => {
+    const row: SkillRow | undefined = byArea.get(area);
+    if (row === undefined) throw new Error(`resume: no skills row "${area}"`);
+    return row;
+});
+
+interface Company {
+    readonly career: Career;
+    readonly when: string;
+    readonly jobs: readonly Job[];
+}
+const entryOf: Map<string, ResumeProject> = new Map(RESUME.projects.map((entry: ResumeProject): [string, ResumeProject] => [entry.slug, entry]));
+const companies: Company[] = CAREER.map(
+    (career: Career): Company => ({
+        career,
+        when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)}`,
+        jobs: career.projects.flatMap((project: CareerProject): Job[] => {
+            const entry: ResumeProject | undefined = project.slug === undefined ? undefined : entryOf.get(project.slug);
+            return entry === undefined || project.slug === undefined ? [] : [{ project, lines: forTrack(entry.bullets, track), url: urlOf(project.slug) }];
+        }),
+    }),
+).filter((company: Company): boolean => company.jobs.length > 0);
+// The current company fills page 1 under the summary and skills; the earlier ones open page 2.
+const current: Company | undefined = companies[0];
+const earlier: Company[] = companies.slice(1);
+
+interface Side {
+    readonly title: string;
+    readonly line: Localized;
+    readonly url: string | undefined;
+    readonly repo: string | undefined;
+}
+const side: Side[] = RESUME.side.map((entry: SideEntry): Side => {
+    const page: CollectionEntry<"projects"> | undefined = pageOf(entry.slug);
+    if (page === undefined) throw new Error(`resume: no project page "${entry.slug}"`);
+    return {
+        title: page.data.title,
+        line: entry.line,
+        url: urlOf(entry.slug),
+        repo: page.data.links.find((link: { readonly href: string }): boolean => link.href.startsWith("https://github.com/"))?.href,
+    };
+});
+---
+
+<!doctype html>
+<html lang={lang} data-resume={track}>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="viewport" content="width=device-width" />
+        <title>{`${PROFILE.name[lang]} — ${config.title[lang]}`}</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic+Coding:wght@400;700&display=block" />
+    </head>
+    <body>
+        <section class="sheet" data-sheet="1">
+            <header class="head">
+                <div class="who">
+                    <h1>{PROFILE.name[lang]}</h1>
+                    <p class="title">{config.title[lang]}</p>
+                </div>
+                <ul class="contact">
+                    <li><a data-private="email" href="mailto:email@example.com">email@example.com</a></li>
+                    <li><a data-private="phone" href="tel:01000000000">010-0000-0000</a></li>
+                    <li><a href={SITE}>{bare(SITE)}</a></li>
+                    <li><a href={github}>{bare(github)}</a></li>
+                    <li data-private-item="linkedin"><a data-private="linkedin" href="https://www.linkedin.com/">linkedin.com/in/…</a></li>
+                </ul>
+            </header>
+
+            <section class="block">
+                <h2>{words.summary}</h2>
+                <p class="summary">{marked(config.summary[lang], config.emphasis).map((piece: Piece) => (piece.strong ? <strong>{piece.text}</strong> : piece.text))}</p>
+                <ul class="badges">
+                    {config.badges.map((badge: Localized) => <li>{badge[lang]}</li>)}
+                </ul>
+            </section>
+
+            <section class="block">
+                <h2>{words.skills}</h2>
+                <table class="skills">
+                    <tbody>
+                        {
+                            skills.map((row: SkillRow) => (
+                                <tr>
+                                    <th scope="row">{row.label[lang]}</th>
+                                    <td>
+                                        {row.items.map((item: string, index: number) => (
+                                            <>
+                                                {index > 0 && <span class="dot"> · </span>}
+                                                {config.emphasis.includes(item) ? <strong>{item}</strong> : item}
+                                            </>
+                                        ))}
+                                    </td>
+                                </tr>
+                            ))
+                        }
+                    </tbody>
+                </table>
+            </section>
+
+            {
+                current !== undefined && (
+                    <section class="block">
+                        <h2>{words.experience}</h2>
+                        <ResumeCompany lang={lang} career={current.career} when={current.when} jobs={current.jobs} emphasis={config.emphasis} pageWord={words.page} />
+                    </section>
+                )
+            }
+        </section>
+
+        <section class="sheet" data-sheet="2">
+            <section class="block">
+                <h2>{words.experience}</h2>
+                {earlier.map((company: Company) => <ResumeCompany lang={lang} career={company.career} when={company.when} jobs={company.jobs} emphasis={config.emphasis} pageWord={words.page} />)}
+            </section>
+
+            <section class="block">
+                <h2>{words.side}</h2>
+                <ul class="side">
+                    {
+                        side.map((item: Side) => (
+                            <li>
+                                <span class="side-title">
+                                    {item.title}
+                                    {item.url !== undefined && (
+                                        <a class="deep" href={item.url} aria-label={`${item.title} · ${words.page}`}>
+                                            ↗
+                                        </a>
+                                    )}
+                                </span>
+                                <span class="side-line">{item.line[lang]}</span>
+                                {item.repo !== undefined && (
+                                    <a class="repo" href={item.repo}>
+                                        GitHub
+                                    </a>
+                                )}
+                            </li>
+                        ))
+                    }
+                </ul>
+            </section>
+
+            <section class="block">
+                <h2>{words.education}</h2>
+                <ul class="education" data-private="education">
+                    <li><span class="school">학교</span><span class="degree">학위</span><span class="when">YYYY.MM</span></li>
+                    <li><span class="school">학교</span><span class="degree">학위</span><span class="when">YYYY.MM</span></li>
+                </ul>
+            </section>
+        </section>
+    </body>
+</html>

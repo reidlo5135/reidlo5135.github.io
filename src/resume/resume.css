@@ -1,0 +1,410 @@
+/* The résumé on paper: the site's type, thin borders and mono labels, light for a black-and-white printer and a
+   pen in the margin. Two A4 pages: each .sheet is one page's content box (210 × 297 mm less the margins), so
+   scripts/resume-pdf.mjs can check each fits before printing. On screen the sheets show as paper. */
+
+@page {
+    size: A4;
+    margin: 12mm 14mm;
+}
+
+:root {
+    --ink: #0f172a;
+    --muted: #475569;
+    --faint: #64748b;
+    --surface: #f8fafc;
+    --line: #e2e8f0;
+    --accent: #037b96;
+    --navy: #1e293b;
+    --sans: "Pretendard", system-ui, sans-serif;
+    --mono: "Nanum Gothic Coding", ui-monospace, monospace;
+    /* A page's content box. */
+    --sheet-width: 182mm;
+    --sheet-height: 273mm;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    background: #e5e7eb;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 9.4pt;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+body {
+    margin: 0;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul {
+    margin: 0;
+    padding: 0;
+}
+
+ul {
+    list-style: none;
+}
+
+/* One page. On screen: a sheet of paper with its margins; printed: the page's content box. */
+.sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 4.2mm;
+    width: var(--sheet-width);
+    margin: 10mm auto;
+    background: #fff;
+    /* The page's margins drawn around it in white, and the paper's shadow. */
+    box-shadow:
+        0 0 0 12mm #fff,
+        0 2px 24px 12mm rgba(15, 23, 42, 0.12);
+}
+
+.sheet + .sheet {
+    margin-top: 34mm;
+}
+
+@media print {
+    html {
+        background: #fff;
+    }
+
+    .sheet {
+        margin: 0;
+        box-shadow: none;
+    }
+
+    .sheet + .sheet {
+        margin-top: 0;
+    }
+
+    .sheet[data-sheet="1"] {
+        break-after: page;
+    }
+}
+
+/* Header: the name and the track's title on the left, how to reach me on the right. */
+.head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 6mm;
+    padding-bottom: 3.2mm;
+    border-bottom: 1.4pt solid var(--navy);
+}
+
+h1 {
+    font-size: 21pt;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+}
+
+.title {
+    margin-top: 1.6mm;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.contact {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.6mm 5mm;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 8pt;
+    text-align: right;
+}
+
+.contact a {
+    color: var(--ink);
+}
+
+/* A section: its name as a small mono label over a hairline, as the site labels its parts. */
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: 2.2mm;
+}
+
+h2 {
+    display: flex;
+    align-items: center;
+    gap: 2.5mm;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+h2::after {
+    content: "";
+    flex: 1;
+    border-top: 0.5pt solid var(--line);
+}
+
+.summary {
+    color: var(--ink);
+    font-size: 9.6pt;
+    line-height: 1.55;
+}
+
+.summary strong,
+.lines strong,
+.skills strong {
+    font-weight: 700;
+}
+
+.badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2mm;
+}
+
+.badges li {
+    padding: 0.7mm 2.6mm;
+    border: 0.6pt solid color-mix(in srgb, var(--accent) 55%, var(--line));
+    border-radius: 1.4mm;
+    background: var(--surface);
+    color: var(--navy);
+    font-family: var(--mono);
+    font-size: 8pt;
+    font-weight: 700;
+}
+
+/* Core skills: four rows to scan in five seconds. */
+.skills {
+    width: 100%;
+    border: 0.6pt solid var(--line);
+    border-radius: 1.4mm;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--surface);
+}
+
+.skills th,
+.skills td {
+    padding: 1.3mm 3mm;
+    text-align: left;
+    vertical-align: top;
+}
+
+.skills tr + tr th,
+.skills tr + tr td {
+    border-top: 0.5pt solid var(--line);
+}
+
+.skills th {
+    width: 38mm;
+    color: var(--navy);
+    font-family: var(--mono);
+    font-size: 8pt;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.skills td {
+    color: var(--muted);
+    font-size: 8.8pt;
+}
+
+.skills strong {
+    color: var(--ink);
+}
+
+.dot {
+    color: var(--faint);
+}
+
+/* A company, then its jobs. */
+.company + .company {
+    margin-top: 2mm;
+}
+
+.company-head {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 3mm;
+    padding-bottom: 1mm;
+    border-bottom: 0.5pt solid var(--line);
+}
+
+h3 {
+    font-size: 11pt;
+    font-weight: 800;
+}
+
+.role {
+    color: var(--muted);
+    font-size: 8.6pt;
+}
+
+.when {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 8pt;
+    white-space: nowrap;
+}
+
+.job {
+    padding: 1.8mm 0 0 2.2mm;
+    break-inside: avoid;
+}
+
+.job-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 3mm;
+}
+
+h4 {
+    font-size: 9.8pt;
+    font-weight: 700;
+}
+
+/* The project's page on the portfolio site. */
+.deep {
+    margin-left: 1.2mm;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 8.6pt;
+    font-weight: 700;
+}
+
+.stack {
+    margin-top: 0.3mm;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 7.4pt;
+}
+
+.lines {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4mm;
+    margin-top: 0.8mm;
+}
+
+.lines li {
+    position: relative;
+    padding-left: 3.4mm;
+}
+
+/* The site's small square bullet, in the accent. */
+.lines li::before {
+    content: "";
+    position: absolute;
+    top: 0.62em;
+    left: 0.6mm;
+    width: 1.2mm;
+    height: 1.2mm;
+    background: var(--accent);
+}
+
+/* Research and side projects: one line each. */
+.side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8mm;
+}
+
+.side li {
+    display: grid;
+    grid-template-columns: 41mm 1fr auto;
+    align-items: baseline;
+    gap: 3mm;
+    break-inside: avoid;
+}
+
+.side-title {
+    font-family: var(--mono);
+    font-size: 8.4pt;
+    font-weight: 700;
+}
+
+.side-line {
+    color: var(--muted);
+    font-size: 8.6pt;
+}
+
+.repo {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 8pt;
+}
+
+/* Education: plain lines. */
+.education {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6mm;
+}
+
+.education li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 3mm;
+}
+
+.school {
+    font-weight: 700;
+}
+
+.degree {
+    color: var(--muted);
+}
+
+/* Page 1 holds a fixed amount - the summary, the skills and the current company - and has room to spare, so it
+   breathes more than page 2: wider gaps and rows, the same type. */
+.sheet[data-sheet="1"] {
+    gap: 6.4mm;
+}
+
+.sheet[data-sheet="1"] .block {
+    gap: 3mm;
+}
+
+.sheet[data-sheet="1"] .summary {
+    line-height: 1.75;
+}
+
+.sheet[data-sheet="1"] .skills th,
+.sheet[data-sheet="1"] .skills td {
+    padding: 2.2mm 3.2mm;
+}
+
+.sheet[data-sheet="1"] .job {
+    padding-top: 3.6mm;
+}
+
+.sheet[data-sheet="1"] .lines {
+    gap: 1.3mm;
+    margin-top: 1.6mm;
+}
+
+.sheet[data-sheet="1"] .lines,
+.sheet[data-sheet="1"] h4 {
+    font-size: 9.8pt;
+}

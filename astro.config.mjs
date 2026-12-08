@@ -2,6 +2,7 @@
 import { defineConfig } from "astro/config";
 import { satteri } from "@astrojs/markdown-satteri";
 import { PAGES, launchBrowser, pdfName, printPortfolio } from "./scripts/portfolio-pdf.mjs";
+import { resumeRoutes } from "./scripts/resume-route.mjs";
 import { cardLists, sectionIds } from "./src/sections.mjs";
 
 /**
@@ -65,5 +66,5 @@ export default defineConfig({
         // #design, "## 03 …" → #build (src/sections.mjs). The settings above still apply to it.
         processor: satteri({ hastPlugins: [sectionIds, cardLists] }),
     },
-    integrations: [portfolioPdfInDev()],
+    integrations: [portfolioPdfInDev(), resumeRoutes()],
 });
