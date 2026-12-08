@@ -160,6 +160,11 @@ const isWork: boolean = WORK_SLUGS.has(slugOf(root));
         margin-top: 40px;
     }
 
+    /* Lines of text stop at a readable length on a wide screen; pictures, clips and diagrams keep the full width. */
+    .body > :global(:is(p, ul, ol, table, blockquote, h2, h3, h4)) {
+        max-width: 920px;
+    }
+
     .body :global(h2) {
         scroll-margin-top: 24px;
         margin-top: 40px;
