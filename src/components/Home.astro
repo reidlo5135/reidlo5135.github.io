@@ -459,21 +459,60 @@ const stays = CAREER.map((career: Career) => ({
         inView.observe(clip);
     }
 
-    // A stack panel goes in on every card, but beside a screen only where it fits in the free height: tried,
-    // and taken back if the card grows. Tried again whenever the cards change width.
+    // A stack panel goes in on every card. Beside a screen it fills the height the screen leaves and no more:
+    // with its facts, else without, else the logos stay; then at the largest size (--k) that still fits, and
+    // what is left over goes mostly into its rows (--stretch), the rest as air above and below. A stacked
+    // card or a withheld work's blueprint grows with the panel, so there it takes a fixed size.
     const layered: HTMLElement[] = Array.from(document.querySelectorAll<HTMLElement>(".job.layered"));
+    const K_MAX: number = 1.35;
     const fit = (): void => {
         for (const card of layered) {
             const beside: boolean = getComputedStyle(card).gridTemplateColumns.trim().split(/\s+/).length > 1;
             card.classList.remove("fits", "bare");
+            card.style.removeProperty("--k");
+            card.style.removeProperty("--stretch");
             const before: number = card.offsetHeight;
-            const grew = (): boolean => beside && card.classList.contains("pictured") && card.offsetHeight > before + 1;
+            // Too big: the card grows, or a layer's pills wrap onto a second line.
+            const wrapped = (pills: HTMLElement): boolean => {
+                const first: Element | null = pills.firstElementChild;
+                return first instanceof HTMLElement && pills.offsetHeight > first.offsetHeight * 1.5;
+            };
+            const grew = (): boolean => card.offsetHeight > before || Array.from(card.querySelectorAll<HTMLElement>(".spec .pills")).some(wrapped);
             card.classList.add("fits");
+            if (!beside || !card.classList.contains("pictured")) {
+                card.style.setProperty("--k", card.offsetWidth > 700 ? "1.15" : "1");
+                continue;
+            }
             if (grew()) {
                 card.classList.add("bare");
             }
             if (grew()) {
                 card.classList.remove("fits", "bare");
+                continue;
+            }
+            let low: number = 1;
+            let high: number = K_MAX;
+            for (let step: number = 0; step < 7; step++) {
+                const mid: number = (low + high) / 2;
+                card.style.setProperty("--k", String(mid));
+                if (grew()) {
+                    high = mid;
+                } else {
+                    low = mid;
+                }
+            }
+            card.style.setProperty("--k", low.toFixed(3));
+            const spec: HTMLElement | null = card.querySelector<HTMLElement>(".spec");
+            const shown: HTMLElement[] = spec === null ? [] : Array.from(spec.children).filter((part: Element): part is HTMLElement => part instanceof HTMLElement && part.offsetHeight > 0);
+            const rows: number = spec?.querySelectorAll(".row").length ?? 0;
+            if (spec !== null && shown.length > 0 && rows > 0) {
+                const used: number = shown[shown.length - 1].getBoundingClientRect().bottom - shown[0].getBoundingClientRect().top;
+                const spare: number = spec.getBoundingClientRect().height - used;
+                const stretch: number = Math.min(14 * low, Math.max(0, (spare * 0.7) / (rows * 2)));
+                card.style.setProperty("--stretch", `${stretch.toFixed(1)}px`);
+                if (grew()) {
+                    card.style.removeProperty("--stretch");
+                }
             }
         }
     };
