@@ -25,6 +25,18 @@ const isWide = (block) =>
     block.matches("figure, [data-deck-wide], ul.brief") ||
     (block.matches("table") && !(block.rows.length <= 9 && Math.max(...[...block.rows].map((row) => row.cells.length)) <= 2));
 
+/**
+ * How tightly a page body may be set (jmkang 12-08: no slide left half empty). Each project is laid out at
+ * each density - the type a step smaller and closer each time (Deck.astro, .slide.detail[data-density]) -
+ * and the layout that scores best is kept: fewest slides, each slide under half full counting extra, the
+ * plainest density on a tie.
+ */
+const DENSITIES = [0, 1, 2];
+/** A slide filled less than this far down counts as half empty. */
+const HALF = 0.5;
+/** What one half-empty slide costs, in slides. */
+const HALF_COST = 0.75;
+
 /** No page needs this many slides: past it the layout is going round in circles, so it stops loudly. */
 const MOST_SLIDES = 60;
 
@@ -117,7 +129,7 @@ async function drawDiagrams() {
     mermaid.initialize({
         startOnLoad: false,
         theme: "base",
-        fontFamily: "Pretendard, system-ui, sans-serif",
+        fontFamily: "Pretendard, \"DejaVu Sans\", system-ui, sans-serif",
         flowchart: { htmlLabels: true },
         themeVariables: {
             background: "#0b0e10",
@@ -146,10 +158,11 @@ async function drawDiagrams() {
 }
 
 /** A new slide after `after`, in the project slide's frame: its sky, its bars, a body that must fit. */
-function slideAfter(project, after, id) {
+function slideAfter(project, after, id, density) {
     const slide = project.cloneNode(false);
     slide.className = "slide detail";
     slide.id = id;
+    if (density > 0) slide.dataset.density = String(density);
     slide.append(project.querySelector(".sky").cloneNode(true));
     const head = project.querySelector("header.bar").cloneNode(true);
     for (const h1 of head.querySelectorAll("h1")) {
@@ -174,15 +187,19 @@ function slideAfter(project, after, id) {
     return { slide, flow, eyebrow };
 }
 
-/** Lays one page body out onto slides after its project's slide; returns the slides. */
-function layOut(project, stage) {
+/**
+ * Lays one page body out onto slides after its project's slide; returns the slides. `cap` holds one slide
+ * (by its index) to part of its height, so what is left over is shared with the last slide (layOutBest).
+ */
+function layOut(project, stage, density, cap) {
     const pages = [];
     let page;
     let columns; // the two columns the words are going into on this slide, and which one is being filled
-    const fits = () => page.flow.scrollHeight <= page.flow.clientHeight + 1;
+    const capped = () => cap !== undefined && pages.length - 1 === cap.page;
+    const fits = () => page.flow.scrollHeight <= page.flow.clientHeight + 1 && (!capped() || fillOf(page) <= cap.fill);
     const turn = () => {
         if (pages.length >= MOST_SLIDES) throw new Error(`${project.id}: more than ${MOST_SLIDES} slides - the layout does not converge`);
-        page = slideAfter(project, pages.at(-1)?.slide ?? project, `${project.id}-${pages.length + 1}`);
+        page = slideAfter(project, pages.at(-1)?.slide ?? project, `${project.id}-${pages.length + 1}`, density);
         pages.push(page);
         columns = undefined;
     };
@@ -270,6 +287,8 @@ function layOut(project, stage) {
         columns = undefined;
         const row = document.createElement("div");
         row.className = "detail-wide";
+        // How full the slide is without it: moving it on would leave this one half empty.
+        const before = page.flow.childElementCount > 0 ? fillOf(page) : 1;
         row.append(block);
         page.flow.append(row);
         if (fits()) return;
@@ -289,8 +308,12 @@ function layOut(project, stage) {
             graphic.style.maxWidth = natural > 0 ? `min(100%, ${natural}px)` : "100%";
             return fits();
         };
-        // Room for most of it under the words: a little smaller rather than a new slide.
+        // Room for most of it under the words: a little smaller rather than a new slide. Where moving it on
+        // would leave this slide half empty, a diagram (drawn in lines, it reads smaller) may lose up to half
+        // its height and a picture two fifths.
         if (shrink(0.25)) return;
+        if (graphic !== null) graphic.style.cssText = drawn;
+        if (graphic !== null && before < HALF && shrink(graphic.matches("svg") ? 0.5 : 0.4)) return;
         if (graphic !== null) graphic.style.cssText = drawn;
         // A long table starts here when a good part of the slide is left, and goes on over the next.
         const room = page.flow.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
@@ -360,6 +383,66 @@ function layOut(project, stage) {
     return pages.filter((one) => one.flow.childElementCount > 0);
 }
 
+/** How far down its slide a page's words and figures reach, from 0 to 1. */
+function fillOf({ flow }) {
+    const top = flow.getBoundingClientRect().top;
+    let bottom = top;
+    for (const part of flow.querySelectorAll(".detail-col > *, .detail-wide > *")) bottom = Math.max(bottom, part.getBoundingClientRect().bottom);
+    return (bottom - top) / flow.clientHeight;
+}
+
+/** A layout's cost: its slides, and each one under half full again in part. */
+const scoreOf = (pages) => pages.length + HALF_COST * pages.filter((page) => fillOf(page) < HALF).length;
+
+/** Each picture loaded (or given up on after 20 s - it is then measured at the size it has). */
+const settled = (image) =>
+    image.complete ? null : Promise.race([image.decode().catch(() => null), new Promise((done) => setTimeout(done, 20_000))]);
+
+/** One layout of a copy of the prepared page body. */
+async function layOutCopy(project, prepared, density, cap) {
+    const stage = prepared.cloneNode(true);
+    document.body.append(stage);
+    await Promise.all([...stage.querySelectorAll("img")].map(settled));
+    const pages = layOut(project, stage, density, cap);
+    stage.remove();
+    return pages;
+}
+
+/**
+ * A page body laid out at each density, the best kept (DENSITIES). The prepared stage is copied for each
+ * try, since a layout takes the parts it places away from it.
+ */
+async function layOutBest(project, prepared) {
+    let best;
+    for (const density of DENSITIES) {
+        let pages = await layOutCopy(project, prepared, density);
+        // A last slide under half full: the slide before it is held to about the two's average height, so
+        // what spills over shares the last one - two slides more than half full rather than one full and one
+        // nearly empty. Kept only where it keeps the count of slides and does fill the last one better.
+        if (pages.length >= 2 && fillOf(pages.at(-1)) < HALF) {
+            const before = fillOf(pages.at(-2));
+            const fill = Math.min(0.95, Math.max(HALF + 0.05, (before + fillOf(pages.at(-1))) / 2 + 0.06));
+            const shared = await layOutCopy(project, prepared, density, { page: pages.length - 2, fill });
+            if (shared.length === pages.length && fillOf(shared.at(-1)) > fillOf(pages.at(-1))) {
+                for (const page of pages) page.slide.remove();
+                pages = shared;
+            } else {
+                for (const page of shared) page.slide.remove();
+            }
+        }
+        const score = scoreOf(pages);
+        if (best === undefined || score < best.score) {
+            for (const page of best?.pages ?? []) page.slide.remove();
+            best = { pages, score };
+        } else {
+            for (const page of pages) page.slide.remove();
+        }
+        // Nothing half empty at the plainest density: no reason to set it tighter.
+        if (best.score === best.pages.length) break;
+    }
+    return best.pages;
+}
+
 /**
  * A row whose words all stayed in the left column (what came next took the whole width, on the next
  * slide) shares them out over both columns, in reading order, rather than leave the right one empty.
@@ -376,6 +459,8 @@ function balance(row) {
     }
     // A heading does not end the left column: it goes over with what it heads.
     while (left.childElementCount > 1 && left.lastElementChild.matches(HEADING)) right.prepend(left.lastElementChild);
+    // Nothing but headings left on the left (a section of one paragraph): it stays whole there instead.
+    if ([...left.children].every((kid) => kid.matches(HEADING))) left.append(...right.children);
 }
 
 /** How a block longer than its room is cut: a list by its items, a table by its rows, code by its lines. */
@@ -484,21 +569,16 @@ try {
         await document.fonts.ready;
         const stages = await Promise.all(templates.map((template) => stageOf(template)));
         await drawDiagrams();
-        // Each picture loaded (or given up on after 20 s - it is then measured at the size it has).
-        const settled = (image) =>
-            image.complete
-                ? null
-                : Promise.race([image.decode().catch(() => null), new Promise((done) => setTimeout(done, 20_000))]);
         await Promise.all([...document.querySelectorAll(".detail-stage img")].map(settled));
-        templates.forEach((template, index) => {
+        for (const [index, template] of templates.entries()) {
             const project = document.getElementById(template.dataset.detail);
-            if (project === null) return;
-            const pages = layOut(project, stages[index]);
+            if (project === null) continue;
+            const pages = await layOutBest(project, stages[index]);
             pages.forEach((page, at) => {
                 page.eyebrow.textContent = `${template.dataset.title} · ${korean ? "프로젝트 상세" : "Project page"} ${at + 1} / ${pages.length}`;
             });
             stages[index].remove();
-        });
+        }
         renumber();
         // Only the slides stay: what the diagram library leaves in the page would print as a blank last page.
         for (const stray of [...document.body.children]) if (!stray.matches("section, script, template, style, link")) stray.remove();

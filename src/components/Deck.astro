@@ -763,11 +763,12 @@ const stillCaption = (shot: Shot): string =>
     }
 
     /* Pretendard in its static cut: a variable font goes into a PDF as Type 3, which some applicant
-       tracking systems cannot read. */
+       tracking systems cannot read. DejaVu Sans next, named, for the few signs Pretendard's subset lacks
+       (−, θ): left to the system, they can land in a CJK collection font, which also prints as Type 3. */
     /* Titles and labels in Pretendard too (jmkang 12-08: the coding font made the deck stiff; the site
        keeps it). Code, where a page shows it, keeps a fixed width. */
     :root {
-        --sans: "Pretendard", system-ui, sans-serif;
+        --sans: "Pretendard", "DejaVu Sans", system-ui, sans-serif;
         --mono: var(--sans);
         --code: "Nanum Gothic Coding", ui-monospace, monospace;
     }
@@ -1013,6 +1014,34 @@ const stillCaption = (shot: Shot): string =>
         max-height: 560px;
         border: 1px solid var(--border);
         border-radius: 10px;
+    }
+
+    /* A page body set tighter where that spares a slide or a half-empty one (public/deck-details.js,
+       DENSITIES): the type a step smaller and closer each step, the pictures a little lower. */
+    .slide.detail[data-density="1"] .detail-prose {
+        font-size: 18px;
+        line-height: 1.68;
+    }
+
+    .slide.detail[data-density="2"] .detail-prose {
+        font-size: 17px;
+        line-height: 1.62;
+    }
+
+    .slide.detail[data-density="1"] .detail-prose table {
+        font-size: 15.5px;
+    }
+
+    .slide.detail[data-density="2"] .detail-prose table {
+        font-size: 15px;
+    }
+
+    .slide.detail[data-density="1"] .detail-picture img {
+        max-height: 520px;
+    }
+
+    .slide.detail[data-density="2"] .detail-picture img {
+        max-height: 480px;
     }
 
     .detail-picture figcaption {
