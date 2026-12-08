@@ -986,6 +986,8 @@ const stillCaption = (shot: Shot): string =>
         width: 8em;
         color: var(--muted);
         font-size: 16px;
+        /* "감수한 트레이드오프" is as wide as the box: wrapped, its second line fell under the card's border. */
+        white-space: nowrap;
     }
 
     .detail-prose figure {
