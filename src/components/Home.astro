@@ -200,16 +200,29 @@ const stays = CAREER.map((career: Career) => ({
                                                 {data.title}
                                             </a>
                                         </h4>
+                                        {/* Not under a company, so personal - whatever the page's own kind says. */}
                                         <span class="label">
-                                            {data.kind === "personal" ? t.personal : t.work} · {data.period.replaceAll("-", ".")}
+                                            {t.personal} · {data.period.replaceAll("-", ".")}
                                         </span>
                                     </div>
                                     <p class="job-summary">{data.summary}</p>
                                     <div class="job-foot">
-                                        <ul class="chips" aria-label={t.stack}>
-                                            {data.stack.map((item: string) => (
-                                                <li>{item}</li>
-                                            ))}
+                                        {/* The same tool icons as a work card: build tools with no logo (colcon, launch) stay on the page. */}
+                                        <ul class="stack" aria-label={t.stack}>
+                                            {iconStack(data.stack).map((item: string) => {
+                                                const icon: SkillIcon = stackIcon(item);
+                                                return (
+                                                    <li data-tip={item}>
+                                                        {"tile" in icon ? (
+                                                            <img class="tile" src={icon.tile} alt={item} width="28" height="28" loading="lazy" decoding="async" />
+                                                        ) : "logo" in icon ? (
+                                                            <span class="tile drawn">
+                                                                <img src={icon.logo} alt={item} width="16" height="16" loading="lazy" decoding="async" />
+                                                            </span>
+                                                        ) : null}
+                                                    </li>
+                                                );
+                                            })}
                                         </ul>
                                         <span class="more" aria-hidden="true">
                                             {t.details} →

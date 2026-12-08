@@ -43,7 +43,7 @@ const isWork: boolean = WORK_SLUGS.has(slugOf(root));
     <Panel>
         <a class="back" href={`${homePath(lang)}${isWork ? "#career" : "#projects"}`}>{isWork ? t.backWork : t.back}</a>
         <header>
-            <span class="label">{data.kind === "personal" ? t.personal : t.work}</span>
+            <span class="label">{isWork ? t.work : t.personal}</span>
             <h1>{root.data.title}</h1>
             {
                 family.length > 1 && (
