@@ -1,4 +1,5 @@
-/* The résumé on paper: plain greys, one type scale, thin rules - light for a black-and-white printer and a pen
+/* The résumé on paper: greys with the portfolio's deep cyan as a sparing accent (the title, the section
+   marks, the bullets and links), one type scale, thin rules - light for a black-and-white printer and a pen
    in the margin. The pages flow (two or three, scripts/resume-pdf.mjs checks); a row never breaks across a
    page. The foot of every page holds the name and track (set per page in ResumePage.astro) and the number. */
 
@@ -28,8 +29,13 @@
     --ink: #111827;
     --muted: #4b5563;
     --faint: #9ca3af;
-    --chip: #f3f4f6;
+    --chip: #f4f7fa;
+    --chip-line: #e2e8f0;
     --line: #e5e7eb;
+    --navy: #0f172a;
+    --accent: #037b96;
+    --tint: #f0f7fa;
+    --tint-line: #d5e8ef;
     /* "DejaVu Sans" catches the few signs Pretendard lacks, so none falls back to a font printed as pictures. */
     --sans: "Pretendard", "DejaVu Sans", system-ui, sans-serif;
     /* A page's content box: A4 less the margins. */
@@ -46,7 +52,7 @@ html {
     color: var(--ink);
     font-family: var(--sans);
     font-size: 9.3pt;
-    line-height: 1.5;
+    line-height: 1.58;
     /* Korean breaks between words, never inside one; a long Latin token may still wrap. */
     word-break: keep-all;
     overflow-wrap: break-word;
@@ -109,8 +115,8 @@ strong {
     grid-template-columns: 1fr auto;
     align-items: start;
     gap: 8mm;
-    padding-bottom: 5mm;
-    border-bottom: 1px solid var(--line);
+    padding-bottom: 5.5mm;
+    border-bottom: 1.5pt solid var(--navy);
 }
 
 h1 {
@@ -122,7 +128,7 @@ h1 {
 
 .title {
     margin-top: 1.6mm;
-    color: var(--muted);
+    color: var(--accent);
     font-size: 10.5pt;
     font-weight: 500;
 }
@@ -158,8 +164,9 @@ h1 {
     align-items: center;
     gap: 1.4mm;
     padding: 1mm 3mm;
+    border: 1px solid var(--tint-line);
     border-radius: 999px;
-    background: var(--chip);
+    background: var(--tint);
     color: var(--ink);
     font-size: 8.4pt;
     font-weight: 500;
@@ -168,6 +175,7 @@ h1 {
 .links svg {
     width: 3.2mm;
     height: 3.2mm;
+    color: var(--accent);
     fill: none;
     stroke: currentColor;
     stroke-width: 1.3;
@@ -181,6 +189,7 @@ h1 {
 .photo {
     width: 22mm;
     height: 22mm;
+    border: 1.5px solid rgba(3, 123, 150, 0.25);
     border-radius: 50%;
     object-fit: cover;
 }
@@ -189,8 +198,9 @@ h1 {
 .intro {
     display: flex;
     flex-direction: column;
-    gap: 2.4mm;
-    padding: 5mm 0;
+    gap: 2.6mm;
+    padding: 6mm 0 7mm;
+    border-bottom: 1px solid var(--line);
 }
 
 .headline {
@@ -209,24 +219,33 @@ h1 {
     color: var(--ink);
 }
 
-/* A section: rows of two columns - the section's name on the first, its entries on the right. */
+/* A section: rows of two columns - the section's name on the first, its entries on the right. The rule
+   closes a section at its foot (not its head), so a section that starts a page has no lone rule above it. */
 .part {
-    border-top: 1px solid var(--line);
-    padding: 4.4mm 0 1.4mm;
+    padding: 7mm 0 3mm;
+}
+
+.part:not(:last-child) {
+    border-bottom: 1px solid var(--line);
 }
 
 .row {
     display: grid;
     grid-template-columns: var(--label) 1fr;
     gap: 0 4mm;
-    padding-bottom: 3.4mm;
+    padding-bottom: 4.5mm;
     break-inside: avoid;
 }
 
+/* The section's name, marked by a short bar in the accent. */
 h2 {
+    align-self: start;
+    padding-left: 2.6mm;
+    border-left: 2.5px solid var(--accent);
+    color: var(--navy);
     font-size: 11pt;
     font-weight: 800;
-    line-height: 1.35;
+    line-height: 1.3;
 }
 
 /* Skills: a group's name, then its chips. */
@@ -245,28 +264,29 @@ h2 {
 
 .chips li {
     padding: 0.5mm 2.4mm;
+    border: 1px solid var(--chip-line);
     border-radius: 1.6mm;
     background: var(--chip);
-    color: var(--muted);
+    color: #1e293b;
     font-size: 8.4pt;
 }
 
-.chips li.strong {
-    color: var(--ink);
-    font-weight: 700;
+/* The track's leading area (its first group) carries the accent. */
+.skills .row:first-child .skill-group h3 {
+    color: var(--accent);
 }
 
 /* Experience: the total, a company's heading, its jobs. */
 .total {
-    margin-bottom: 2.6mm;
-    color: var(--muted);
-    font-size: 9pt;
-    font-weight: 600;
+    margin-bottom: 3mm;
+    color: var(--accent);
+    font-size: 9.4pt;
+    font-weight: 700;
 }
 
 /* A later company opens with room above it. */
 .row + .row .company-head {
-    margin-top: 3mm;
+    margin-top: 6mm;
 }
 
 .company-head {
@@ -308,7 +328,7 @@ h4 {
 
 .deep {
     margin-left: 1.8mm;
-    color: var(--muted);
+    color: var(--accent);
     font-size: 8.2pt;
     font-weight: 500;
     text-decoration: underline;
@@ -330,7 +350,7 @@ h4 {
 }
 
 .refs a {
-    color: var(--muted);
+    color: var(--accent);
     text-decoration: underline;
     text-decoration-color: var(--faint);
     text-underline-offset: 0.5mm;
@@ -339,8 +359,8 @@ h4 {
 .lines {
     display: flex;
     flex-direction: column;
-    gap: 0.6mm;
-    margin-top: 1.2mm;
+    gap: 1.4mm;
+    margin-top: 1.6mm;
 }
 
 .lines li {
@@ -359,7 +379,7 @@ h4 {
     width: 1.1mm;
     height: 1.1mm;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--accent);
 }
 
 /* Education, awards, languages, certificates: one line each - the name, what it was, when. */
