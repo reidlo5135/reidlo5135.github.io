@@ -17,11 +17,12 @@ const two = (number) => String(number).padStart(2, "0");
 const HEADING = "h4, h5, h6";
 
 /**
- * A body's page parts that take the slide's whole width rather than a column: figures, and tables but a
- * short two-column one (a page's closing 기술 table), which reads well in a column and fills one.
+ * A body's page parts that take the slide's whole width rather than a column: figures, parts that ask for
+ * it ([data-deck-wide]: the header's figures, kept whole on one row), and tables but a short two-column one
+ * (a page's closing 기술 table), which reads well in a column and fills one.
  */
 const isWide = (block) =>
-    block.matches("figure") ||
+    block.matches("figure, [data-deck-wide]") ||
     (block.matches("table") && !(block.rows.length <= 9 && Math.max(...[...block.rows].map((row) => row.cells.length)) <= 2));
 
 /** No page needs this many slides: past it the layout is going round in circles, so it stops loudly. */
@@ -33,6 +34,28 @@ async function stageOf(template) {
     stage.className = "detail-prose detail-stage";
     stage.append(template.content.cloneNode(true));
     document.body.append(stage);
+
+    // A part folded on the site (<details>: a page's whole timeline) prints open: paper cannot unfold it, and
+    // Chrome lays a closed one out all the same (a spill), or it drops out unseen. Done first, so what was
+    // inside is a part of the page like any other: its figures go wide, its tables split, its headings become
+    // the deck's. The summary stays as the part's heading where it is one, otherwise as a bold lead line.
+    for (const details of [...stage.querySelectorAll("details")].reverse()) {
+        const summary = details.querySelector(":scope > summary");
+        const parts = [...details.childNodes].filter((node) => node !== summary);
+        if (summary !== null) {
+            const heading = summary.querySelector(":scope > h2, :scope > h3, :scope > h4");
+            if (heading !== null && summary.children.length === 1) {
+                parts.unshift(heading);
+            } else if (summary.textContent.trim() !== "") {
+                const lead = document.createElement("p");
+                const strong = document.createElement("strong");
+                strong.append(...summary.childNodes);
+                lead.append(strong);
+                parts.unshift(lead);
+            }
+        }
+        details.replaceWith(...parts);
+    }
 
     // The page's sections sit under the project in the PDF's bookmarks: ## → h4, ### → h5, #### → h6.
     for (const heading of stage.querySelectorAll("h2, h3, h4")) {
@@ -80,6 +103,10 @@ async function stageOf(template) {
     for (const image of stage.querySelectorAll("img")) image.loading = "eager";
     // Links in a PDF must be whole URLs.
     for (const link of stage.querySelectorAll("a[href]")) link.href = new URL(link.getAttribute("href"), site).href;
+    // Nothing may stay hidden or clickable in a body: a hidden block measures 0 × 0, past the spill check, and
+    // would drop out of the PDF without a word; a button prints as dead UI.
+    const hidden = stage.querySelector('details, dialog, button, [role="tabpanel"], [hidden]:not(.thumb *)');
+    if (hidden !== null) throw new Error(`${template.dataset.detail}: a hidden or interactive part is left in the page body (${hidden.tagName.toLowerCase()})`);
     window.deckJoin?.(stage);
     return stage;
 }

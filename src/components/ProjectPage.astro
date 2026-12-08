@@ -204,6 +204,22 @@ checkSections(project.id, headings);
         gap: 16px;
     }
 
+    /* A part the page folds (its whole timeline): one line until opened; the deck prints it open (deck-details.js). */
+    .body > :global(details:not(.case)) {
+        margin: 16px 0 24px;
+        padding: 4px 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface-2);
+    }
+
+    .body > :global(details:not(.case) > summary) {
+        padding: 8px 0;
+        color: var(--muted);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
     .ai-badge {
         margin-left: 10px;
         padding: 2px 8px;

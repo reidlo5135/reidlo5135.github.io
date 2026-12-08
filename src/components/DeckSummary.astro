@@ -1,0 +1,63 @@
+---
+// A project page's header (00) as the deck prints it, ahead of the page's body on the slides after the
+// project's own (public/deck-details.js lays out each block): the figures in one row the slide's width, my
+// share and the AI badge on a line, and the page's screenshot - its dark version only. The title, summary and
+// stack are on the project's slide already, and so is its clip (as its poster) or its data flow: of a clip,
+// only its caption's words are printed here.
+import type { CollectionEntry } from "astro:content";
+import Kpis from "./Kpis.astro";
+import type { Lang } from "../i18n";
+import { STRINGS } from "../i18n";
+
+type Data = CollectionEntry<"projects">["data"];
+
+interface Props {
+    readonly lang: Lang;
+    readonly data: Data;
+}
+
+const { lang, data }: Props = Astro.props;
+const t = STRINGS[lang];
+const hero: Data["hero"] = data.hero;
+const aiLevel: number | undefined = data.ai?.confirmed === true ? data.ai.level : undefined;
+---
+
+{data.kpis !== undefined && <Kpis kpis={data.kpis} label={t.keyFigures} print />}
+{
+    (data.contribution !== undefined || aiLevel !== undefined) && (
+        <p class="facts">
+            {data.contribution !== undefined && (
+                <span>
+                    <span class="label">{t.contribution}</span> {data.contribution}
+                </span>
+            )}
+            {aiLevel !== undefined && <span class="label ai">{t.aiLevel}{aiLevel}</span>}
+        </p>
+    )
+}
+{
+    hero?.kind === "image" && (
+        <figure>
+            <img src={hero.src} alt={hero.alt} />
+            {hero.caption !== undefined && <figcaption>{hero.caption}</figcaption>}
+        </figure>
+    )
+}
+{hero?.kind === "video" && hero.caption !== undefined && <p>{hero.caption}</p>}
+
+<style>
+    .facts {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px 28px;
+    }
+
+    .ai {
+        padding: 2px 12px;
+        border: 1px solid color-mix(in srgb, var(--brand) 45%, var(--border));
+        border-radius: 999px;
+        color: var(--brand);
+        white-space: nowrap;
+    }
+</style>

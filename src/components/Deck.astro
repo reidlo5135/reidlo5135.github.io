@@ -9,6 +9,8 @@
 import "../styles/global.css";
 import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
+import AiSection from "./AiSection.astro";
+import DeckSummary from "./DeckSummary.astro";
 import Flow from "./Flow.astro";
 import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
@@ -16,7 +18,7 @@ import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } f
 import type { AiPractice, Career, CareerProject, Case, FlowStep, Link, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
 import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, INTRO, LINKS, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, shotSrc, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
-import { pagesIn, sideProjectsIn, slugOf, workPagesIn } from "../projects";
+import { isNumbered, pagesIn, sectionTitle, sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
 interface Props {
     readonly lang: Lang;
@@ -41,16 +43,26 @@ const homeUrl: string = absolute(homePath(lang));
  * page - its design and algorithm tabs stay on the site - and only in this deck's language.
  */
 type Body = Awaited<ReturnType<typeof render>>["Content"];
+/** A work project's own page as the deck needs it: its body, its header's frontmatter, and its confirmed AI part. */
+interface DetailPage {
+    readonly Content: Body;
+    readonly data: CollectionEntry<"projects">["data"];
+    readonly numbered: boolean;
+    readonly ai: NonNullable<CollectionEntry<"projects">["data"]["ai"]> | undefined;
+}
 const ownPages: Map<string, CollectionEntry<"projects">> = new Map(
     (await pagesIn(lang))
         .filter((page: CollectionEntry<"projects">): boolean => page.data.parent === undefined)
         .map((page: CollectionEntry<"projects">): [string, CollectionEntry<"projects">] => [slugOf(page), page]),
 );
-const bodies: Map<string, Body> = new Map();
+const details: Map<string, DetailPage> = new Map();
 for (const career of CAREER) {
     for (const job of career.projects) {
         const page: CollectionEntry<"projects"> | undefined = job.slug === undefined ? undefined : ownPages.get(job.slug);
-        if (job.slug !== undefined && page !== undefined && !bodies.has(job.slug)) bodies.set(job.slug, (await render(page)).Content);
+        if (job.slug !== undefined && page !== undefined && !details.has(job.slug)) {
+            const { Content, headings } = await render(page);
+            details.set(job.slug, { Content, data: page.data, numbered: isNumbered(headings), ai: page.data.ai?.confirmed === true ? page.data.ai : undefined });
+        }
     }
 }
 
@@ -194,7 +206,8 @@ const stillCaption = (shot: Shot): string =>
         {
             slides.map((slide: Slide, index: number) => {
                 const number: number = index + 1;
-                const Detail: Body | undefined = slide.kind === "project" && slide.job.slug !== undefined ? bodies.get(slide.job.slug) : undefined;
+                const detail: DetailPage | undefined = slide.kind === "project" && slide.job.slug !== undefined ? details.get(slide.job.slug) : undefined;
+                const Detail: Body | undefined = detail?.Content;
                 return (
                     <>
                     <section class:list={["slide", slide.kind]} id={anchor(number)} data-slide={number}>
@@ -698,9 +711,12 @@ const stillCaption = (shot: Shot): string =>
                         </footer>
                     </section>
                     {/* The project page's body, laid out onto the slides after this one by the script below. */}
-                    {slide.kind === "project" && Detail !== undefined && (
+                    {slide.kind === "project" && detail !== undefined && Detail !== undefined && (
                         <template data-detail={anchor(number)} data-title={slide.job.title[lang]}>
+                            <DeckSummary lang={lang} data={detail.data} />
                             <Detail />
+                            {/* No 04 here: each case has its own slide in the troubleshooting section. */}
+                            {detail.ai !== undefined && <AiSection lang={lang} ai={detail.ai} title={sectionTitle("05", t.aiSection, detail.numbered)} flat />}
                         </template>
                     )}
                     </>
