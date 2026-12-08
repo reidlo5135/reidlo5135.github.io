@@ -2,7 +2,7 @@
 import { defineConfig } from "astro/config";
 import { satteri } from "@astrojs/markdown-satteri";
 import { PAGES, launchBrowser, pdfName, printPortfolio } from "./scripts/portfolio-pdf.mjs";
-import { sectionIds } from "./src/sections.mjs";
+import { cardLists, sectionIds } from "./src/sections.mjs";
 
 /**
  * The portfolio PDFs under `astro dev`. A build writes them into dist/ (scripts/pdf.mjs); the dev server
@@ -63,7 +63,7 @@ export default defineConfig({
         syntaxHighlight: { type: "shiki", excludeLangs: ["mermaid", "math"] },
         // Astro's own default processor, named so it takes the plugin: "## 01 …" → #intent, "## 02 …" →
         // #design, "## 03 …" → #build (src/sections.mjs). The settings above still apply to it.
-        processor: satteri({ hastPlugins: [sectionIds] }),
+        processor: satteri({ hastPlugins: [sectionIds, cardLists] }),
     },
     integrations: [portfolioPdfInDev()],
 });

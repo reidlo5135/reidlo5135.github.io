@@ -952,6 +952,51 @@ const stillCaption = (shot: Shot): string =>
         white-space: nowrap;
     }
 
+    .detail-prose ul.brief {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        width: 100%;
+        padding: 0;
+        list-style: none;
+    }
+
+    .detail-prose ul.brief > li {
+        margin: 0;
+        padding: 16px 20px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .detail-prose ul.brief > li > strong:first-child {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--brand);
+        font-size: 16px;
+    }
+
+    .detail-prose ul.adr {
+        padding: 14px 20px;
+        border: 1px solid rgba(4, 184, 225, 0.35);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        list-style: none;
+    }
+
+    .detail-prose ul.adr > li {
+        position: relative;
+        padding-left: 8.5em;
+    }
+
+    .detail-prose ul.adr > li > strong:first-child {
+        position: absolute;
+        left: 0;
+        width: 8em;
+        color: var(--muted);
+        font-size: 16px;
+    }
+
     .detail-prose figure {
         margin: 0;
     }

@@ -18,11 +18,11 @@ const HEADING = "h4, h5, h6";
 
 /**
  * A body's page parts that take the slide's whole width rather than a column: figures, parts that ask for
- * it ([data-deck-wide]: the header's figures, kept whole on one row), and tables but a short two-column one
+ * it ([data-deck-wide]: the header's figures, kept whole on one row; 01's problem · goal · constraint cards), and tables but a short two-column one
  * (a page's closing 기술 table), which reads well in a column and fills one.
  */
 const isWide = (block) =>
-    block.matches("figure, [data-deck-wide]") ||
+    block.matches("figure, [data-deck-wide], ul.brief") ||
     (block.matches("table") && !(block.rows.length <= 9 && Math.max(...[...block.rows].map((row) => row.cells.length)) <= 2));
 
 /** No page needs this many slides: past it the layout is going round in circles, so it stops loudly. */

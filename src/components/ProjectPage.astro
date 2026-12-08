@@ -297,6 +297,76 @@ checkSections(project.id, headings);
         font-size: 17px;
     }
 
+    /* 01's problem, goal and constraint, side by side (a list written "- **문제** …"; src/sections.mjs). */
+    .body > :global(ul.brief) {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px;
+        margin: 16px 0 28px;
+        padding: 0;
+        list-style: none;
+    }
+
+    .body > :global(ul.brief > li) {
+        margin: 0;
+        padding: 14px 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface-2);
+    }
+
+    .body > :global(ul.brief > li > strong:first-child) {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--brand);
+        font-size: 13px;
+        letter-spacing: 0.04em;
+    }
+
+    /* 02's design decisions: each a card of question, alternatives, reason and cost ("- **결정 질문** …"). */
+    .body > :global(ul.adr) {
+        display: grid;
+        gap: 10px;
+        margin: 10px 0 28px;
+        padding: 16px 20px;
+        border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--border));
+        border-radius: var(--radius);
+        background: var(--surface-2);
+        list-style: none;
+    }
+
+    .body > :global(ul.adr > li) {
+        position: relative;
+        margin: 0;
+        padding-left: 9.5em;
+    }
+
+    .body > :global(ul.adr > li > strong:first-child) {
+        position: absolute;
+        left: 0;
+        width: 9em;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .body > :global(h4) {
+        margin: 24px 0 8px;
+        font-size: 16px;
+    }
+
+    @media (max-width: 640px) {
+        .body > :global(ul.adr > li) {
+            padding-left: 0;
+        }
+
+        .body > :global(ul.adr > li > strong:first-child) {
+            position: static;
+            display: block;
+            width: auto;
+        }
+    }
+
     .body :global(blockquote) {
         margin: 16px 0;
         padding: 4px 16px;
