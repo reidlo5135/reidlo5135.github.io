@@ -7,16 +7,20 @@ kind: work
 stack: [C++17, Python 3.10.12, ROS 2 Humble, MQTT, TCP/IP, React, Docker, Ubuntu 22.04, Git]
 order: 32
 links: []
+tagline: ROS 2 기반 GPS 실외 자율주행 차량을 외부 TCP/IP 관제 서버에 잇는 관제 파이프라인
+hero:
+  kind: video
+  src: /projects/wavem/kec.webm
+  poster: /projects/wavem/kec.webp
+  alt: 반도체 특화 자율주행 배송 차량 — 사업장 내 실차 주행 실증
+  caption: "반도체 특화 자율주행 배송 차량 — 사업장 내 실차 주행 실증."
 ---
 
 K사 반도체 특화 자율주행 배송 차량 실증 사업에서 담당한 관제 영역 개발이다. (주)웨이브엠 개발팀 대리로 2024-01부터 2024-12까지 일했다. 대상은 ROS 2 기반 GPS 실외 자율주행 차량이다.
 
-<figure>
-<video src="/projects/wavem/kec.webm" poster="/projects/wavem/kec.webp" width="1152" height="720" controls muted loop playsinline autoplay preload="metadata"></video>
-<figcaption>반도체 특화 자율주행 배송 차량 — 사업장 내 실차 주행 실증.</figcaption>
-</figure>
+## 01 기획 의도
 
-## 무엇을 위한 시스템인가
+### 무엇을 위한 시스템인가
 
 차량 밖에는 TCP/IP로 통신하는 외부 관제 서버가 있다. 관제 서버는 작업을 지시하고, 차량은 그 작업을 수행한 뒤 완료를 보고해야 한다. 이 사이를 잇는 관제 파이프라인을 만들었다.
 
@@ -24,7 +28,9 @@ TCP/IP로 들어온 관제 명령을 ROS 2 내부 작업(Task)으로 바꾼다. 
 
 실내 테스트 환경에서는 외부 관제 서버 대신 MQTT로 같은 작업 흐름을 재현한다. 이를 위해 MQTT 관제 인터페이스와 메시지 포맷을 따로 정의했다.
 
-## 구성
+## 02 설계 의도
+
+### 구성
 
 ```mermaid
 flowchart LR
@@ -52,7 +58,7 @@ flowchart LR
 
 [//]: # "채울 것: 모바일 앱이 무엇을 주고받는지, 관제 웹 앱이 위치 · 상태를 어디서 받는지"
 
-## 흐름
+### 흐름
 
 작업이 지시되어 완료 보고에 이르기까지의 흐름이다.
 
@@ -72,13 +78,15 @@ sequenceDiagram
 
 [//]: # "채울 것: 작업의 상태 종류와 전이 규칙, 관제 메시지 포맷 예시"
 
-## 맡은 일
+## 03 구현 과정
+
+### 맡은 일
 
 - ROS 2 기반 관제 서버·스케줄러 개발
 - 타사 외부 TCP/IP 서버, 모바일 앱과의 연동 기능 개발
 - 작업 처리 도구와 시각화 도구 개발
 
-## 결과
+### 결과
 
 - TCP/IP 외부 관제 시스템과 ROS 2 사이의 작업 명령 연동 구조를 설계하고 구현했다.
 - ROS 2 안에서 작업 명령 수신, 실행 흐름 제어, 완료 상태 보고를 처리하는 통합 컨트롤러를 만들었다.
@@ -89,7 +97,7 @@ sequenceDiagram
 
 [//]: # "채울 것: 실증에서 차량이 실제로 수행한 작업, 운영 중 겪은 문제와 해결"
 
-## 기술
+### 기술
 
 | 항목 | 내용 |
 | --- | --- |
