@@ -28,10 +28,10 @@ kpis:
     note: 개별 토글 · 카메라 모드 3개
 hero:
   kind: video
-  src: /projects/rcs/drive.webm
-  poster: /projects/rcs/drive.webp
-  alt: RCS Manual 화면에서 본 주행
-  caption: "Manual 화면에서 본 주행(6배속). 로봇은 사무실 Gazebo 월드의 원점에서 출발해 slam_toolbox가 지도를 처음부터 그려나가는 동안 0.5m 전진한 뒤 11개 경유점을 차례로 지나 복도를 한 바퀴 돈다. 목표는 스택의 /navigate_to_pose 액션으로 전송했으며, 화면은 MQTT로 수신한 지도·코스트맵·경로·스캔·주행 상태를 그대로 시각화한다."
+  src: /projects/rcs/ai.webm
+  poster: /projects/rcs/ai.webp
+  alt: RCS AI 탭에서 채팅으로 지시한 순회 주행
+  caption: "AI 탭에서 채팅으로 지시한 순회 주행(3배속). \"burger1을 map 기준 (5.0, 0) → (5.0, -2.0) → (2.0, -2.0) → (0, 0) 순서로 경유해서 출발점으로 돌아와줘\"를 입력하면 채팅 서버의 로컬 LLM(Ollama · qwen3 8B)이 이를 경유점 4개짜리 navigate_to_poses MCP 도구 호출로 바꾸고, 로봇이 주행하는 동안 명령 전송·주행 시작·진행·완료가 한 타임라인에 쌓인다. 이어서 상태를 물으면 ping 왕복 시간으로 답한다. 우측 장면은 같은 시각 MQTT로 수신한 지도·코스트맵·경로·스캔이다."
 repo:
   href: https://github.com/reidlo5135/ros-rcs/tree/humble/develop/0.1.8
   label: GitHub
@@ -148,8 +148,8 @@ flowchart LR
 로봇이 정지한 원인은 풋프린트 색상으로 표시한다. 안전 게이트에 의해 차단되면 빨간색, 코스트맵 충돌로 막히면 파란색으로 바뀌며, 차단 지점 좌표가 수신되면 해당 위치에 초록색 풋프린트를 추가로 표시한다.
 
 <figure>
-<img src="/projects/rcs/manual.webp" alt="RCS Manual 화면" width="2160" height="1350" loading="lazy">
-<figcaption>Manual 화면 — 중앙에 상단 시점의 지도와 전역·지역 코스트맵, 경유점 3개 및 전역·지역 경로를 배치하고, 좌측에 연결·명령·레이어 패널, 우측에 주행 상태·이벤트·조이스틱을 구성했다. 0.1.8을 로컬에서 실행하고 로봇 측에는 실제 스택(ros-amr-navigation의 내비게이션·MQTT 서버, slam_toolbox)을 연동했다. 로봇은 사무실 SLAM 지도의 벽면을 그대로 세운 Gazebo 월드 안의 TurtleBot3이며, 화면의 지도는 복도를 주행하며 새로 매핑한 결과다. 경유점 4개로 복도를 일주하는 도중 촬영했다.</figcaption>
+<img src="/projects/rcs/drive.webp" alt="RCS Manual 화면" width="1440" height="900" loading="lazy">
+<figcaption>Manual 화면 — 중앙에 상단 시점의 지도와 전역·지역 코스트맵, 경로를 배치하고, 좌측에 연결·명령·레이어 패널, 우측에 주행 상태·이벤트·조이스틱을 구성했다. 0.1.8을 로컬에서 실행하고 로봇 측에는 실제 스택(ros-amr-navigation의 내비게이션·MQTT 서버, slam_toolbox)을 연동했다. 로봇은 사무실 SLAM 지도의 벽면을 그대로 세운 Gazebo 월드 안의 TurtleBot3이며, 화면의 지도는 복도를 주행하며 처음부터 새로 매핑한 결과다. 복도 일주를 마친 직후 촬영했다.</figcaption>
 </figure>
 
 ### 경유점 주행과 초기 위치
@@ -181,8 +181,8 @@ flowchart LR
 채팅 패널이 로봇에 직접 명령을 내리지는 않는다. LLM 호출과 로봇 제어 명령 실행은 모두 서버 측에서 처리한다. 우측 3D 장면은 MQTT 구독을 그대로 유지하므로, 누가 보낸 목표든 로봇의 경로와 위치를 실시간으로 확인할 수 있다.
 
 <figure>
-<img src="/projects/rcs/ai.webp" alt="RCS AI 탭 — 채팅 명령 기반 자율주행 및 주행 이벤트" width="2160" height="1350" loading="lazy">
-<figcaption>AI 탭 — 채팅창에 "burger1을 map 기준 x=3.0, y=0으로 보내줘"라고 입력하면 채팅 서버가 로컬 LLM(Ollama · qwen3 8B)으로 의도를 해석해 로봇에 주행 목표를 전달하고, 명령 전송·주행 시작·남은 거리·완료가 동일 타임라인에 기록된다. 우측 장면은 사무실 복도와 로봇 주행 궤적이다. 위 Manual 화면과 동일한 실제 스택 및 사무실 월드에서 촬영했다.</figcaption>
+<img src="/projects/rcs/ai.webp" alt="RCS AI 탭 — 채팅 명령 기반 순회 주행과 주행 이벤트" width="1440" height="900" loading="lazy">
+<figcaption>AI 탭 — 맨 위 영상의 마지막 장면. 경유점 4개 순회가 "Completed all 4 waypoint goals"로 끝나고, 이어서 상태를 묻자 ping 응답과 왕복 시간(RTT)으로 답했다. 주행 진행은 초당 여러 번 들어오지만 한 줄로 갱신해 지시와 답변이 화면에서 밀려나지 않게 했다. 위 Manual 화면과 동일한 실제 스택 및 사무실 월드에서 촬영했다.</figcaption>
 </figure>
 
 ### 실행 환경
