@@ -38,7 +38,8 @@ async function stageOf(template) {
     // A part folded on the site (<details>: a page's whole timeline) prints open: paper cannot unfold it, and
     // Chrome lays a closed one out all the same (a spill), or it drops out unseen. Done first, so what was
     // inside is a part of the page like any other: its figures go wide, its tables split, its headings become
-    // the deck's. The summary stays as the part's heading where it is one, otherwise as a bold lead line.
+    // the deck's. The summary stays as the part's heading where it is one, otherwise it becomes one (an h4 here,
+    // an h6 after the step below): a heading travels with the table or figure it names onto the next slide.
     for (const details of [...stage.querySelectorAll("details")].reverse()) {
         const summary = details.querySelector(":scope > summary");
         const parts = [...details.childNodes].filter((node) => node !== summary);
@@ -47,11 +48,9 @@ async function stageOf(template) {
             if (heading !== null && summary.children.length === 1) {
                 parts.unshift(heading);
             } else if (summary.textContent.trim() !== "") {
-                const lead = document.createElement("p");
-                const strong = document.createElement("strong");
-                strong.append(...summary.childNodes);
-                lead.append(strong);
-                parts.unshift(lead);
+                const heading = document.createElement("h4");
+                heading.append(...summary.childNodes);
+                parts.unshift(heading);
             }
         }
         details.replaceWith(...parts);

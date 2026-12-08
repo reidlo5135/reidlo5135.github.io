@@ -43,7 +43,14 @@ const aiLevel: number | undefined = data.ai?.confirmed === true ? data.ai.level 
         </figure>
     )
 }
-{hero?.kind === "video" && hero.caption !== undefined && <p>{hero.caption}</p>}
+{
+    hero?.kind === "video" && (
+        <figure>
+            <img src={hero.poster} alt={hero.alt} />
+            {hero.caption !== undefined && <figcaption>{hero.caption}</figcaption>}
+        </figure>
+    )
+}
 
 <style>
     .facts {
