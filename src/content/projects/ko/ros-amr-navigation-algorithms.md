@@ -25,7 +25,7 @@ tab: 주행 알고리즘
 | 전역 경로 | `/global_planner` | 축 정렬 직선, 안 되면 풋프린트 A* | `/plan_segment` 요청마다 |
 | 지역 경로 | `/local_planner` | 전역 경로 자르기, 막히면 우회 A*, 다듬기, 막힘 판정 | 100ms마다, 새 명령마다 |
 | 모션 제어 | `/motion_controller` | 전방 목표점 헤딩 제어 + RPP 식 선속도 조절 | 10 Hz |
-| 주행 조율 | `/bt_navigator` | BehaviorTree.CPP 트리 두 개 + 복구 사다리 | 감시 tick 약 100ms |
+| 주행 조율 | `/bt_navigator` | BehaviorTree.CPP 트리 두 개 + 단계적 복구 전략 | 감시 tick 약 100ms |
 | 복구 명령 | `/recovery_server` | wait·backup·spin 명령 생성 | `/plan_recovery` 요청마다 |
 | 미지 목표 | `/ft_navigator` | 알려진 빈칸의 경유 목표로 변환해 위임 | 목표마다, 100ms 폴링 |
 | 공간 분할 | `/spatial_segmenter` | 규칙 기반 복도·열린 공간 오버레이 | 5s마다 |
@@ -134,7 +134,7 @@ flowchart TB
 ### 시작·목표 칸
 
 - 월드 → 칸은 `floor((p − origin) / res)`다. 지도 밖이면 실패한다.
-- 시작이나 목표 칸이 막혀 있으면 정사각형 링을 r = 1부터 4까지 넓힌다. 링마다 (2r+1)² 칸을 행 순서로 훑어, 그 포즈의 yaw로 놓은 풋프린트가 충돌하지 않는 첫 칸으로 옮긴다.
+- 시작이나 목표 칸이 막혀 있으면 정사각형 링을 r = 1부터 4까지 넓힌다. 링마다 (2r+1)² 칸을 행 순서로 검사해, 그 포즈의 yaw로 놓은 풋프린트가 충돌하지 않는 첫 칸으로 옮긴다.
 
 ### 축 정렬 직선
 
@@ -551,7 +551,7 @@ flowchart TB
 
 ### 누가 복구를 요청하나
 
-복구 요청은 두 곳에서 온다. 어느 쪽이 요청했는지가 사다리를 고른다.
+복구 요청은 두 곳에서 온다. 어느 쪽이 요청했는지에 따라 복구 단계가 달라진다.
 
 | 요청한 쪽 | 신호 | 활성 명령과 맞아야 하는 것 |
 | --- | --- | --- |
@@ -604,7 +604,7 @@ flowchart TB
     E1 -->|"예"| ESC["/plan_local_escape<br/>탈출 경로를 NAVIGATE로 발행"]
     E1 -->|"아니오"| G1{"지역 플래너 요청·<br/>GLOBAL_REPLAN_REQUIRED?"}
     G1 -->|"예"| RP1["/plan_segment 재계획<br/>attempts 증가 · 발행"]
-    G1 -->|"아니오"| BEH["사다리 표에서 동작 고르기<br/>index = attempts mod 3"]
+    G1 -->|"아니오"| BEH["복구 단계 표에서 동작 고르기<br/>index = attempts mod 3"]
     BEH --> RUN["/plan_recovery → 복구 명령 발행<br/>완료 기다림"]
     RUN --> R1{"GOAL_PROXIMITY이고<br/>wait를 마쳤나?"}
     R1 -->|"예"| RD["기존 경로 다시 발행<br/>attempts 증가"]
@@ -622,7 +622,7 @@ flowchart TB
 - 마지막 재계획이 실패하면 `retry_delay_ms`(1000ms)를 쉰 뒤 돌아간다. 다음 tick이 다시 평가한다.
 - attempts는 `PlanAndDispatch`가 명령을 낼 때마다 0으로 초기화된다. 경유지마다 새로 센다.
 
-### 사다리
+### 복구 단계
 
 | 요청·판정 | 먼저 하는 일 | index 0 | index 1 | index 2 |
 | --- | --- | --- | --- | --- |

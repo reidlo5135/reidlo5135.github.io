@@ -462,7 +462,7 @@ flowchart TB
     Z --> OUT
 ```
 
-- **watchdog.** `valid ⇔ active 이고 age 가 유한하고 0 ≤ age ≤ target_command_timeout (0.25 s)`. 경과 시간(age)은 명령을 받은 시각부터 잰다. 명령이 아직 없거나 inactive이거나 오래됐으면 0 속도를 발행하고 리미터를 초기화한다. active 명령이 끊겨 발생한 경우 "Target command timed out; publishing zero velocity" 경고를 1초에 한 번 남긴다.
+- **watchdog.** `valid ⇔ active이고 age가 유한하고 0 ≤ age ≤ target_command_timeout (0.25 s)`. 경과 시간(age)은 명령을 받은 시각부터 잰다. 명령이 아직 없거나 inactive이거나 오래됐으면 0 속도를 발행하고 리미터를 초기화한다. active 명령이 끊겨 발생한 경우 "Target command timed out; publishing zero velocity" 경고를 1초에 한 번 남긴다.
 - **inactive 명령은 tick을 기다리지 않는다.** `active = false`인 `TargetCommand`를 받는 콜백에서 즉시 0 속도를 발행한다. README가 말하는 inactive 명령의 즉시 정지가 이것이다.
 - 출력 값이 유한하지 않으면 0 `Twist`를 발행한다.
 
