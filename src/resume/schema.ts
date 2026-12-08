@@ -33,7 +33,7 @@ export interface TrackConfig {
     /** Three or four printed lines of prose, every sentence ending in a full stop. */
     readonly summary: Localized;
     readonly skillOrder: readonly [SkillArea, SkillArea, SkillArea, SkillArea];
-    /** Words set in bold in the summary, the skill chips and the bullets ("{years}" as in the summary). */
+    /** Words set in bold in the job and side-project bullets (the summary and the skill chips stay plain). */
     readonly emphasis: readonly string[];
     /** The slugs of the current company's jobs in the order this track tells them; left out, CAREER's order. */
     readonly currentOrder?: readonly string[];

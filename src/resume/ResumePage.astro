@@ -223,10 +223,10 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
 
             <section class="intro">
                 <p class="headline">{fillIn(config.headline[lang])}</p>
-                <p class="summary">{strongOf(fillIn(config.summary[lang])).map((piece: Piece) => (piece.strong ? <strong>{piece.text}</strong> : piece.text))}</p>
+                <p class="summary">{fillIn(config.summary[lang])}</p>
             </section>
 
-            <section class="part">
+            <section class="part skills">
                 {
                     skills.map((row: SkillRow, index: number) => (
                         <div class="row">
@@ -235,7 +235,7 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
                                 <h3>{row.label[lang]}</h3>
                                 <ul class="chips">
                                     {row.items.map((item: string) => (
-                                        <li class:list={[{ strong: emphasis.includes(item) }]}>{item}</li>
+                                        <li>{item}</li>
                                     ))}
                                 </ul>
                             </div>

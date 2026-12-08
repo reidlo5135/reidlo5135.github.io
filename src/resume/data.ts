@@ -14,7 +14,7 @@ export const RESUME: ResumeData = {
     tracks: {
         product: {
             title: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" },
-            headline: ko("안녕하세요! 로봇 제어부터 관제 화면까지 하나의 시스템으로 설계하는 엔지니어 {name}입니다."),
+            headline: ko("로봇 제어부터 관제 화면까지, 하나의 시스템으로 설계하는 엔지니어 {name}입니다."),
             summary: ko("로봇·모빌리티 소프트웨어 경력 {years}입니다. ROS 2 로봇 런타임부터 NestJS·PostgreSQL 관리 서버, React·Three.js 관제·원격 운전 화면까지 기획·설계·구현을 End-to-End로 맡고 있습니다. 수송 차량 운행 데이터를 AI 배차 엔진에 연결하는 3사 FMS 연동 구조를 설계하고 연동 ETL을 개발했습니다. 혼자 기획·설계한 제품을 Claude Code와 협업해 구현하며, 역할별 멀티 세션 협업을 운영합니다."),
             skillOrder: ["frontend", "backend", "robotics", "ai"],
             emphasis: [
@@ -24,8 +24,8 @@ export const RESUME: ResumeData = {
         },
         embedded: {
             title: { ko: "Robotics Software Engineer (ROS 2 · Embedded Control)", en: "Robotics Software Engineer (ROS 2 · Embedded Control)" },
-            headline: ko("안녕하세요! ROS 2로 로봇과 실차의 내비게이션·제어를 직접 구현하는 엔지니어 {name}입니다."),
-            summary: ko("로봇·모빌리티 소프트웨어 경력 {years}이며, 그중 실차·시뮬레이션 ROS 2 개발이 3년 이상입니다. Nav2 없이 코스트맵·경로 계획·BT 내비게이터를 C++17로 직접 구현한 AMR 내비게이션 스택(C++ 32,639줄)을 혼자 개발했습니다. 팀 개발 골프 카트에서는 SocketCAN CAN 매니저(1,707줄, 50ms 재전송·1초 워치독)를 작성했고, 이 제어 파이프라인으로 골프장 실차 주행 시험을 진행했습니다. GPS ↔ SLAM 좌표 정합 노드도 설계·구현했습니다."),
+            headline: ko("ROS 2 기반 로봇과 실차의 내비게이션·제어를 직접 구현하는 엔지니어 {name}입니다."),
+            summary: ko("로봇·모빌리티 소프트웨어 경력 {years}이며, 그중 실차·시뮬레이션 ROS 2 개발이 3년 이상입니다. Nav2 없이 코스트맵·경로 계획·BT 내비게이터를 C++17로 직접 구현한 AMR 내비게이션 스택(C++ 32,639줄)을 혼자 개발했습니다. 팀 개발 골프 카트에서는 SocketCAN CAN 매니저(1,707줄, 50ms 재전송·1초 워치독)를 작성했고, 이 제어 파이프라인으로 골프장 실차 주행 시험을 진행했습니다. GPS\u00a0↔\u00a0SLAM 좌표 정합 노드도 설계·구현했습니다."),
             skillOrder: ["robotics", "backend", "frontend", "ai"],
             emphasis: [
                 "C++17", "ROS 2", "Nav2 없이", "SocketCAN", "CAN", "워치독", "epoll", "UART", "실차 주행 시험", "{years}",
@@ -162,7 +162,7 @@ export const RESUME: ResumeData = {
     side: [
         {
             slug: "ros-follow-navigation",
-            lines: [ko("Nav2·SLAM·지도 없이 단일 LaserScan만으로 실시간 반응하는 국소 물체 추종 스택"), ko("고른 물체를 정한 거리만큼 떨어져 따라가는 ROS 2 패키지 묶음")],
+            lines: [ko("Nav2·SLAM·지도 없이 단일 LaserScan만으로 실시간 반응하는 국소 물체 추종 스택"), ko("선택한 대상과 일정 거리를 유지하며 추종하는 ROS 2 패키지")],
         },
         { slug: "ros-slam-mapper", lines: [ko("2D LiDAR와 휠 오도메트리로 점유 격자 지도를 그리는 SLAM 매퍼"), ko("외부 SLAM 라이브러리 없이 스캔 매칭·포즈 그래프를 C++17로 구현")] },
         {
