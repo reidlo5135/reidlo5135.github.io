@@ -13,9 +13,11 @@ interface Props {
     readonly otherPath: string;
     /** A project page's own sections, listed under the menu in the sidebar. */
     readonly toc?: readonly TocEntry[];
+    /** The home page: its menu entries light as their sections are read (Sidebar). */
+    readonly spyMenu?: boolean;
 }
 
-const { lang, title, description, otherPath, toc }: Props = Astro.props;
+const { lang, title, description, otherPath, toc, spyMenu = false }: Props = Astro.props;
 ---
 
 <!doctype html>
@@ -35,7 +37,7 @@ const { lang, title, description, otherPath, toc }: Props = Astro.props;
         <div class="sky" aria-hidden="true"><span class="s1"></span><span class="s2"></span></div>
         <div class="shell">
             <div class="side">
-                <Sidebar lang={lang} otherPath={otherPath} toc={toc} />
+                <Sidebar lang={lang} otherPath={otherPath} toc={toc} spyMenu={spyMenu} />
             </div>
             <main>
                 <slot />

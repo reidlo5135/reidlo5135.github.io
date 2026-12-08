@@ -20,6 +20,11 @@ interface Props {
     readonly otherPath: string;
     /** On a project page, its own sections: listed under the menu, the one being read lit. */
     readonly toc?: readonly TocEntry[];
+    /**
+     * The home page: the menu's entries are its sections, so the one being read is lit. Elsewhere the menu
+     * only leads home, and a page's own ids (its section 04 is #troubleshooting) must never light it.
+     */
+    readonly spyMenu?: boolean;
 }
 
 interface NavPart {
@@ -35,7 +40,7 @@ interface NavItem {
     readonly children?: readonly NavPart[];
 }
 
-const { lang, otherPath, toc = [] }: Props = Astro.props;
+const { lang, otherPath, toc = [], spyMenu = false }: Props = Astro.props;
 const t = STRINGS[lang];
 const home: string = homePath(lang);
 // About, Projects (work, then research & side), Troubleshooting, How I work and Skills (one entry per
@@ -78,14 +83,14 @@ const nav: readonly NavItem[] = [
             {
                 nav.map((item: NavItem) => (
                     <li>
-                        <a href={`${home}#${item.id}`} data-spy={item.id}>
+                        <a href={`${home}#${item.id}`} data-spy={spyMenu ? item.id : undefined}>
                             <Icon name={item.icon} /> {item.label}
                         </a>
                         {item.children !== undefined && (
                             <ul class="sub">
                                 {item.children.map((child: NavPart) => (
                                     <li>
-                                        <a href={`${home}#${child.id}`} data-spy={child.id}>
+                                        <a href={`${home}#${child.id}`} data-spy={spyMenu ? child.id : undefined}>
                                             {child.label}
                                         </a>
                                     </li>

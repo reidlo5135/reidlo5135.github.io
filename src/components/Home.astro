@@ -34,7 +34,7 @@ const stays = CAREER.map((career: Career) => ({
 }));
 ---
 
-<Base lang={lang} title={t.title} description={PROFILE.description[lang]} otherPath={homePath(lang === "ko" ? "en" : "ko")}>
+<Base lang={lang} title={t.title} description={PROFILE.description[lang]} otherPath={homePath(lang === "ko" ? "en" : "ko")} spyMenu>
     <Panel id="about">
         {/* The words on the left, from their top; the turning screens on the right, from the same top. */}
         <div class="hero">
