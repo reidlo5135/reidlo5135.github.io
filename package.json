@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/pdf.mjs",
+    "build": "astro build && node scripts/pdf.mjs && node scripts/check-public-build.mjs",
     "pdf": "node scripts/portfolio-pdf-cli.mjs",
     "preview": "astro preview",
     "astro": "astro",

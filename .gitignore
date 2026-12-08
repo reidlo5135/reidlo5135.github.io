@@ -13,9 +13,10 @@ yarn-error.log*
 pnpm-debug.log*
 
 
-# environment variables
+# environment variables (the résumé's contact details live in .env.resume - never committed)
 .env
-.env.production
+.env.*
+!.env.resume.example
 
 # macOS-specific files
 .DS_Store
@@ -25,3 +26,6 @@ pnpm-debug.log*
 
 # npx portfolio-pdf writes here by default
 pdf/
+
+# the résumé PDFs and their temporary build (npm run pdf:resume)
+output/
