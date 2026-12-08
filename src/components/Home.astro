@@ -8,7 +8,7 @@ import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Case, Education, FlowStep, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, CAREER, EDUCATION, INTRO, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, iconStack, shotSrc, stackIcon } from "../profile";
+import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, EDUCATION, INTRO, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, iconStack, shotSrc, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
@@ -36,13 +36,13 @@ const stays = CAREER.map((career: Career) => ({
 
 <Base lang={lang} title={t.title} description={PROFILE.description[lang]} otherPath={homePath(lang === "ko" ? "en" : "ko")}>
     <Panel id="about">
-        {/* The two axes across the top: planning → design → build, then ROS → back end → front end. */}
-        <header class="statement">
-            <p class="label eyebrow">{PROFILE.eyebrow}</p>
-            <h1>{t.greeting.split(", ").map((part: string, index: number, all: readonly string[]) => <span class="line">{index < all.length - 1 ? `${part},` : part}</span>)}</h1>
-        </header>
+        {/* The words on the left, from their top; the turning screens on the right, from the same top. */}
         <div class="hero">
             <div class="who">
+                <header class="statement">
+                    <p class="label eyebrow">{PROFILE.eyebrow}</p>
+                    <h1>{t.greeting.split(", ").map((part: string, index: number, all: readonly string[]) => <span class="line">{index < all.length - 1 ? `${part},` : part}</span>)}</h1>
+                </header>
                 {INTRO[lang].map((line: string) => <p class="intro">{line}</p>)}
             </div>
             <Showcase lang={lang} />
@@ -327,6 +327,7 @@ const stays = CAREER.map((career: Career) => ({
                 {AI_PRACTICE.length > 0 && (
                     <section class="way">
                         <h3 class="label way-head">{t.aiTeam}</h3>
+                        <p class="way-intro">{AI_TEAM_INTRO[lang]}</p>
                         <Thumb seed="ai-team" mark="app" diagram>
                             <Flow lang={lang} label={t.aiTeam} steps={AI_FLOW} />
                         </Thumb>
@@ -474,7 +475,7 @@ const stays = CAREER.map((career: Career) => ({
         display: grid;
         grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
         gap: 32px;
-        align-items: center;
+        align-items: start;
     }
 
     .eyebrow {
@@ -493,13 +494,13 @@ const stays = CAREER.map((career: Career) => ({
     }
 
     .statement {
-        margin-bottom: 24px;
+        margin-bottom: 20px;
     }
 
     /* Two lines across the panel; the second, the stack from robot to screen, in the brand colour. */
     h1 {
         margin: 10px 0 0;
-        font-size: clamp(26px, 3.2vw, 42px);
+        font-size: clamp(26px, 2.6vw, 36px);
         line-height: 1.3;
         letter-spacing: -0.02em;
     }

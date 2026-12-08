@@ -14,7 +14,7 @@ import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Case, FlowStep, Link, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, CAREER, INTRO, LINKS, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, shotSrc, stackIcon } from "../profile";
+import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, INTRO, LINKS, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, shotSrc, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { pagesIn, sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
@@ -661,6 +661,7 @@ const stillCaption = (shot: Shot): string =>
                             {slide.kind === "ai" && (
                                 <div class="ai-grid">
                                     <h2 class="title">{t.aiTeam}</h2>
+                                    <p class="lead">{AI_TEAM_INTRO[lang]}</p>
                                     <div class="frame ai-flow">
                                         <Thumb seed="ai-team" mark="app" diagram>
                                             <div class="flow-zoom">

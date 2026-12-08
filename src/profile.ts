@@ -127,7 +127,7 @@ export const PROFILE = {
     avatar: "https://avatars.githubusercontent.com/u/87562370?v=4",
     role: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" } satisfies Localized,
     /** The line above the home page's heading and the PDF's name. */
-    eyebrow: "END-TO-END ROBOTICS PRODUCT ENGINEER · ROS 2 · FULL STACK · AI AGENTS",
+    eyebrow: "ROBOT SOFTWARE, END TO END",
     company: { ko: "(주)엠엑스온", en: "MX On Co., Ltd." } satisfies Localized,
     location: { ko: "경기 안양", en: "Anyang, Korea" } satisfies Localized,
     /** The home page's meta description. */
@@ -144,17 +144,15 @@ export const LINKS: readonly Link[] = [
 ];
 
 export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
+    // Two paragraphs (jmkang 12-08, from the Gemini review): the ID-scheme sentence now opens 명세에서
+    // 코드까지 (SPEC_CHAIN.intro) and the AI-team one opens AI 에이전트 팀 (AI_TEAM_INTRO).
     ko: [
-        "무엇을 만들지 정의하는 단계부터 시작합니다. 화면·기능·인터페이스·상태·예외를 하나의 ID 체계로 연결한 명세서를 작성하고, 모든 결정과 근거를 문서와 커밋에 남깁니다.",
-        "ROS 2(rclcpp·rclpy) 기반의 로봇 소프트웨어를 개발하며, 로봇 데이터를 관리하는 백엔드 서버부터 엔지니어링 도구·관제·원격 제어 화면까지 직접 설계하고 구현합니다.",
-        "화면은 정확한 사실만 보여주고, 조작은 직관적으로 반응해야 한다고 생각합니다. 주요 설계 판단은 다이어그램과 문서로 정리해 함께 일하는 구성원들이 같은 그림을 보며 협업할 수 있게 합니다.",
-        "AI 에이전트를 하나의 팀처럼 구성해 협업합니다. 세션마다 역할을 나누어 맡기고 서로 논의·검토하며 공동의 목표를 완수하도록 이끌되, 방향 설정과 최종 판단은 제가 직접 내립니다.",
+        "ROS 2(rclcpp·rclpy)로 로봇 쪽 소프트웨어를 개발하고, 로봇 데이터를 관리하는 백엔드 서버와 엔지니어링 도구·관제·원격 제어 화면까지 직접 설계하고 구현합니다. 무엇을 만들지 정하는 기획 단계부터 맡습니다.",
+        "화면은 정확한 사실만 보여주고, 조작은 직관적으로 반응해야 한다고 생각합니다. 주요 설계 판단은 다이어그램과 문서로 정리해, 함께 일하는 사람들이 같은 그림을 보며 협업할 수 있게 합니다.",
     ],
     en: [
-        "I start by deciding what to build: specifications that tie screens, features, interfaces, states and exceptions into one ID scheme, with every decision and its reason kept in documents and commits.",
-        "I work on the robot side in ROS 2 (rclcpp and rclpy), and design and build the servers that manage robot data and the screens people use: engineering tools, fleet control and teleoperation.",
-        "A screen should show facts, and a control should move the way the hand expects. I keep design decisions in diagrams and documents so the people I work with see the same picture.",
-        "I work with AI agents as a team: each session takes one role, the sessions review each other's work toward one shared goal, and I keep the direction and the final call.",
+        "I build robot software in ROS 2 (rclcpp and rclpy), along with the back-end servers that manage robot data and the screens people use for engineering, fleet control and teleoperation. I start at the question of what to build and carry it through design to working code.",
+        "A screen should show only what is true, and a control should respond the way your hand expects. I put key design decisions into diagrams and documents so everyone on the team works from the same picture.",
     ],
 };
 
@@ -1213,8 +1211,8 @@ export const PRINCIPLES: readonly Principle[] = [
 // One chain of the RES ID scheme, as the planning and design pages write it (res-planning.md:60, 86-98, 195).
 export const SPEC_CHAIN: SpecChain | undefined = {
     intro: {
-        ko: "여덟 종의 ID(SCR·UI·CTL·FNC·API·ROS·STA·EXC)로 화면에서 기능, 인터페이스, 상태와 예외까지 추적합니다. 아래는 대시보드의 주행 명령(Start·Pause·Cancel)을 명세에서 코드까지 따라간 예입니다.",
-        en: "Eight kinds of ID (SCR, UI, CTL, FNC, API, ROS, STA, EXC) trace a screen to its features, interfaces, states and exceptions. Below, the dashboard's drive commands (Start, Pause, Cancel) are followed from the spec to the code.",
+        ko: "화면·기능·인터페이스·상태·예외를 하나의 ID 체계로 연결한 명세서를 작성하고, 모든 결정과 근거를 문서와 커밋에 남깁니다. 여덟 종의 ID(SCR·UI·CTL·FNC·API·ROS·STA·EXC)로 화면에서 기능, 인터페이스, 상태와 예외까지 추적합니다. 아래는 대시보드의 주행 명령(Start·Pause·Cancel)을 명세에서 코드까지 따라간 예입니다.",
+        en: "I write specifications that tie screens, features, interfaces, states and exceptions into one ID scheme, with every decision and its reason kept in documents and commits. Eight kinds of ID (SCR, UI, CTL, FNC, API, ROS, STA, EXC) trace a screen to its features, interfaces, states and exceptions. Below, the dashboard's drive commands (Start, Pause, Cancel) are followed from the spec to the code.",
     },
     links: [
         {
@@ -1261,6 +1259,12 @@ export const SPEC_CHAIN: SpecChain | undefined = {
         },
     ],
     slug: "res-planning",
+};
+
+/** What opens 일하는 방식's AI-team part (it was the intro's fourth paragraph until 12-08). */
+export const AI_TEAM_INTRO: Localized = {
+    ko: "AI 에이전트를 하나의 팀처럼 구성해 협업합니다. 세션마다 역할을 나누어 맡기고 서로 논의·검토하며 공동의 목표를 완수하도록 이끌되, 방향 설정과 최종 판단은 제가 직접 내립니다.",
+    en: "I work with AI agents as a team: each session takes one role, the sessions review each other's work toward one shared goal, and I keep the direction and the final call.",
 };
 
 /**
