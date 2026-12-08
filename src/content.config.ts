@@ -17,8 +17,21 @@ const hero = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("image"), src: asset, light: asset.optional(), alt: z.string().min(1), caption: z.string().optional() }),
 ]);
 
+/** How AI took part, Lv.0-3 (plan): its badge and section 05 show only once jmkang has confirmed it. */
+const ai = z.discriminatedUnion("level", [
+    z.strictObject({
+        level: z.literal(3),
+        confirmed: z.boolean(),
+        roles: z.array(z.strictObject({ who: z.string(), does: z.string() })).min(1),
+        boundary: z.strictObject({ human: z.array(z.string()).min(1), ai: z.array(z.string()).min(1) }),
+        overruled: z.string(),
+    }),
+    z.strictObject({ level: z.literal([1, 2]), confirmed: z.boolean(), scope: z.string(), verify: z.string() }),
+    z.strictObject({ level: z.literal(0), confirmed: z.boolean(), reason: z.enum(["client-security", "offline-vehicle"]), workflow: z.array(z.string()).length(3) }),
+]);
+
 /** Fields about the whole project: set on its own page, read by its tabs too. */
-const ROOT_ONLY = ["tagline", "contribution", "kpis", "hero", "core", "repo"] as const;
+const ROOT_ONLY = ["tagline", "contribution", "kpis", "hero", "ai", "core", "repo"] as const;
 
 // One Markdown file per project and language: src/content/projects/<lang>/<slug>.md
 const projects = defineCollection({
@@ -48,6 +61,7 @@ const projects = defineCollection({
         contribution: z.string().min(1).optional(),
         kpis: z.array(kpi).min(1).max(4).optional(),
         hero: hero.optional(),
+        ai: ai.optional(),
         /** The research & side card's tools, picked from `stack` (at most five); without it the card takes `stack`. */
         core: z.array(z.string()).min(1).max(5).optional(),
         /** The public repository, apart from the other links: on every tab of the project. */

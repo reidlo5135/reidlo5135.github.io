@@ -49,6 +49,19 @@ interface Strings {
     readonly theme: string;
     readonly themeDark: string;
     readonly themeLight: string;
+    /** A project page's section 05 and its header badge: how AI took part (plan step 2). */
+    readonly aiSection: string;
+    readonly aiLevel: string;
+    readonly aiRoles: string;
+    readonly aiHuman: string;
+    readonly aiAgent: string;
+    readonly aiOverruled: string;
+    readonly aiScope: string;
+    readonly aiVerify: string;
+    readonly aiReason: string;
+    readonly aiClientSecurity: string;
+    readonly aiOfflineVehicle: string;
+    readonly aiWorkflow: string;
 }
 
 export const STRINGS: Record<Lang, Strings> = {
@@ -95,6 +108,18 @@ export const STRINGS: Record<Lang, Strings> = {
         theme: "화면 테마",
         themeDark: "다크",
         themeLight: "라이트",
+        aiSection: "AI 협업",
+        aiLevel: "AI 협업 Lv.",
+        aiRoles: "역할 분담",
+        aiHuman: "사람이 맡은 일",
+        aiAgent: "AI가 맡은 일",
+        aiOverruled: "AI 제안을 고치거나 기각한 사례",
+        aiScope: "맡긴 범위",
+        aiVerify: "검증",
+        aiReason: "LLM을 쓰지 않은 이유",
+        aiClientSecurity: "고객사 보안 정책",
+        aiOfflineVehicle: "오프라인 실차 환경",
+        aiWorkflow: "대신 쓴 방법",
     },
     en: {
         title: "Junmo Kang — Robotics Product Engineer",
@@ -139,6 +164,18 @@ export const STRINGS: Record<Lang, Strings> = {
         theme: "Screen theme",
         themeDark: "Dark",
         themeLight: "Light",
+        aiSection: "AI collaboration",
+        aiLevel: "AI collaboration Lv.",
+        aiRoles: "Who did what",
+        aiHuman: "What I did",
+        aiAgent: "What the AI did",
+        aiOverruled: "An AI suggestion I changed or turned down",
+        aiScope: "What the AI was given",
+        aiVerify: "How it was checked",
+        aiReason: "Why no LLM was used",
+        aiClientSecurity: "The client's security policy",
+        aiOfflineVehicle: "An offline vehicle on site",
+        aiWorkflow: "How the work was done instead",
     },
 };
 

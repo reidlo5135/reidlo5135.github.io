@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
 import Base from "../layouts/Base.astro";
+import AiSection from "./AiSection.astro";
 import CaseSection from "./CaseSection.astro";
 import Kpis from "./Kpis.astro";
 import Mermaid from "./Mermaid.astro";
@@ -42,12 +43,18 @@ const links: readonly ProjectLink[] = data.links.filter((link: ProjectLink): boo
 const cases: readonly Case[] = isRoot ? casesFor(slugOf(project)) : [];
 const numbered: boolean = isNumbered(headings);
 const caseTitle: string = sectionTitle("04", t.troubleshooting, numbered);
+type Ai = NonNullable<Data["ai"]>;
+// Section 05 and the header's badge, once jmkang has confirmed the level: 05 on the project's own page, the badge on every tab.
+const ai: Ai | undefined = isRoot && data.ai?.confirmed === true ? data.ai : undefined;
+const aiLevel: number | undefined = head.ai?.confirmed === true ? head.ai.level : undefined;
+const aiTitle: string = sectionTitle("05", t.aiSection, numbered);
 // The page's own sections (its ## headings), then the drawn ones, for the sidebar's "on this page".
 const toc: TocEntry[] = [
     ...headings
         .filter((heading: MarkdownHeading) => heading.depth === 2)
         .map((heading: MarkdownHeading): TocEntry => ({ slug: heading.slug, text: heading.text })),
     ...(cases.length > 0 ? [{ slug: "troubleshooting", text: caseTitle }] : []),
+    ...(ai !== undefined ? [{ slug: "ai", text: aiTitle }] : []),
 ];
 checkSections(project.id, headings);
 ---
@@ -63,6 +70,7 @@ checkSections(project.id, headings);
         <a class="back" href={`${homePath(lang)}${isWork ? "#career" : "#projects"}`}>{isWork ? t.backWork : t.back}</a>
         <header>
             <span class="label">{isWork ? t.work : t.personal}</span>
+            {aiLevel !== undefined && <span class="label ai-badge">{t.aiLevel}{aiLevel}</span>}
             <h1>{root.data.title}</h1>
             {
                 family.length > 1 && (
@@ -114,6 +122,7 @@ checkSections(project.id, headings);
         <div class="body">
             <Content />
             <CaseSection lang={lang} cases={cases} title={caseTitle} />
+            {ai !== undefined && <AiSection lang={lang} ai={ai} title={aiTitle} />}
         </div>
     </Panel>
     <Mermaid />
@@ -193,6 +202,14 @@ checkSections(project.id, headings);
         display: flex;
         flex-wrap: wrap;
         gap: 16px;
+    }
+
+    .ai-badge {
+        margin-left: 10px;
+        padding: 2px 8px;
+        border: 1px solid color-mix(in srgb, var(--brand) 45%, var(--border));
+        border-radius: 999px;
+        color: var(--brand);
     }
 
     .body {

@@ -1,0 +1,113 @@
+---
+// A project page's section 05: how AI took part, by its level (plan step 2), from the page's `ai` - passed
+// only once jmkang has confirmed it. Lv.3: who did what, the line between person and AI, and an AI suggestion
+// changed or turned down; Lv.1-2: what the AI was given and how it was checked; Lv.0: why no LLM was used and
+// how the work was done instead. `flat` is the deck's: a heading and a paragraph or list a part, which
+// public/deck-details.js flows over the slides' columns like the page's words (a <dl> would move whole).
+import type { CollectionEntry } from "astro:content";
+import type { Lang } from "../i18n";
+import { STRINGS } from "../i18n";
+
+type Ai = NonNullable<CollectionEntry<"projects">["data"]["ai"]>;
+/** One part of section 05: its name, and a sentence or a list. */
+type AiPart = readonly [label: string, text: string | readonly string[]];
+
+interface Props {
+    readonly lang: Lang;
+    readonly ai: Ai;
+    /** "05 AI 협업" on a page laid out in 01-05 (sectionTitle). */
+    readonly title: string;
+    readonly flat?: boolean;
+}
+
+const { lang, ai, title, flat = false }: Props = Astro.props;
+const t = STRINGS[lang];
+const parts: readonly AiPart[] =
+    ai.level === 3
+        ? [
+              [t.aiRoles, ai.roles.map((role: { who: string; does: string }): string => `${role.who} — ${role.does}`)],
+              [t.aiHuman, ai.boundary.human],
+              [t.aiAgent, ai.boundary.ai],
+              [t.aiOverruled, ai.overruled],
+          ]
+        : ai.level === 0
+          ? [
+                [t.aiReason, ai.reason === "client-security" ? t.aiClientSecurity : t.aiOfflineVehicle],
+                [t.aiWorkflow, ai.workflow],
+            ]
+          : [
+                [t.aiScope, ai.scope],
+                [t.aiVerify, ai.verify],
+            ];
+---
+
+<h2 id="ai">{title}</h2>
+<p class="label">{t.aiLevel}{ai.level}</p>
+{
+    flat ? (
+        parts.map(([label, text]: AiPart) => (
+            <Fragment>
+                <h3>{label}</h3>
+                {typeof text === "string" ? (
+                    <p>{text}</p>
+                ) : (
+                    <ul>
+                        {text.map((line: string) => (
+                            <li>{line}</li>
+                        ))}
+                    </ul>
+                )}
+            </Fragment>
+        ))
+    ) : (
+        <dl class="parts">
+            {parts.map(([label, text]: AiPart) => (
+                <div class="part">
+                    <dt class="label">{label}</dt>
+                    <dd>
+                        {typeof text === "string" ? (
+                            text
+                        ) : (
+                            <ul>
+                                {text.map((line: string) => (
+                                    <li>{line}</li>
+                                ))}
+                            </ul>
+                        )}
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    )
+}
+
+<style>
+    .parts {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin: 12px 0 0;
+    }
+
+    .part {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .part dt {
+        color: var(--brand);
+    }
+
+    .part dd {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.6;
+    }
+
+    .part ul {
+        margin: 0;
+        padding-left: 18px;
+    }
+</style>
