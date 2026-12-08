@@ -193,7 +193,7 @@ export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
 export const IEA_VISIBLE: boolean = false;
 
 /** Which side of the work a showcase slide shows: its corner badge (the same words in both languages). */
-export type ShowcaseArea = "REAL VEHICLE" | "OPERATOR UI" | "FIELD TEST" | "ROS 2 CORE" | "SAFETY UX";
+export type ShowcaseArea = "REAL VEHICLE" | "OPERATOR UI" | "FIELD TEST" | "ROS 2 CORE" | "AI COMMAND";
 
 /** One slide in the home page's showcase; `slug` links it to its project page. */
 export interface Showcase {
@@ -245,11 +245,12 @@ const SHOWCASE_ALL: readonly Showcase[] = [
         slug: "ros-amr-navigation",
     },
     {
-        src: "/projects/res/teleop.webp",
-        area: "SAFETY UX",
-        caption: { ko: "Robot Engineering Studio · 원격 운전 콕핏", en: "Robot Engineering Studio · teleoperation cockpit" },
-        keywords: { ko: "P·R·N·D 기어 인터록 · cmd_vel 20Hz · 미션 중 조작 잠금", en: "P·R·N·D gear interlock · cmd_vel at 20 Hz · locked during a mission" },
-        slug: "res",
+        src: "/projects/rcs/ai.webp",
+        video: "/projects/rcs/ai.webm",
+        area: "AI COMMAND",
+        caption: { ko: "Robot Control System · AI 탭 — 채팅 한 줄로 경유점 순회 주행", en: "Robot Control System · AI tab — a waypoint loop ordered in one chat line" },
+        keywords: { ko: "Ollama · qwen3 8B · MCP 도구 호출 · MQTT.js · Three.js", en: "Ollama · qwen3 8B · MCP tool call · MQTT.js · Three.js" },
+        slug: "ros-rcs",
     },
     {
         area: "OPERATOR UI",
