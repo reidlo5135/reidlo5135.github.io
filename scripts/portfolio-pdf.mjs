@@ -158,6 +158,11 @@ export async function printPortfolio(browser, origin, lang, file) {
         }
         const count = await page.locator("[data-slide]").count();
         if (count === 0) throw new Error(`${lang}: ${origin}${entry.path} has no slides - is it the deck page?`);
+        // The project pages laid out onto their slides (public/deck-details.js) and the slides numbered again.
+        // A deck whose layout failed is not printed: it would lack every project page.
+        await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.deck ?? ""), undefined, { timeout: 120_000 });
+        const failed = await page.evaluate(() => (document.documentElement.dataset.deck === "failed" ? document.documentElement.dataset.deckError ?? "unknown error" : null));
+        if (failed !== null) throw new Error(`${lang}: the project pages could not be laid out onto slides (${failed})`);
         // Every web font and picture in place before measuring and printing.
         await page.evaluate(async () => {
             await document.fonts.ready;

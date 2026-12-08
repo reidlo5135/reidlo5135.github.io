@@ -1,0 +1,486 @@
+// The deck's project pages (src/components/Deck.astro): each work project's page body comes as a
+// <template data-detail> after the project's slide, and this lays it out onto as many slides as it takes
+// (jmkang 12-08: a project should not end after one slide). The words run down two columns, then on to
+// the next slide; a diagram, a table or a picture takes the whole width. Then every slide is numbered
+// again - the footers and the table of contents - since the count is only known now.
+//
+// When it is done the page says so on <html data-deck="ready">: scripts/portfolio-pdf.mjs waits for that
+// before measuring and printing.
+
+const MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+const root = document.documentElement;
+const site = root.dataset.site ?? location.origin;
+const korean = root.lang !== "en";
+const two = (number) => String(number).padStart(2, "0");
+
+/** Headings, as the page's sections become in the deck (## → h4, ### → h5, #### → h6). */
+const HEADING = "h4, h5, h6";
+
+/**
+ * A body's page parts that take the slide's whole width rather than a column: figures, and tables but a
+ * short two-column one (a page's closing 기술 table), which reads well in a column and fills one.
+ */
+const isWide = (block) =>
+    block.matches("figure") ||
+    (block.matches("table") && !(block.rows.length <= 9 && Math.max(...[...block.rows].map((row) => row.cells.length)) <= 2));
+
+/** No page needs this many slides: past it the layout is going round in circles, so it stops loudly. */
+const MOST_SLIDES = 60;
+
+/** The page body taken out of its template, made ready to measure: off screen at a column's width. */
+async function stageOf(template) {
+    const stage = document.createElement("div");
+    stage.className = "detail-prose detail-stage";
+    stage.append(template.content.cloneNode(true));
+    document.body.append(stage);
+
+    // The page's sections sit under the project in the PDF's bookmarks: ## → h4, ### → h5, #### → h6.
+    for (const heading of stage.querySelectorAll("h2, h3, h4")) {
+        const level = Number(heading.tagName[1]);
+        const moved = document.createElement(`h${level + 2}`);
+        moved.className = `dh${level}`;
+        moved.append(...heading.childNodes);
+        heading.replaceWith(moved);
+    }
+    // A clip cannot play on paper: its poster stands in for it, as on the project's own slide.
+    for (const video of stage.querySelectorAll("video")) {
+        if (video.getAttribute("poster") === null) {
+            video.remove();
+            continue;
+        }
+        const image = document.createElement("img");
+        image.src = video.getAttribute("poster");
+        image.alt = "";
+        video.replaceWith(image);
+    }
+    // The deck is dark: a screenshot's light version (for a light-themed browser) is left out.
+    for (const source of stage.querySelectorAll('picture source[media*="light"]')) source.remove();
+    // A picture alone in a paragraph is a figure of its own; every picture takes the slide's width.
+    for (const image of stage.querySelectorAll(":scope > p > img:only-child")) {
+        if (image.parentElement.textContent.trim() !== "") continue;
+        const figure = document.createElement("figure");
+        image.parentElement.replaceWith(figure);
+        figure.append(image);
+    }
+    for (const figure of stage.querySelectorAll(":scope > figure")) figure.classList.add("detail-picture");
+    for (const code of stage.querySelectorAll("pre > code.language-mermaid")) {
+        const figure = document.createElement("figure");
+        figure.className = "mermaid";
+        figure.textContent = code.textContent ?? "";
+        code.parentElement.replaceWith(figure);
+    }
+    for (const rule of stage.querySelectorAll(":scope > hr")) rule.remove();
+    // A section the page has not written yet (only its heading) is left out of the deck.
+    for (const heading of [...stage.querySelectorAll(":scope > h4, :scope > h5")]) {
+        const after = heading.nextElementSibling;
+        const level = Number(heading.tagName[1]);
+        if (after === null || (after.matches("h4, h5, h6") && Number(after.tagName[1]) <= level)) heading.remove();
+    }
+    // Off screen a lazy picture never loads; every picture is needed now, to measure it.
+    for (const image of stage.querySelectorAll("img")) image.loading = "eager";
+    // Links in a PDF must be whole URLs.
+    for (const link of stage.querySelectorAll("a[href]")) link.href = new URL(link.getAttribute("href"), site).href;
+    window.deckJoin?.(stage);
+    return stage;
+}
+
+/** Draws the diagrams of every stage at once, in the deck's dark colors. */
+async function drawDiagrams() {
+    if (document.querySelector(".detail-stage figure.mermaid") === null) return;
+    const { default: mermaid } = await import(MERMAID_URL);
+    mermaid.initialize({
+        startOnLoad: false,
+        theme: "base",
+        fontFamily: "Pretendard, system-ui, sans-serif",
+        flowchart: { htmlLabels: true },
+        themeVariables: {
+            background: "#0b0e10",
+            noteBkgColor: "#1a2026",
+            noteBorderColor: "#f0b429",
+            noteTextColor: "#e9eef1",
+            primaryColor: "#12161a",
+            primaryBorderColor: "#04b8e1",
+            primaryTextColor: "#e9eef1",
+            lineColor: "#93a0a9",
+            secondaryColor: "#1a2026",
+            tertiaryColor: "#12161a",
+            attributeBackgroundColorOdd: "#12161a",
+            attributeBackgroundColorEven: "#181e23",
+        },
+    });
+    await mermaid.run({ querySelector: ".detail-stage figure.mermaid", suppressErrors: true });
+    // A diagram is drawn at most at its own size and scaled down to the slide's width.
+    for (const svg of document.querySelectorAll(".detail-stage figure.mermaid svg")) {
+        const natural = parseFloat(svg.style.maxWidth) || svg.getBoundingClientRect().width;
+        svg.dataset.natural = String(natural);
+        svg.style.maxWidth = "100%";
+        svg.style.width = `${natural}px`;
+        svg.style.height = "auto";
+    }
+}
+
+/** A new slide after `after`, in the project slide's frame: its sky, its bars, a body that must fit. */
+function slideAfter(project, after, id) {
+    const slide = project.cloneNode(false);
+    slide.className = "slide detail";
+    slide.id = id;
+    slide.append(project.querySelector(".sky").cloneNode(true));
+    const head = project.querySelector("header.bar").cloneNode(true);
+    for (const h1 of head.querySelectorAll("h1")) {
+        const span = document.createElement("span");
+        span.append(...h1.childNodes);
+        h1.replaceWith(span);
+    }
+    slide.append(head);
+    const body = project.querySelector(".body").cloneNode(false);
+    const page = document.createElement("div");
+    page.className = "detail-page";
+    const eyebrow = document.createElement("p");
+    eyebrow.className = "label detail-eyebrow";
+    // Its words now, so the room under it is measured right; the numbers are filled in once all are laid out.
+    eyebrow.textContent = "\u00a0";
+    const flow = document.createElement("div");
+    flow.className = "detail-flow detail-prose";
+    page.append(eyebrow, flow);
+    body.append(page);
+    slide.append(body, project.querySelector("footer.bar").cloneNode(true));
+    after.after(slide);
+    return { slide, flow, eyebrow };
+}
+
+/** Lays one page body out onto slides after its project's slide; returns the slides. */
+function layOut(project, stage) {
+    const pages = [];
+    let page;
+    let columns; // the two columns the words are going into on this slide, and which one is being filled
+    const fits = () => page.flow.scrollHeight <= page.flow.clientHeight + 1;
+    const turn = () => {
+        if (pages.length >= MOST_SLIDES) throw new Error(`${project.id}: more than ${MOST_SLIDES} slides - the layout does not converge`);
+        page = slideAfter(project, pages.at(-1)?.slide ?? project, `${project.id}-${pages.length + 1}`);
+        pages.push(page);
+        columns = undefined;
+    };
+    const column = () => {
+        if (columns === undefined) {
+            const row = document.createElement("div");
+            row.className = "detail-cols";
+            const left = document.createElement("div");
+            const right = document.createElement("div");
+            left.className = right.className = "detail-col";
+            row.append(left, right);
+            page.flow.append(row);
+            columns = { row, list: [left, right], at: 0 };
+        }
+        return columns.list[columns.at];
+    };
+    /** The headings that end a column, with nothing under them yet (a ## and the ### just under it, say). */
+    const trailingHeadings = (from) => {
+        const run = [];
+        for (let last = from.lastElementChild; last !== null && last.matches(HEADING); last = last.previousElementSibling) run.unshift(last);
+        return run;
+    };
+    /** On to the next column: the right one, or the left one of a new slide. Headings left last go along. */
+    const next = () => {
+        const from = column();
+        const stranded = trailingHeadings(from);
+        // Only headings in the left column: the right one is no taller, so on to a new slide.
+        if (columns.at === 0 && !(stranded.length > 0 && stranded.length === from.childElementCount)) columns.at = 1;
+        else turn();
+        column().append(...stranded);
+    };
+    /**
+     * Whether what was just added is alone in a column of the slide's whole height - but for the headings
+     * that came along with it: moving on cannot help.
+     */
+    const alone = () => {
+        const kids = [...column().children];
+        return columns.row === page.flow.firstElementChild && kids.slice(0, -1).every((kid) => kid.matches(HEADING));
+    };
+
+    /**
+     * Puts a node at the end of the column, moving on a column at a time until it fits. Where it does not
+     * fit even alone in a column of the whole height it stays there (and the print names the slide).
+     */
+    const put = (node) => {
+        for (;;) {
+            column().append(node);
+            if (fits() || alone()) return;
+            node.remove();
+            next();
+        }
+    };
+
+    /** A block in the columns; a list, a table or code longer than the room goes on piece by piece. */
+    const placeInColumn = (block) => {
+        column().append(block);
+        if (fits()) return;
+        block.remove();
+        const parts = splitter(block);
+        if (parts === undefined) {
+            put(block);
+            return;
+        }
+        let part = parts.make();
+        column().append(part);
+        for (const unit of parts.units) {
+            parts.add(part, unit);
+            if (fits()) continue;
+            parts.remove(part, unit);
+            if (parts.empty(part)) part.remove();
+            for (;;) {
+                next();
+                part = parts.make();
+                column().append(part);
+                parts.add(part, unit);
+                if (fits() || alone()) break;
+                parts.remove(part, unit);
+                part.remove();
+            }
+        }
+    };
+
+    /** A whole-width block under what is on the slide, or atop a new one; a picture shrinks to the room. */
+    const placeWide = (block) => {
+        columns = undefined;
+        const row = document.createElement("div");
+        row.className = "detail-wide";
+        row.append(block);
+        page.flow.append(row);
+        if (fits()) return;
+        // Only a figure's picture or diagram may shrink: an icon in a table is not what overflows.
+        const graphic = block.matches("table") ? null : block.matches("img, svg") ? block : block.querySelector("svg, img");
+        const drawn = graphic?.style.cssText ?? "";
+        const natural = Number(graphic?.dataset.natural ?? 0);
+        /** Draws the picture or diagram smaller by what spills; false where it would lose over `most` of its height. */
+        const shrink = (most) => {
+            if (graphic === null) return false;
+            const over = page.flow.scrollHeight - page.flow.clientHeight;
+            const height = graphic.getBoundingClientRect().height;
+            if (over > height * most) return false;
+            graphic.style.height = `${Math.floor(height - over - 2)}px`;
+            graphic.style.width = "auto";
+            // Never past its own size (a diagram's svg is otherwise as wide as the slide).
+            graphic.style.maxWidth = natural > 0 ? `min(100%, ${natural}px)` : "100%";
+            return fits();
+        };
+        // Room for most of it under the words: a little smaller rather than a new slide.
+        if (shrink(0.25)) return;
+        if (graphic !== null) graphic.style.cssText = drawn;
+        // A long table starts here when a good part of the slide is left, and goes on over the next.
+        const room = page.flow.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
+        const splitHere = block.matches("table") && room > page.flow.clientHeight * 0.3;
+        if (row !== page.flow.firstElementChild && !splitHere) {
+            row.remove();
+            // What introduces it goes along, rather than end the slide alone: the headings just above it,
+            // and a short lead line under them ("…는 다음과 같다").
+            const before = page.flow.lastElementChild;
+            const last = before?.matches(".detail-cols") ? [...before.querySelectorAll(".detail-col")].reverse().find((col) => col.childElementCount > 0) : undefined;
+            let lead = [];
+            if (last !== undefined) {
+                lead = trailingHeadings(last);
+                const tail = last.lastElementChild;
+                if (lead.length === 0 && tail?.matches("p") && tail.getBoundingClientRect().height < 90) {
+                    const above = trailingHeadings({ lastElementChild: tail.previousElementSibling });
+                    if (above.length > 0) lead = [...above, tail];
+                }
+            }
+            turn();
+            if (lead.length > 0) {
+                column().append(...lead);
+                if (before.querySelector(".detail-col > *") === null) before.remove();
+                columns = undefined;
+            }
+            page.flow.append(row);
+            if (fits()) return;
+        }
+        if (graphic !== null) {
+            shrink(1);
+            return;
+        }
+        const parts = splitter(block);
+        if (parts === undefined) return;
+        block.remove();
+        let part = parts.make();
+        row.append(part);
+        for (const unit of parts.units) {
+            parts.add(part, unit);
+            if (fits()) continue;
+            parts.remove(part, unit);
+            // Not even its first row went in: no header-only table left behind.
+            if (parts.empty(part)) part.parentElement.remove();
+            turn();
+            const again = document.createElement("div");
+            again.className = "detail-wide";
+            page.flow.append(again);
+            part = parts.make();
+            again.append(part);
+            parts.add(part, unit);
+        }
+    };
+
+    turn();
+    for (const block of [...stage.children]) {
+        if (isWide(block)) placeWide(block);
+        else placeInColumn(block);
+    }
+    for (const { flow } of pages) {
+        for (const row of [...flow.querySelectorAll(".detail-cols")]) {
+            if (row.querySelector(".detail-col > *") === null) row.remove();
+            else balance(row);
+        }
+    }
+    // A slide left with nothing on it (its last heading went along to the next) goes.
+    for (const empty of pages.filter((one) => one.flow.childElementCount === 0)) empty.slide.remove();
+    return pages.filter((one) => one.flow.childElementCount > 0);
+}
+
+/**
+ * A row whose words all stayed in the left column (what came next took the whole width, on the next
+ * slide) shares them out over both columns, in reading order, rather than leave the right one empty.
+ */
+function balance(row) {
+    const [left, right] = row.querySelectorAll(":scope > .detail-col");
+    if (right.childElementCount > 0 || left.childElementCount < 2) return;
+    // How far down a column's words reach (the columns themselves stretch to the row's height).
+    const height = (col) => (col.lastElementChild === null ? 0 : col.lastElementChild.getBoundingClientRect().bottom - col.getBoundingClientRect().top);
+    for (;;) {
+        const last = left.lastElementChild;
+        if (left.childElementCount < 2 || height(left) - last.getBoundingClientRect().height < height(right)) break;
+        right.prepend(last);
+    }
+    // A heading does not end the left column: it goes over with what it heads.
+    while (left.childElementCount > 1 && left.lastElementChild.matches(HEADING)) right.prepend(left.lastElementChild);
+}
+
+/** How a block longer than its room is cut: a list by its items, a table by its rows, code by its lines. */
+function splitter(block) {
+    if (block.matches("ul, ol")) {
+        const start = Number(block.getAttribute("start") ?? 1);
+        let count = 0;
+        return {
+            units: [...block.children],
+            make: () => {
+                const list = block.cloneNode(false);
+                if (block.matches("ol")) list.setAttribute("start", String(start + count));
+                return list;
+            },
+            add: (list, item) => {
+                list.append(item);
+                count += 1;
+            },
+            remove: (list, item) => {
+                item.remove();
+                count -= 1;
+            },
+            empty: (list) => list.childElementCount === 0,
+        };
+    }
+    if (block.matches("table") && block.tBodies.length === 1) {
+        return {
+            units: [...block.tBodies[0].rows],
+            make: () => {
+                const table = block.cloneNode(false);
+                if (block.tHead !== null) table.append(block.tHead.cloneNode(true));
+                table.append(document.createElement("tbody"));
+                return table;
+            },
+            add: (table, row) => table.tBodies[0].append(row),
+            remove: (table, row) => row.remove(),
+            empty: (table) => table.tBodies[0].rows.length === 0,
+        };
+    }
+    // Highlighted code (Shiki: a span.line per line) is cut by its line elements, so it keeps its colors.
+    const highlighted = block.matches("pre") ? block.querySelector(":scope > code") : null;
+    if (highlighted !== null && highlighted.querySelector(":scope > .line") !== null) {
+        return {
+            units: [...highlighted.querySelectorAll(":scope > .line")],
+            make: () => {
+                const pre = block.cloneNode(false);
+                pre.append(highlighted.cloneNode(false));
+                return pre;
+            },
+            add: (pre, line) => {
+                const code = pre.firstElementChild;
+                if (code.childNodes.length > 0) code.append("\n");
+                code.append(line);
+            },
+            remove: (pre, line) => {
+                const before = line.previousSibling;
+                line.remove();
+                if (before?.nodeType === Node.TEXT_NODE) before.remove();
+            },
+            empty: (pre) => pre.firstElementChild.childElementCount === 0,
+        };
+    }
+    if (block.matches("pre")) {
+        const code = block.querySelector("code");
+        const lines = (code ?? block).textContent.replace(/\n$/, "").split("\n");
+        return {
+            units: lines,
+            make: () => {
+                const pre = block.cloneNode(false);
+                const inner = code === null ? pre : pre.appendChild(code.cloneNode(false));
+                inner.textContent = "";
+                return pre;
+            },
+            add: (pre, line) => {
+                const inner = pre.querySelector("code") ?? pre;
+                inner.textContent = inner.textContent === "" ? line : `${inner.textContent}\n${line}`;
+            },
+            remove: (pre, line) => {
+                const inner = pre.querySelector("code") ?? pre;
+                inner.textContent = inner.textContent.slice(0, Math.max(0, inner.textContent.length - line.length - 1));
+            },
+            empty: (pre) => (pre.querySelector("code") ?? pre).textContent === "",
+        };
+    }
+    return undefined;
+}
+
+/** Numbers every slide again: its footer, and each number in the table of contents and on the cards. */
+function renumber() {
+    const slides = [...document.querySelectorAll("section.slide")];
+    const numberOf = new Map(slides.map((slide, index) => [slide.id, index + 1]));
+    slides.forEach((slide, index) => {
+        slide.dataset.slide = String(index + 1);
+        const page = slide.querySelector("[data-page]");
+        if (page !== null) page.textContent = `${two(index + 1)} / ${two(slides.length)}`;
+    });
+    for (const mark of document.querySelectorAll("[data-to]")) {
+        const number = numberOf.get(mark.dataset.to);
+        if (number !== undefined) mark.textContent = two(number);
+    }
+}
+
+try {
+    const templates = [...document.querySelectorAll("template[data-detail]")];
+    if (templates.length > 0) {
+        await document.fonts.ready;
+        const stages = await Promise.all(templates.map((template) => stageOf(template)));
+        await drawDiagrams();
+        // Each picture loaded (or given up on after 20 s - it is then measured at the size it has).
+        const settled = (image) =>
+            image.complete
+                ? null
+                : Promise.race([image.decode().catch(() => null), new Promise((done) => setTimeout(done, 20_000))]);
+        await Promise.all([...document.querySelectorAll(".detail-stage img")].map(settled));
+        templates.forEach((template, index) => {
+            const project = document.getElementById(template.dataset.detail);
+            if (project === null) return;
+            const pages = layOut(project, stages[index]);
+            pages.forEach((page, at) => {
+                page.eyebrow.textContent = `${template.dataset.title} · ${korean ? "프로젝트 상세" : "Project page"} ${at + 1} / ${pages.length}`;
+            });
+            stages[index].remove();
+        });
+        renumber();
+        // Only the slides stay: what the diagram library leaves in the page would print as a blank last page.
+        for (const stray of [...document.body.children]) if (!stray.matches("section, script, template, style, link")) stray.remove();
+    }
+    root.dataset.deck = "ready";
+} catch (error) {
+    // Said on the page, so the print stops rather than ship a deck without its project pages.
+    console.error("[deck] project pages not laid out:", error);
+    root.dataset.deckError = String(error instanceof Error ? error.message : error);
+    root.dataset.deck = "failed";
+}
