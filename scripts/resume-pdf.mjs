@@ -111,6 +111,14 @@ async function photo() {
     return `data:${type};base64,${(await readFile(file)).toString("base64")}`;
 }
 
+/** A Korean number given as bare digits, hyphenated: 01012345678 → 010-1234-5678, 0212345678 → 02-1234-5678. */
+function phoneOf(raw) {
+    const digits = raw.replace(/\D/g, "");
+    if (raw !== digits) return raw;
+    const match = digits.match(/^(02|0\d{2})(\d{3,4})(\d{4})$/);
+    return match === null ? raw : match.slice(1).join("-");
+}
+
 /** What goes into the [data-private] places; placeholders keep the layout check honest when a value is missing. */
 async function privateFields() {
     const sections = Object.fromEntries(Object.entries(SECTIONS).map(([key, section]) => [key, sectionLines(section)]));
@@ -122,7 +130,7 @@ async function privateFields() {
     }
     return {
         email: env("RESUME_EMAIL") || "email@example.com",
-        phone: env("RESUME_PHONE") || "010-0000-0000",
+        phone: phoneOf(env("RESUME_PHONE")) || "010-0000-0000",
         // A full address: given as "linkedin.com/in/…", the link would point into the local server.
         linkedin: env("RESUME_LINKEDIN").replace(/^(?!https?:\/\/)(?=.)/, "https://"),
         birth: env("RESUME_BIRTH"),
