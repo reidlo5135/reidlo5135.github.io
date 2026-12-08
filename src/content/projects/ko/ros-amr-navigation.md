@@ -12,7 +12,7 @@ links:
     href: https://github.com/reidlo5135/ros-amr-navigation
 tab: 개요
 tagline: Nav2 없이 C++17로 직접 구현한 ROS 2 Humble용 AMR 내비게이션 스택
-contribution: 100% — 단독 프로젝트, 커밋 301개 모두 작성
+contribution: 단독 프로젝트
 kpis:
   - value: "301"
     label: 커밋

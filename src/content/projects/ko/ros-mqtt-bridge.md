@@ -12,7 +12,7 @@ links:
     href: https://github.com/reidlo5135/ros-mqtt-bridge
 tab: 개요
 tagline: ROS 그래프를 훑어 찾은 토픽과 서비스를 MQTT와 이어주는 ROS 2 Humble rclpy 노드
-contribution: 100% — 혼자 한 프로젝트, 커밋 1개 작성
+contribution: 단독 프로젝트
 kpis:
   - value: "1,000줄"
     label: 패키지 소스

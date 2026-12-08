@@ -12,7 +12,7 @@ links:
     href: https://github.com/reidlo5135/ros-slam-mapper
 tab: 개요
 tagline: 2D LiDAR와 휠 오도메트리로 점유 격자 지도를 그리는 ROS 2 Humble SLAM 매퍼
-contribution: 100% — 단독 프로젝트, 커밋 30개 모두 작성
+contribution: 단독 프로젝트
 kpis:
   - value: "30"
     label: 커밋

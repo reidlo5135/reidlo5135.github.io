@@ -12,7 +12,7 @@ links:
     href: https://github.com/reidlo5135/ros-rcs/tree/humble/develop/0.1.8
 tab: 개요
 tagline: AMR을 모니터링하고 제어하는 운영 콘솔
-contribution: 100% — 단독 프로젝트, 커밋 22개 모두 작성
+contribution: 단독 프로젝트
 kpis:
   - value: "22"
     label: 커밋

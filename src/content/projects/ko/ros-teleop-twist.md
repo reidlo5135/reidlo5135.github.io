@@ -12,7 +12,7 @@ links:
     href: https://github.com/reidlo5135/ros-teleop-twist
 tab: 개요
 tagline: ROS 2 Humble에서 로봇을 키보드로 조종하는 순수 C·rclc 노드
-contribution: 100% — 혼자 한 프로젝트, 커밋 3개 모두 작성
+contribution: 단독 프로젝트
 kpis:
   - value: "3개"
     label: 커밋

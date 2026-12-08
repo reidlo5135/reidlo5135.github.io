@@ -13,7 +13,7 @@ category: application
 cover: /projects/res/dashboard-dark.webp
 tab: 개요
 tagline: 로봇 여러 대를 한 곳에서 관제·시운전·원격 운전하는 엔지니어링·운영 도구
-contribution: 100% — 단독 프로젝트, 커밋 676개 모두 작성
+contribution: 단독 프로젝트
 kpis:
   - value: "676"
     label: 커밋

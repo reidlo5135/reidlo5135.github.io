@@ -12,7 +12,7 @@ links:
     href: https://github.com/reidlo5135/ros-follow-navigation
 tab: 개요
 tagline: LaserScan 하나로 물체를 찾아 정한 거리만큼 떨어져 따라가는 ROS 2 Humble 패키지 묶음
-contribution: 100% — 혼자 한 프로젝트, 커밋 2개 모두 작성
+contribution: 단독 프로젝트
 kpis:
   - value: "3,251줄"
     label: C++
