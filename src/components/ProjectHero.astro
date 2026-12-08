@@ -1,45 +1,66 @@
 ---
 // The one picture at the top of a project's own page (00, plan step 2): a clip, or a product screen in the
 // site's dark theme with its light theme a click away - one picture instead of two stacked. Its caption keeps
-// the words of the body's figure it replaced.
+// the words of the body's figure it replaced. Or the project's data flow on a blueprint (hero: diagram), from
+// src/profile.ts, with the NDA badge where the client withholds the real screens.
 import type { CollectionEntry } from "astro:content";
+import ArchDiagram from "./ArchDiagram.astro";
 import type { Lang } from "../i18n";
 import { STRINGS } from "../i18n";
+import type { CareerProject, FlowStep } from "../profile";
+import { careerProjectOf, flowOf } from "../profile";
 
 type Hero = NonNullable<CollectionEntry<"projects">["data"]["hero"]>;
 
 interface Props {
     readonly lang: Lang;
     readonly hero: Hero;
+    /** The root page's slug and title, and its category: the flow's data, words and mark. */
+    readonly slug: string;
+    readonly title: string;
+    readonly category?: "application" | "ros-package" | undefined;
 }
 
-const { lang, hero }: Props = Astro.props;
+const { lang, hero, slug, title, category }: Props = Astro.props;
+const job: CareerProject | undefined = careerProjectOf(slug);
+const steps: readonly FlowStep[] | undefined = hero.kind === "diagram" ? flowOf(slug) : undefined;
+if (hero.kind === "diagram" && steps === undefined) {
+    throw new Error(`${slug}: hero "diagram" draws the project's data flow, and src/profile.ts has none for it (CAREER flow, SIDE_FLOWS)`);
+}
 const t = STRINGS[lang];
 const themed: boolean = hero.kind === "image" && hero.light !== undefined;
 ---
 
-<figure class="hero" data-theme={themed ? "dark" : undefined}>
-    {
-        hero.kind === "video" && (
-            <video src={hero.src} poster={hero.poster} aria-label={hero.alt} controls muted loop playsinline autoplay preload="metadata" />
+{
+    hero.kind === "diagram" ? (
+        steps !== undefined && (
+            <ArchDiagram lang={lang} seed={job?.title.en ?? slug} mark={job?.mark ?? (category === "ros-package" ? "ros" : "app")} steps={steps} label={`${title} · ${t.flow}`} nda={job?.nda} boxed />
         )
-    }
-    {
-        hero.kind === "image" && (
-            <>
-                {hero.light !== undefined && (
-                    <div class="switch" role="group" aria-label={t.theme}>
-                        <button type="button" aria-pressed="true" data-theme-to="dark">{t.themeDark}</button>
-                        <button type="button" aria-pressed="false" data-theme-to="light">{t.themeLight}</button>
-                    </div>
-                )}
-                <img class="dark" src={hero.src} alt={hero.alt} loading="eager" decoding="async" />
-                {hero.light !== undefined && <img class="light" src={hero.light} alt={hero.alt} loading="lazy" decoding="async" />}
-            </>
-        )
-    }
-    {hero.caption !== undefined && <figcaption>{hero.caption}</figcaption>}
-</figure>
+    ) : (
+        <figure class="hero" data-theme={themed ? "dark" : undefined}>
+            {
+                hero.kind === "video" && (
+                    <video src={hero.src} poster={hero.poster} aria-label={hero.alt} controls muted loop playsinline autoplay preload="metadata" />
+                )
+            }
+            {
+                hero.kind === "image" && (
+                    <>
+                        {hero.light !== undefined && (
+                            <div class="switch" role="group" aria-label={t.theme}>
+                                <button type="button" aria-pressed="true" data-theme-to="dark">{t.themeDark}</button>
+                                <button type="button" aria-pressed="false" data-theme-to="light">{t.themeLight}</button>
+                            </div>
+                        )}
+                        <img class="dark" src={hero.src} alt={hero.alt} loading="eager" decoding="async" />
+                        {hero.light !== undefined && <img class="light" src={hero.light} alt={hero.alt} loading="lazy" decoding="async" />}
+                    </>
+                )
+            }
+            {hero.caption !== undefined && <figcaption>{hero.caption}</figcaption>}
+        </figure>
+    )
+}
 
 <script>
     // The product screen in either theme: the buttons swap which screenshot shows.

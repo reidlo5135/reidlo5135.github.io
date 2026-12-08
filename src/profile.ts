@@ -18,31 +18,28 @@ export interface Shot {
     readonly video?: string;
     /** What the clip's first frame shows, where it differs from the clip (the PDF prints only the frame). */
     readonly still?: Localized;
-    /** A card that says the material is withheld: its words are the picture's, so it gets no caption. */
-    readonly withheld?: boolean;
 }
 
 /** A shot's picture in a language. */
 export const shotSrc = (shot: Shot, lang: Lang): string => (typeof shot.src === "string" ? shot.src : shot.src[lang]);
 
 /**
- * The card for work whose material the client keeps confidential: vehicle footage and control screens
- * (the WaveM field work), or operations data and analysis screens (client K's fleet). In both languages.
+ * Work whose material the client keeps confidential: vehicle footage and control screens (the WaveM field
+ * work), or operations data and analysis screens (client K's fleet).
  */
-const withheld = (what: "footage" | "data"): Shot => ({
-    src: { ko: `/projects/confidential/${what}-ko.webp`, en: `/projects/confidential/${what}-en.webp` },
-    alt:
-        what === "footage"
-            ? {
-                  ko: "고객사 보안 정책에 따라 실차 주행 영상과 관제 화면은 비공개",
-                  en: "On-site vehicle footage and control screens withheld under the client's security policy",
-              }
-            : {
-                  ko: "고객사 보안 정책에 따라 운영 데이터와 분석 화면은 비공개",
-                  en: "The client's operations data and analysis screens withheld under its security policy",
-              },
-    withheld: true,
-});
+export type Nda = "footage" | "data";
+
+/** What is withheld, in full: read out with the badge on the project's data flow, and the deck's caption. */
+export const NDA_NOTE: Readonly<Record<Nda, Localized>> = {
+    footage: {
+        ko: "고객사 보안 정책에 따라 실차 주행 영상과 관제 화면은 비공개",
+        en: "On-site vehicle footage and control screens withheld under the client's security policy",
+    },
+    data: {
+        ko: "고객사 보안 정책에 따라 운영 데이터와 분석 화면은 비공개",
+        en: "The client's operations data and analysis screens withheld under its security policy",
+    },
+};
 
 /** One stage of a project's main data flow, drawn as a box on its card. */
 export interface FlowStep {
@@ -64,6 +61,8 @@ export interface CareerProject {
     readonly shots?: readonly Shot[];
     /** The main data flow, drawn in place of a picture when there are no shots. */
     readonly flow?: readonly FlowStep[];
+    /** The client keeps this work's material confidential: its card draws the flow on a blueprint with a badge (ArchDiagram), never a screen. */
+    readonly nda?: Nda;
     /** "YYYY.MM – YYYY.MM"; left out where it isn't known. */
     readonly period?: string;
     readonly summary: Localized;
@@ -459,7 +458,7 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["MSSQL", "Python"],
-                shots: [withheld("data")],
+                nda: "data",
                 flow: [
                     { label: { ko: "K사 운행 DB", en: "Client K trip DB" }, sub: "MSSQL", both: true },
                     { label: { ko: "연동 계층", en: "Integration layer" }, sub: "ETL Excel → JSON · API design", key: true },
@@ -487,7 +486,7 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["Python 3.12", "Pandas", "MSSQL", "JSON/JSONL"],
-                shots: [withheld("data")],
+                nda: "data",
                 flow: [
                     { label: { ko: "K사 운행 DB", en: "Client K trip DB" }, sub: "MSSQL" },
                     { label: { ko: "정제·검증", en: "Cleaning" }, sub: "Pandas", key: true },
@@ -582,7 +581,7 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Humble", "C++17", "Python", "MQTT"],
-                shots: [withheld("footage")],
+                nda: "footage",
                 flow: [
                     { label: { ko: "관제 서버", en: "Control server" }, sub: "MQTT", both: true },
                     { label: { ko: "ROS 2–MQTT 브리지", en: "ROS 2–MQTT bridge" }, sub: "start · stop · pause", key: true },
@@ -658,7 +657,7 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Foxy", "C++14", "Python", "MQTT", "Nav2", "React"],
-                shots: [withheld("footage")],
+                nda: "footage",
                 flow: [
                     { label: { ko: "관제 서버", en: "Control server" }, sub: "MQTT", both: true },
                     { label: { ko: "MQTT ↔ ROS 2 브리지", en: "MQTT ↔ ROS 2 bridge" }, sub: "rclcpp", key: true },
@@ -692,7 +691,7 @@ export const CAREER: readonly Career[] = [
                     },
                 ],
                 stack: ["ROS 2 Foxy", "C++14", "Python", "MQTT"],
-                shots: [withheld("footage")],
+                nda: "footage",
                 flow: [
                     { label: { ko: "태블릿 관제", en: "Tablet console" }, sub: "Android · MQTT", both: true },
                     { label: { ko: "MQTT 브리지", en: "MQTT bridge" }, sub: "MQTT ↔ ROS 2", key: true },
@@ -1170,6 +1169,23 @@ export const casesFor = (slug: string): readonly Case[] => TROUBLESHOOTING.filte
 // Checked when the site builds: a page shows one case open and at most one folded (plan C).
 for (const slug of new Set(TROUBLESHOOTING.map((item: Case): string => item.slug))) {
     if (casesFor(slug).length > 2) throw new Error(`${slug}: a project page shows two cases at most (one open, one folded)`);
+}
+
+/** The work project a project page belongs to, by the page's slug. */
+export function careerProjectOf(slug: string): CareerProject | undefined {
+    return CAREER.flatMap((career: Career): readonly CareerProject[] => career.projects).find((project: CareerProject): boolean => project.slug === slug);
+}
+
+/** A project's main data flow by its page's slug: its work card's, else its research & side card's. */
+export function flowOf(slug: string): readonly FlowStep[] | undefined {
+    return careerProjectOf(slug)?.flow ?? SIDE_FLOWS[slug];
+}
+
+// Withheld work is drawn from its flow: a slip stops the build instead of leaving a card without its picture.
+for (const project of CAREER.flatMap((career: Career): readonly CareerProject[] => career.projects)) {
+    if (project.nda !== undefined && (project.flow === undefined || project.shots !== undefined)) {
+        throw new Error(`${project.title.en}: withheld work is drawn from its flow - give it a flow and no shots`);
+    }
 }
 
 // Principles the RES documents state, each where it shows (res-planning, res-server, res-client).

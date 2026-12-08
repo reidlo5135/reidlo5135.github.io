@@ -1,0 +1,102 @@
+---
+// A confidential project's main data flow (src/profile.ts) on a blueprint (Thumb's `blueprint`), with a badge
+// in the top right corner saying the real screens are withheld (plan D), in place of the warning picture that
+// stood there. HTML and CSS, so the PDF prints it as the site shows it. Home's work cards, the deck's project
+// slides and a project page's header (hero: diagram) share it; the deck passes its own zoomed flow in the slot.
+import Flow from "./Flow.astro";
+import Thumb from "./Thumb.astro";
+import type { Lang } from "../i18n";
+import { STRINGS } from "../i18n";
+import type { FlowStep, Nda } from "../profile";
+import { NDA_NOTE } from "../profile";
+
+interface Props {
+    readonly lang: Lang;
+    /** Picks the frame's hue, as Thumb's seed (the project's English title on the cards). */
+    readonly seed: string;
+    readonly mark: "ros" | "app";
+    readonly steps: readonly FlowStep[];
+    /** What the flow shows, for screen readers. */
+    readonly label: string;
+    /** What the client withholds: the badge says so. */
+    readonly nda?: Nda | undefined;
+    /** On a page of its own rather than in a card's frame: its own border and corners. */
+    readonly boxed?: boolean;
+    /** In the deck: what is withheld is the slide's caption instead - a box only screen readers see trips the PDF's spill check. */
+    readonly print?: boolean;
+}
+
+const { lang, seed, mark, steps, label, nda, boxed = false, print = false }: Props = Astro.props;
+const t = STRINGS[lang];
+---
+
+<div class:list={["arch", { nda: nda !== undefined, boxed }]}>
+    <Thumb seed={seed} mark={mark} diagram blueprint>
+        <slot><Flow lang={lang} steps={steps} label={label} /></slot>
+    </Thumb>
+    {
+        nda !== undefined && (
+            <p class="badge label">
+                {t.ndaBadge}
+                {!print && <span class="visually-hidden">{NDA_NOTE[nda][lang]}</span>}
+            </p>
+        )
+    }
+</div>
+
+<style>
+    /* Fills a card's frame (a flex row on the home page) as the bare Thumb did. */
+    .arch {
+        position: relative;
+        display: flex;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .arch > :global(.thumb) {
+        flex: 1;
+    }
+
+    /* Room above the chain for the badge, also when a narrow card stacks the chain. */
+    .nda > :global(.thumb.diagram) {
+        padding-top: 48px;
+    }
+
+    .boxed {
+        overflow: hidden;
+        margin: 24px 0 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+
+    .boxed > :global(.thumb) {
+        border-bottom: 0;
+    }
+
+    /* Amber, as the warning picture's sign was (Thumb's hue list has the same #f0b429); never a click target. */
+    .badge {
+        position: absolute;
+        z-index: 1;
+        top: 12px;
+        right: 12px;
+        margin: 0;
+        padding: 3px 10px;
+        border: 1px solid #f0b429;
+        border-radius: 999px;
+        background: rgba(8, 11, 18, 0.86);
+        color: #f0b429;
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+</style>

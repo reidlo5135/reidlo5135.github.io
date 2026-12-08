@@ -16,15 +16,17 @@ interface Props {
     readonly eager?: boolean;
     /** A silent clip over the screenshot (its poster); it plays only while in view (Home's script). */
     readonly video?: string;
+    /** A blueprint: grid lines in the brand's cyan instead of the border's grey (ArchDiagram, for withheld work). */
+    readonly blueprint?: boolean;
 }
 
-const { seed, mark, src, alt = "", short = false, diagram = false, eager = false, video }: Props = Astro.props;
+const { seed, mark, src, alt = "", short = false, diagram = false, eager = false, video, blueprint = false }: Props = Astro.props;
 const DOTS: readonly number[] = [0, 1, 2];
 const HUES: readonly string[] = ["#04b8e1", "#a78bfa", "#4fc764", "#f0b429", "#5b8def", "#f2655c"];
 const hue: string = HUES[[...seed].reduce((sum: number, ch: string) => sum + ch.charCodeAt(0), 0) % HUES.length] ?? HUES[0]!;
 ---
 
-<div class:list={["thumb", { short: short && src === undefined && !diagram, diagram, ros: mark === "ros" }]} style={`--hue: ${hue}`}>
+<div class:list={["thumb", { short: short && src === undefined && !diagram, diagram, ros: mark === "ros", blueprint }]} style={`--hue: ${hue}`}>
     {
         diagram ? null : src !== undefined ? (
             <>
@@ -72,6 +74,15 @@ const hue: string = HUES[[...seed].reduce((sum: number, ch: string) => sum + ch.
         aspect-ratio: auto;
         min-height: 132px;
         padding: 22px 16px;
+    }
+
+    /* A blueprint (ArchDiagram, for withheld work): grid lines in the brand's cyan instead of the border's grey. */
+    .blueprint {
+        background:
+            radial-gradient(60% 80% at 50% 40%, color-mix(in srgb, var(--hue, #04b8e1) 18%, transparent), transparent 70%),
+            linear-gradient(color-mix(in srgb, var(--brand) 16%, transparent) 1px, transparent 1px) 0 0 / 24px 24px,
+            linear-gradient(90deg, color-mix(in srgb, var(--brand) 16%, transparent) 1px, transparent 1px) 0 0 / 24px 24px,
+            var(--bg);
     }
 
     .short .mark {

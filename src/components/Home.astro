@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import Base from "../layouts/Base.astro";
+import ArchDiagram from "./ArchDiagram.astro";
 import Showcase from "./Showcase.astro";
 import Panel from "./Panel.astro";
 import Flow from "./Flow.astro";
@@ -77,9 +78,13 @@ const stays = CAREER.map((career: Career) => ({
                                             {/* The title's link covers the whole card, so a click anywhere opens the project page; the strip of screens sits above it. */}
                                             <div class="frame">
                                                 {diagram && job.flow !== undefined ? (
-                                                    <Thumb seed={job.title.en} mark={job.mark} diagram>
-                                                        <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
-                                                    </Thumb>
+                                                    job.nda !== undefined ? (
+                                                        <ArchDiagram lang={lang} seed={job.title.en} mark={job.mark} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} nda={job.nda} />
+                                                    ) : (
+                                                        <Thumb seed={job.title.en} mark={job.mark} diagram>
+                                                            <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
+                                                        </Thumb>
+                                                    )
                                                 ) : (
                                                     <Thumb seed={job.title.en} mark={job.mark} src={first === undefined ? undefined : shotSrc(first, lang)} alt={first?.alt[lang]} video={first?.video} short />
                                                 )}

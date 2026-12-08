@@ -44,6 +44,8 @@ interface Strings {
     readonly copyEmail: string;
     readonly copied: string;
     /** A project page's header (00, plan step 2). */
+    /** The corner badge on a withheld project's data flow (ArchDiagram). */
+    readonly ndaBadge: string;
     readonly keyFigures: string;
     readonly contribution: string;
     readonly theme: string;
@@ -103,6 +105,7 @@ export const STRINGS: Record<Lang, Strings> = {
         aiTeam: "AI 에이전트 팀",
         copyEmail: "이메일 주소 복사",
         copied: "복사했습니다",
+        ndaBadge: "NDA · 실화면 비공개",
         keyFigures: "핵심 수치",
         contribution: "기여도",
         theme: "화면 테마",
@@ -159,6 +162,7 @@ export const STRINGS: Record<Lang, Strings> = {
         aiTeam: "AI agents as a team",
         copyEmail: "Copy the e-mail address",
         copied: "Copied",
+        ndaBadge: "NDA · screens withheld",
         keyFigures: "Key figures",
         contribution: "Contribution",
         theme: "Screen theme",

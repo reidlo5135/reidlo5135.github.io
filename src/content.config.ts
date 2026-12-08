@@ -15,6 +15,8 @@ const kpi = z.strictObject({ value: z.string().min(1), label: z.string().min(1),
 const hero = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("video"), src: asset, poster: asset, alt: z.string().min(1), caption: z.string().optional() }),
     z.strictObject({ kind: z.literal("image"), src: asset, light: asset.optional(), alt: z.string().min(1), caption: z.string().optional() }),
+    /** The project's data flow (src/profile.ts) on a blueprint (ArchDiagram). */
+    z.strictObject({ kind: z.literal("diagram") }),
 ]);
 
 /** How AI took part, Lv.0-3 (plan): its badge and section 05 show only once jmkang has confirmed it. */

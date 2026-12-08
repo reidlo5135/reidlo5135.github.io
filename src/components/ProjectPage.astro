@@ -117,7 +117,7 @@ checkSections(project.id, headings);
                     </p>
                 )
             }
-            {isRoot && head.hero !== undefined && <ProjectHero lang={lang} hero={head.hero} />}
+            {isRoot && head.hero !== undefined && <ProjectHero lang={lang} hero={head.hero} slug={slugOf(root)} title={head.title} category={head.category} />}
         </header>
         <div class="body">
             <Content />
