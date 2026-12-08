@@ -331,7 +331,7 @@ const stays = CAREER.map((career: Career) => ({
                         <Thumb seed="ai-team" mark="app" diagram>
                             <Flow lang={lang} label={t.aiTeam} steps={AI_FLOW} />
                         </Thumb>
-                        <ul class="principles">
+                        <ul class="principles ai-cards">
                             {AI_PRACTICE.map((practice: AiPractice) => (
                                 <li class="principle">
                                     <h4>{practice.title[lang]}</h4>
@@ -923,9 +923,10 @@ const stays = CAREER.map((career: Career) => ({
     }
 
     /* Troubleshooting: case cards two to a row, each a short chain symptom → traced → cause → fix. */
+    /* Two to a row at any width (a free count left 3+1 or 4 narrow columns on wide screens). */
     .cases {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
         margin: 0;
         padding: 0;
@@ -1021,9 +1022,10 @@ const stays = CAREER.map((career: Career) => ({
         border-radius: var(--radius);
     }
 
+    /* The six notes 3 × 2 (2 × 3 on a narrower screen), never 5 + 1. */
     .chain-notes {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px 24px;
         margin: 14px 0 0;
         padding-left: 20px;
@@ -1036,9 +1038,10 @@ const stays = CAREER.map((career: Career) => ({
         font-size: 13px;
     }
 
+    /* The four principles 2 × 2. */
     .principles {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
         margin: 14px 0 0;
         padding: 0;
@@ -1139,9 +1142,10 @@ const stays = CAREER.map((career: Career) => ({
 
     /* A tool as a tile with its name under it - the icon sets' 48px rounded tiles; a logo or a word
        with no tile of its own sits on a drawn one of the same look. */
+    /* Four tools to a row, so every area's rows line up (8 = 4 + 4, not 7 + 1). */
     .tiles {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 14px 8px;
         margin: 0;
         padding: 0;
@@ -1192,7 +1196,53 @@ const stays = CAREER.map((career: Career) => ({
         word-break: keep-all;
     }
 
+    /* The AI team's five cards 3 + 2 on a six-part row: the first three a third each, the last two a half. */
+    .ai-cards {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .ai-cards > li {
+        grid-column: span 2;
+    }
+
+    .ai-cards > li:nth-child(n + 4) {
+        grid-column: span 3;
+    }
+
+    @media (max-width: 1400px) {
+        .chain-notes {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .ai-cards > li,
+        .ai-cards > li:nth-child(n + 4) {
+            grid-column: span 3;
+        }
+
+        .ai-cards > li:last-child {
+            grid-column: span 6;
+        }
+    }
+
+    @media (max-width: 900px) {
+        .cases,
+        .chain-notes,
+        .principles {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .ai-cards > li,
+        .ai-cards > li:nth-child(n + 4),
+        .ai-cards > li:last-child {
+            grid-column: span 6;
+        }
+    }
+
     @media (max-width: 640px) {
+        .tiles {
+            grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+        }
+
         .timeline > li {
             grid-template-columns: minmax(0, 1fr);
             gap: 4px;
