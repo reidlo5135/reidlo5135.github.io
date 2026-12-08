@@ -202,7 +202,3 @@ Counted at the last commit (2026-10-29).
 A solo project, with one commit author: me. I decided what to build, how each screen should look and behave, and where the line between server and GUI goes. I built it with Claude Code: 601 of the 676 commits carry a Claude co-author line. Behaviour was checked against simulated robots in Gazebo.
 
 [//]: # "TODO: where the line was between what I did myself and what I handed to the AI; the one or two design calls that mattered most"
-
-## Looking back
-
-[//]: # "TODO: what I learned, what I would do differently"

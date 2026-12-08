@@ -231,7 +231,3 @@ As written in the implementation documents of 2026-10-26, written afterwards (09
 - The canonical 01–06 have not been updated since 08-24. Route & Task, the three home columns, Optimization, the world editor and teleop have no canonical IDs.
 
 Which of the 11 defects in the 09-09 inspection report (secondary text colour below AA contrast, 304px of horizontal scroll at 375px, and so on) were fixed was not checked here.
-
-## Looking back
-
-[//]: # "To fill in: what planning taught me, what I would do differently"

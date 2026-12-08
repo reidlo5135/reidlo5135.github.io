@@ -771,7 +771,3 @@ flowchart TB
 - `NavigateToUnknownPose`의 `allow_final_unknown_retry`는 이후 정책을 위해 자리만 잡아 둔 필드다.
 - 공간 분할의 교차로·문 후보·좁은 통로 라벨(30·40·50)은 예약 값이다. 복도는 가로·세로만 찾고, 모르는 칸과 애매한 칸은 막힌 것으로 본다(README의 Current Limitations).
 - 온라인 매핑으로 `/map`이 바뀌는 동안의 지역 코스트맵 튜닝(`TODO.md`).
-
-## 돌아보며
-
-[//]: # "채울 것: 주행 알고리즘에서 잘한 것 / 다시 한다면 바꿀 것 / 배운 것"

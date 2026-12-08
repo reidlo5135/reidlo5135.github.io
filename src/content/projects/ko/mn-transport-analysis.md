@@ -86,7 +86,3 @@ sequenceDiagram
 | 데이터 | MSSQL(입력), JSON·JSONL(표준화 결과) |
 | OS | Ubuntu 20.04 |
 | 버전 관리 | Git |
-
-## 돌아보며
-
-[//]: # "채울 것: 배운 것, 다시 한다면 다르게 할 것"

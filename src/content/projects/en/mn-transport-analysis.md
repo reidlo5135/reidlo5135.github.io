@@ -86,7 +86,3 @@ Repeating an analysis means rerunning the same pipeline, so each result comes ou
 | Data | MSSQL (input), JSON · JSONL (standardised output) |
 | OS | Ubuntu 20.04 |
 | Version control | Git |
-
-## Looking back
-
-[//]: # "TODO: what I learned, what I would do differently"

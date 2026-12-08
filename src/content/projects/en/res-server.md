@@ -765,7 +765,3 @@ The `docs/06` state and exception spec covers the GUI's states. Where the code h
 - Artifact and release screens in the GUI, and glb loading in the GUI.
 - `@res/world-builder`'s builder-version constant is kept in sync by hand and has fallen behind the package version; `world_id` is computed from that constant.
 - Server-side parameter auto-tuning orchestration (shelved).
-
-## Looking back
-
-[//]: # "TODO: what worked in the server design, what I would change, what I learned"

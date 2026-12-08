@@ -57,7 +57,3 @@ flowchart LR
 | --- | --- |
 | Data source | MSSQL (client K's trip database) |
 | Language | Python |
-
-## Looking back
-
-[//]: # "TODO: what I learned, what I would do differently"

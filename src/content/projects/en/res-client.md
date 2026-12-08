@@ -505,7 +505,3 @@ The YAML syntax colours are mixed from theme tokens rather than picked by eye, s
 | Error line | `--danger` wavy underline |
 
 Error lines get an underline, not a filled background: with unwrapped code a background stops where the text ends and leaves a ragged right edge.
-
-## Looking back
-
-[//]: # "TODO: what designing these screens taught me (e.g. how the verdict order was settled, turning the gear into the gate, why the code became the reference over the documents)"

@@ -100,7 +100,3 @@ Command handling, message delivery and result reporting each have their own exce
 | Control web | React |
 | Deployment | Docker |
 | Version control | Git |
-
-## Looking back
-
-[//]: # "TODO: what I learned, what I would do differently"
