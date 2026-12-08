@@ -10,14 +10,13 @@ import "../styles/global.css";
 import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
 import AiSection from "./AiSection.astro";
-import ArchDiagram from "./ArchDiagram.astro";
 import DeckSummary from "./DeckSummary.astro";
 import Flow from "./Flow.astro";
 import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Case, FlowStep, Link, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, INTRO, LINKS, NDA_NOTE, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, shotSrc, stackIcon } from "../profile";
+import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, INTRO, LINKS, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, shotSrc, shotsOf, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { isNumbered, pagesIn, sectionTitle, sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
@@ -399,7 +398,7 @@ const stillCaption = (shot: Shot): string =>
                                     <ol class="company-jobs">
                                         {slide.career.projects.map((job: CareerProject) => {
                                             const at: number = numberOf((s: Slide) => s.kind === "project" && s.job === job);
-                                            const first: Shot | undefined = job.shots?.[0];
+                                            const first: Shot | undefined = shotsOf(job)[0];
                                             return (
                                                 <li class="card">
                                                     <a href={`#${anchor(at)}`}>
@@ -425,7 +424,7 @@ const stillCaption = (shot: Shot): string =>
                             {slide.kind === "project" &&
                                 (() => {
                                     const job: CareerProject = slide.job;
-                                    const shots: readonly Shot[] = job.shots ?? [];
+                                    const shots: readonly Shot[] = shotsOf(job);
                                     const first: Shot | undefined = shots[0];
                                     const diagram: boolean = first === undefined && job.flow !== undefined;
                                     const page: WorkPage | undefined = pageOf(job.slug);
@@ -435,19 +434,11 @@ const stillCaption = (shot: Shot): string =>
                                             <div class="media">
                                                 <div class="frame">
                                                     {diagram && job.flow !== undefined ? (
-                                                        job.nda !== undefined ? (
-                                                            <ArchDiagram lang={lang} seed={job.title.en} mark={job.mark} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} nda={job.nda} print>
-                                                                <div class="flow-zoom">
-                                                                    <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
-                                                                </div>
-                                                            </ArchDiagram>
-                                                        ) : (
-                                                            <Thumb seed={job.title.en} mark={job.mark} diagram>
-                                                                <div class="flow-zoom">
-                                                                    <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
-                                                                </div>
-                                                            </Thumb>
-                                                        )
+                                                        <Thumb seed={job.title.en} mark={job.mark} diagram>
+                                                            <div class="flow-zoom">
+                                                                <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
+                                                            </div>
+                                                        </Thumb>
                                                     ) : (
                                                         <Thumb
                                                             seed={job.title.en}
@@ -458,8 +449,7 @@ const stillCaption = (shot: Shot): string =>
                                                         />
                                                     )}
                                                 </div>
-                                                {first !== undefined && <p class="caption label">{stillCaption(first)}</p>}
-                                                {job.nda !== undefined && <p class="caption label">{NDA_NOTE[job.nda][lang]}</p>}
+                                                {first !== undefined && first.withheld !== true && <p class="caption label">{stillCaption(first)}</p>}
                                             </div>
                                             <div class="job-body">
                                                 <p class="label eyebrow">
@@ -1532,14 +1522,6 @@ const stillCaption = (shot: Shot): string =>
     .flow-zoom :global(span) {
         overflow-wrap: normal;
         word-break: keep-all;
-    }
-
-    /* The NDA badge at a slide's size, as the flow is zoomed. */
-    .frame :global(.arch .badge) {
-        top: 20px;
-        right: 20px;
-        padding: 6px 16px;
-        font-size: 16px;
     }
 
     .caption {

@@ -1,7 +1,6 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import Base from "../layouts/Base.astro";
-import ArchDiagram from "./ArchDiagram.astro";
 import StackPanel from "./StackPanel.astro";
 import Showcase from "./Showcase.astro";
 import Panel from "./Panel.astro";
@@ -10,7 +9,7 @@ import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Case, Education, FlowStep, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, EDUCATION, INTRO, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, iconStack, shotSrc, stackIcon } from "../profile";
+import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, EDUCATION, INTRO, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, iconStack, shotSrc, shotsOf, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
@@ -71,7 +70,7 @@ const stays = CAREER.map((career: Career) => ({
                             <ol class="jobs">
                                 {career.projects.map((job: CareerProject) => {
                                     const page: WorkPage | undefined = pageOf(job.slug);
-                                    const shots: readonly Shot[] = job.shots ?? [];
+                                    const shots: readonly Shot[] = shotsOf(job);
                                     const first: Shot | undefined = shots[0];
                                     const diagram: boolean = first === undefined && job.flow !== undefined;
                                     return (
@@ -79,13 +78,9 @@ const stays = CAREER.map((career: Career) => ({
                                             {/* The title's link covers the whole card, so a click anywhere opens the project page; the strip of screens sits above it. */}
                                             <div class="frame">
                                                 {diagram && job.flow !== undefined ? (
-                                                    job.nda !== undefined ? (
-                                                        <ArchDiagram lang={lang} seed={job.title.en} mark={job.mark} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} nda={job.nda} />
-                                                    ) : (
-                                                        <Thumb seed={job.title.en} mark={job.mark} diagram>
-                                                            <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
-                                                        </Thumb>
-                                                    )
+                                                    <Thumb seed={job.title.en} mark={job.mark} diagram>
+                                                        <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
+                                                    </Thumb>
                                                 ) : (
                                                     <Thumb seed={job.title.en} mark={job.mark} src={first === undefined ? undefined : shotSrc(first, lang)} alt={first?.alt[lang]} video={first?.video} short />
                                                 )}
@@ -462,7 +457,7 @@ const stays = CAREER.map((career: Career) => ({
     // A stack panel goes in on every card. Beside a screen it fills the height the screen leaves and no more:
     // with its facts, else without, else the logos stay; then at the largest size (--k) that still fits, and
     // what is left over goes mostly into its rows (--stretch), the rest as air above and below. A stacked
-    // card or a withheld work's blueprint grows with the panel, so there it takes a fixed size.
+    // card or a data-flow diagram grows with the panel, so there it takes a fixed size.
     const layered: HTMLElement[] = Array.from(document.querySelectorAll<HTMLElement>(".job.layered"));
     const K_MAX: number = 1.35;
     const fit = (): void => {
@@ -726,7 +721,7 @@ const stays = CAREER.map((career: Career) => ({
     }
 
     /* A card's stack panel (StackPanel) stands in for its row of logos where it fits - the script below marks
-       those cards "fits": always on a stacked card or beside a withheld work's blueprint (which grows with
+       those cards "fits": always on a stacked card or beside a data-flow diagram (which grows with
        it), and beside a screen only in the height the screen leaves, so a clip is never letterboxed.
        Without the script the logos stay. What is left over sits evenly above and below the panel. */
     .job.layered :global(.spec) {

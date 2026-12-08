@@ -18,6 +18,8 @@ export interface Shot {
     readonly video?: string;
     /** What the clip's first frame shows, where it differs from the clip (the PDF prints only the frame). */
     readonly still?: Localized;
+    /** The card that says the material is withheld: its words are the picture's, so it gets no caption. */
+    readonly withheld?: boolean;
 }
 
 /** A shot's picture in a language. */
@@ -40,6 +42,19 @@ export const NDA_NOTE: Readonly<Record<Nda, Localized>> = {
         en: "The client's operations data and analysis screens withheld under its security policy",
     },
 };
+
+/**
+ * A withheld work's picture: the warning sign and what is withheld, in either language (jmkang 12-08: the
+ * sign on the card, as it was, instead of the flow on a blueprint with a badge).
+ */
+export const withheldShot = (nda: Nda): Shot => ({
+    src: { ko: `/projects/confidential/${nda}-ko.webp`, en: `/projects/confidential/${nda}-en.webp` },
+    alt: NDA_NOTE[nda],
+    withheld: true,
+});
+
+/** A work card's pictures: its own, else the warning sign where the client withholds them. */
+export const shotsOf = (project: CareerProject): readonly Shot[] => project.shots ?? (project.nda === undefined ? [] : [withheldShot(project.nda)]);
 
 /** One stage of a project's main data flow, drawn as a box on its card. */
 export interface FlowStep {
@@ -78,7 +93,7 @@ export interface CareerProject {
     readonly layers?: readonly StackLayer[];
     /** Two or three short facts under the panel: the role, the scale, where it was proven - each from the project's page. */
     readonly meta?: readonly Localized[];
-    /** The client keeps this work's material confidential: its card draws the flow on a blueprint with a badge (ArchDiagram), never a screen. */
+    /** The client keeps this work's material confidential: its card shows the warning sign (withheldShot), never a screen. */
     readonly nda?: Nda;
     /** "YYYY.MM – YYYY.MM"; left out where it isn't known. */
     readonly period?: string;
@@ -1299,10 +1314,11 @@ export function flowOf(slug: string): readonly FlowStep[] | undefined {
     return careerProjectOf(slug)?.flow ?? SIDE_FLOWS[slug];
 }
 
-// Withheld work is drawn from its flow: a slip stops the build instead of leaving a card without its picture.
+// Withheld work: its card shows the warning sign (shotsOf), its page's header the flow (hero: diagram) - a slip
+// stops the build instead of a real screen on the card or a page header without its flow.
 for (const project of CAREER.flatMap((career: Career): readonly CareerProject[] => career.projects)) {
     if (project.nda !== undefined && (project.flow === undefined || project.shots !== undefined)) {
-        throw new Error(`${project.title.en}: withheld work is drawn from its flow - give it a flow and no shots`);
+        throw new Error(`${project.title.en}: withheld work shows the warning sign on its card and its flow on its page - give it a flow and no shots`);
     }
 }
 
