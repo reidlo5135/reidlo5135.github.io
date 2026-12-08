@@ -17,7 +17,7 @@ const label = {
 
 <!--
   A revolving door of screens: the one in front, its neighbours turned away at either side. It turns
-  by itself every few seconds, by the arrows, by a swipe or the wheel, and by the keys; it
+  by itself - a screenshot after a few seconds, a clip when it has played through - by the arrows, by a swipe or the wheel, and by the keys; it
   holds still while pointed at or focused, and never turns by itself for reduced motion.
 -->
 <section class="showcase" aria-roledescription="carousel" aria-label={label.region} data-showcase>
@@ -33,12 +33,12 @@ const label = {
                     {shot.slug === undefined ? (
                         <div class="picture">
                             <img src={shot.src} alt={shot.caption[lang]} width="2160" height="1350" loading={index < 3 ? "eager" : "lazy"} decoding="async" />
-                            {shot.video !== undefined && <video src={shot.video} poster={shot.src} muted loop playsinline preload="none" aria-hidden="true" data-clip />}
+                            {shot.video !== undefined && <video src={shot.video} poster={shot.src} muted playsinline preload="none" aria-hidden="true" data-clip />}
                         </div>
                     ) : (
                         <a class="picture" href={projectPath(lang, shot.slug)} tabindex="-1">
                             <img src={shot.src} alt={shot.caption[lang]} width="2160" height="1350" loading={index < 3 ? "eager" : "lazy"} decoding="async" />
-                            {shot.video !== undefined && <video src={shot.video} poster={shot.src} muted loop playsinline preload="none" aria-hidden="true" data-clip />}
+                            {shot.video !== undefined && <video src={shot.video} poster={shot.src} muted playsinline preload="none" aria-hidden="true" data-clip />}
                         </a>
                     )}
                     <span class="area" aria-hidden="true">{shot.area}</span>
@@ -69,7 +69,12 @@ const label = {
 </section>
 
 <script>
-    const TURN_MS: number = 5000;
+    // A screenshot stays a few seconds. A clip plays to its end (jmkang 12-08: cut at five seconds they flew
+    // by); a short one plays again until it has stood at least CLIP_MIN_MS, and CLIP_MAX_MS turns a clip that
+    // never ends (a stalled download).
+    const SHOT_MS: number = 7000;
+    const CLIP_MIN_MS: number = 10000;
+    const CLIP_MAX_MS: number = 90000;
 
     for (const root of document.querySelectorAll<HTMLElement>("[data-showcase]")) {
         const slides: HTMLElement[] = [...root.querySelectorAll<HTMLElement>("[data-slide]")];
@@ -82,6 +87,10 @@ const label = {
         let at: number = 0;
         let held: boolean = false;
         let timer: number | undefined;
+        /** When the front slide came to the front. */
+        let since: number = 0;
+        /** Clips the browser would not play: their slides stand as screenshots. */
+        const refused: Set<HTMLVideoElement> = new Set();
 
         /** Where a slide stands from the front: 0 front, ±1 beside it, ±2 behind (hidden). */
         const offsetOf = (index: number): number => {
@@ -92,6 +101,7 @@ const label = {
 
         const show = (index: number): void => {
             at = (index + count) % count;
+            since = performance.now();
             for (const slide of slides) {
                 const offset: number = offsetOf(Number(slide.dataset.slide));
                 slide.dataset.pos = Math.abs(offset) > 1 ? (offset < 0 ? "-far" : "far") : String(offset);
@@ -107,7 +117,10 @@ const label = {
                             .then((): void => {
                                 if (slide.dataset.pos === "0") slide.classList.add("playing");
                             })
-                            .catch((): void => {});
+                            .catch((): void => {
+                                refused.add(clip);
+                                if (slide.dataset.pos === "0") turn();
+                            });
                     } else {
                         clip.pause();
                         slide.classList.remove("playing");
@@ -119,14 +132,37 @@ const label = {
             if (keywords !== null) keywords.textContent = captions[at]?.[1] ?? "";
         };
 
+        /** The front slide's clip, where it plays. */
+        const frontClip = (): HTMLVideoElement | null => {
+            const clip: HTMLVideoElement | null = slides[at]?.querySelector<HTMLVideoElement>("[data-clip]") ?? null;
+            return clip === null || still || refused.has(clip) ? null : clip;
+        };
+
         const turn = (): void => {
             window.clearTimeout(timer);
             if (still || held || document.hidden) return;
+            // A clip turns the slide itself when it ends (below); this is only its backstop.
+            const wait: number = frontClip() === null ? SHOT_MS : Math.max(CLIP_MAX_MS - (performance.now() - since), SHOT_MS);
             timer = window.setTimeout(() => {
                 show(at + 1);
                 turn();
-            }, TURN_MS);
+            }, wait);
         };
+
+        // A clip at its end: the next slide, once it has stood long enough and nobody holds it; else once more.
+        for (const slide of slides) {
+            const clip: HTMLVideoElement | null = slide.querySelector<HTMLVideoElement>("[data-clip]");
+            clip?.addEventListener("ended", (): void => {
+                if (slide.dataset.pos !== "0") return;
+                if (!held && !document.hidden && performance.now() - since >= CLIP_MIN_MS) {
+                    show(at + 1);
+                    turn();
+                    return;
+                }
+                clip.currentTime = 0;
+                void clip.play().catch((): void => {});
+            });
+        }
 
         const step = (by: number): void => {
             show(at + by);
