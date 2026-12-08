@@ -1,13 +1,17 @@
 // Prints the portfolio deck (src/components/Deck.astro - wide 1920 × 1080 slides in the site's look) to a
 // PDF, one slide a page. Shared by the command line (scripts/portfolio-pdf-cli.mjs, `npx portfolio-pdf`),
 // the build (scripts/pdf.mjs writes the files into dist/) and the dev server (astro.config.mjs makes the
-// PDF when it is asked for), so the sidebar's download works in all three.
+// PDF when it is asked for), so the sidebar's download works in all three. The command line and a local
+// build (off CI) put their print in output/portfolio/ (OUTPUT below).
 //
 // It drives an installed Chrome or Edge through playwright-core (no browser download): the GitHub runner
 // has Chrome, a Windows PC has Edge. Set PDF_BROWSER to a browser's executable to use another one.
 //
 // A slide whose content does not fit is not printed cut: the print stops and names the slides that
 // spill, so the deck is fixed rather than shipped with a sentence missing.
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
 /** The languages and the deck page each is made from. */
@@ -18,6 +22,26 @@ export const PAGES = [
 
 /** The PDF's file name, the same one the sidebar links to (pdfPath in src/i18n.ts). */
 export const pdfName = (lang) => `junmo-kang-portfolio-${lang}.pdf`;
+
+/**
+ * Where a print made on this machine is kept: output/portfolio/ in the checkout (git-ignored, beside the
+ * résumé's output/resume/). The command line writes here by default and a local build leaves a copy, so
+ * the latest PDF is always in one known place. The dev server's download is not kept: it prints from
+ * unoptimized dev assets, several times the size of a built print.
+ */
+export const OUTPUT = fileURLToPath(new URL("../output/portfolio/", import.meta.url));
+
+/** Writes printed PDFs ({ lang, pdf }) into a folder, made if missing; returns the files written. */
+export async function writePdfs(printed, folder = OUTPUT) {
+    await mkdir(folder, { recursive: true });
+    const files = [];
+    for (const { lang, pdf } of printed) {
+        const file = join(folder, pdfName(lang));
+        await writeFile(file, pdf);
+        files.push(file);
+    }
+    return files;
+}
 
 /** A slide, in CSS pixels (Deck.astro's @page). */
 export const SLIDE = { width: 1920, height: 1080 };

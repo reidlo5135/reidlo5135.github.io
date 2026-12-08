@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // The portfolio deck as PDFs, from the command line - whenever the content changes, without the site:
 //
-//   npx portfolio-pdf                  builds the site, prints ko and en into ./pdf/
+//   npx portfolio-pdf                  builds the site, prints ko and en into output/portfolio/
 //   npx portfolio-pdf --lang ko        one language
-//   npx portfolio-pdf --out ~/Desktop  another folder
+//   npx portfolio-pdf --out ~/Desktop  another folder (relative to where it is run)
 //   npx portfolio-pdf --no-build       prints the dist/ already built
 //   npx portfolio-pdf --url http://localhost:4321
 //                                      prints from a server already running (astro dev or preview)
@@ -11,18 +11,17 @@
 // The slides are src/components/Deck.astro; scripts/portfolio-pdf.mjs prints them. A slide that does not
 // fit stops the print with its number (exit code 2) - nothing is written, for any language.
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { PAGES, SpillError, launchBrowser, pdfName, printPortfolios } from "./portfolio-pdf.mjs";
+import { OUTPUT, PAGES, SpillError, launchBrowser, printPortfolios, writePdfs } from "./portfolio-pdf.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const HELP = `portfolio-pdf - the portfolio deck (wide slides in the site's look) as PDFs
 
   --lang <ko|en|all>   the languages to print (default all)
-  --out <folder>       where the PDFs go (default ./pdf)
+  --out <folder>       where the PDFs go (default output/portfolio/ in this checkout)
   --no-build           print the dist/ already built instead of building first
   --url <origin>       print from a server already running, such as http://localhost:4321
   --help               this text
@@ -34,7 +33,7 @@ try {
     ({ values } = parseArgs({
         options: {
             lang: { type: "string", default: "all" },
-            out: { type: "string", default: "pdf" },
+            out: { type: "string" },
             "no-build": { type: "boolean", default: false },
             url: { type: "string" },
             help: { type: "boolean", short: "h", default: false },
@@ -57,7 +56,8 @@ for (const lang of langs) {
         process.exit(1);
     }
 }
-const out = resolve(process.cwd(), values.out);
+// A folder given is taken from where the command runs; the default is the checkout's, wherever it runs.
+const out = values.out === undefined ? OUTPUT : resolve(process.cwd(), values.out);
 
 /** A port nobody is listening on, for the preview server. */
 const freePort = () =>
@@ -90,12 +90,7 @@ try {
     browser = await launchBrowser();
     // All languages are printed and checked before any file is written (and before the folder is made).
     const printed = await printPortfolios(browser, origin, langs);
-    await mkdir(out, { recursive: true });
-    for (const { lang, pdf } of printed) {
-        const file = resolve(out, pdfName(lang));
-        await writeFile(file, pdf);
-        console.log(`[pdf] ${file}`);
-    }
+    for (const file of await writePdfs(printed, out)) console.log(`[pdf] ${file}`);
 } catch (error) {
     if (error instanceof SpillError) {
         console.error(`[pdf] not printed: ${error.message}`);
