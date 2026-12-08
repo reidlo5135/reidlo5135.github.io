@@ -17,36 +17,27 @@
     );
 
     if (blocks.length > 0) {
-        const dark: boolean = window.matchMedia("(prefers-color-scheme: dark)").matches;
         const { default: mermaid } = (await import(/* @vite-ignore */ MERMAID_URL)) as { default: MermaidApi };
+        // The site is dark whatever the OS says, so the diagrams are too (the same colors as the deck's, deck-details.js).
         mermaid.initialize({
             startOnLoad: false,
             theme: "base",
             fontFamily: '"Pretendard Variable", Pretendard, system-ui, sans-serif',
-            themeVariables: dark
-                ? {
-                      background: "#0b0e10",
-                      primaryColor: "#12161a",
-                      primaryBorderColor: "#04b8e1",
-                      primaryTextColor: "#e9eef1",
-                      lineColor: "#93a0a9",
-                      secondaryColor: "#1a2026",
-                      tertiaryColor: "#12161a",
-                      // ERD rows: the base theme paints them light, which hides light text on a dark page.
-                      attributeBackgroundColorOdd: "#12161a",
-                      attributeBackgroundColorEven: "#181e23",
-                  }
-                : {
-                      background: "#ffffff",
-                      primaryColor: "#f3f5f6",
-                      primaryBorderColor: "#037b96",
-                      primaryTextColor: "#1d2327",
-                      lineColor: "#5b666e",
-                      secondaryColor: "#e8ecee",
-                      tertiaryColor: "#f3f5f6",
-                      attributeBackgroundColorOdd: "#ffffff",
-                      attributeBackgroundColorEven: "#f3f5f6",
-                  },
+            themeVariables: {
+                background: "#0b0e10",
+                primaryColor: "#12161a",
+                primaryBorderColor: "#04b8e1",
+                primaryTextColor: "#e9eef1",
+                lineColor: "#93a0a9",
+                secondaryColor: "#1a2026",
+                tertiaryColor: "#12161a",
+                // ERD rows: the base theme paints them light, which hides light text on a dark page.
+                attributeBackgroundColorOdd: "#12161a",
+                attributeBackgroundColorEven: "#181e23",
+                noteBkgColor: "#1a2026",
+                noteBorderColor: "#f0b429",
+                noteTextColor: "#e9eef1",
+            },
         });
         for (const pre of blocks) {
             const figure: HTMLElement = document.createElement("figure");
