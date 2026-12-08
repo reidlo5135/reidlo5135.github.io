@@ -2,7 +2,7 @@
 title: Robot Engineering Studio
 summary: An engineering and operations tool to supervise, commission and drive many ROS 2 / Nav2 robots from one place. One GUI codebase ships to web, desktop and mobile, alongside a management server and a package that turns SLAM maps into 3D worlds.
 period: 2026-08 – 2026-10
-role: Solo — planning and design, built with Claude Code (GUI, server, 3D world builder, NRR robot runtime)
+role: Solo — planning and design, built with Claude Code (GUI, server, 3D world builder, VRR robot runtime)
 kind: personal
 stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor, ROS 2 Jazzy, C++17]
 order: 1
@@ -29,9 +29,9 @@ tab: Overview
 
 ## What it is for
 
-Every robot runs its own NRR (Native Robot Runtime). The NRR drives that robot and is the authority on its state. The NRR is built here too, as part of RES: a C++17 ROS 2 runtime - an rcl-only SDK under two processes, core (REST, run DB, Nav2 command) and stream (WebSocket, MQTT, rosbag2 capture) - and it is what simulation robots run on. For one robot, that is enough.
+Every robot runs its own VRR (Virtual Robot Runtime). The VRR drives that robot and is the authority on its state. The VRR is built here too, as part of RES: a C++17 ROS 2 runtime - an rcl-only SDK under two processes, core (REST, run DB, Nav2 command) and stream (WebSocket, MQTT, rosbag2 capture) - and it is what simulation robots run on. For one robot, that is enough.
 
-With several robots, questions appear that no single NRR can answer. Which robots exist? Which are answering? Is each one the robot we think it is? What does the fleet look like right now? RES is where those questions get answered.
+With several robots, questions appear that no single VRR can answer. Which robots exist? Which are answering? Is each one the robot we think it is? What does the fleet look like right now? RES is where those questions get answered.
 
 The screens are modelled on a PLC development environment (an IDE). Each robot is a project. Opening it gives one workspace for monitoring, routes, history, statistics, configuration and tuning.
 
@@ -88,10 +88,10 @@ The editor's 3D preview and the server's bake use the same package (`@res/world-
 ### Management server
 
 - **Fleet registry** — register, correct, retire. Robots are retired, not deleted.
-- **Liveness** — asks each NRR every 5 seconds and marks a robot OFFLINE only after two failures in a row.
+- **Liveness** — asks each VRR every 5 seconds and marks a robot OFFLINE only after two failures in a row.
 - **Identity** — decides whether each robot is the one we think it is: CONFIRMED, ASSUMED or CONFLICT.
 - **Fleet snapshot** — one call returns a finished address per robot, so the GUI never assembles addresses.
-- **Fleet history and statistics** — read from the NRR's run database, read-only.
+- **Fleet history and statistics** — read from the VRR's run database, read-only.
 - **Network discovery** — only proposes candidates; a person adds them to the fleet.
 - **Worlds** — map upload, annotation versions, baking and serving the model.
 - **Artifacts and releases** — versioned configuration, task and device artifacts (same content, same version), release records per robot, and drift detection: whether a robot's live configuration still matches its last release.
@@ -103,7 +103,7 @@ Errors come from one catalogue, and the OpenAPI document generated from the cont
 - Authentication. The system assumes a closed network; auth was left for a later phase.
 - The robot-side configuration API. Route saving also defaults to a stub.
 - Screens for artifacts, releases and network discovery. Only the server API exists: artifacts and releases with unit tests and Bruno requests, discovery with a unit test of its address range.
-- Loading the baked `.glb` in the GUI. The dashboard's 3D view draws the Gazebo scene the NRR provides.
+- Loading the baked `.glb` in the GUI. The dashboard's 3D view draws the Gazebo scene the VRR provides.
 - Configuration, task and device engineering workspaces, and a multi-robot workspace for a whole floor. Each has a definition page only — on purpose, rather than controls that pretend to work.
 - Server-side management of parameter auto-tuning. Partly built on a branch, then shelved.
 - CI.
@@ -120,11 +120,11 @@ flowchart LR
         resdb[("RES DB · Postgres")]
     end
     subgraph robotBox["One per robot"]
-        core("NRR core · REST")
-        stream("NRR stream · WebSocket")
+        core("VRR core · REST")
+        stream("VRR stream · WebSocket")
         ros["ROS 2 · Nav2 · Gazebo"]
     end
-    rundb[("NRR run DB")]
+    rundb[("VRR run DB")]
 
     user --> app
     app -->|"fleet · worlds"| server
@@ -139,11 +139,11 @@ flowchart LR
     stream --- ros
 ```
 
-- **The GUI talks to three kinds of server.** The RES server (fleet, worlds), and per robot the NRR core (REST) and the NRR stream (WebSocket). The only address built into the GUI is the RES server's; robot addresses arrive in the fleet snapshot.
-- **The server only manages.** The NRR is what drives a robot. The server never commands a robot and never writes to one. Drive commands and live streams go straight from the GUI to the NRR.
-- **The GUI never connects to ROS directly.** It started on rosbridge and moved to the NRR stream on 2026-08-18.
+- **The GUI talks to three kinds of server.** The RES server (fleet, worlds), and per robot the VRR core (REST) and the VRR stream (WebSocket). The only address built into the GUI is the RES server's; robot addresses arrive in the fleet snapshot.
+- **The server only manages.** The VRR is what drives a robot. The server never commands a robot and never writes to one. Drive commands and live streams go straight from the GUI to the VRR.
+- **The GUI never connects to ROS directly.** It started on rosbridge and moved to the VRR stream on 2026-08-18.
 - **State lives in two places.** REST responses in the TanStack Query cache, live streams in zustand stores. No React Context carries state.
-- **Storage.** The RES DB (Postgres) holds the registry, artifacts and worlds, including the map PGM and GLB bytes. There is no ORM, only numbered SQL migrations. Run history stays in the NRR's database, which RES only reads.
+- **Storage.** The RES DB (Postgres) holds the registry, artifacts and worlds, including the map PGM and GLB bytes. There is no ORM, only numbered SQL migrations. Run history stays in the VRR's database, which RES only reads.
 
 ## Platforms
 
@@ -166,7 +166,7 @@ There is no signing, auto-update or CI. The server address is fixed at build tim
 | --- | --- | --- |
 | 2026-08-10 | GUI 0.1.0 | Split out of a larger repository; started as a single-robot dashboard |
 | 08-14 | GUI 0.2.0 | Preflight check, mission progress |
-| 08-18 | GUI 0.3.0 | rosbridge replaced by the NRR stream |
+| 08-18 | GUI 0.3.0 | rosbridge replaced by the VRR stream |
 | 08-19 | GUI 0.4.0 | History, Route and Config screens |
 | 08-21 | GUI 0.5.0 | AGV / AMR split, URDF robots in 2D and 3D |
 | 08-25 | GUI 0.6.0 | Statistics — ranking, validation, A/B comparison |

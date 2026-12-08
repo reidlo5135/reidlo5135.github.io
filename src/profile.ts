@@ -405,15 +405,15 @@ export const CAREER: readonly Career[] = [
                         en: "A NestJS and PostgreSQL management server, and a package that turns a SLAM map into a 3D world",
                     },
                     {
-                        ko: "로봇 측 C++17 런타임 NRR(Native Robot Runtime)까지 직접 개발: ROS 2 로봇을 REST·WebSocket·MQTT로 노출하고 제어·주행 기록과 스트리밍 프로세스를 분리해 시뮬레이션 로봇 구동",
-                        en: "Also built the robot-side runtime, NRR (Native Robot Runtime): a C++17 runtime that exposes a ROS 2 robot over REST, WebSocket and MQTT, with control and run logging in one process and streaming in another; the simulation robots run on it",
+                        ko: "로봇 측 C++17 런타임 VRR(Virtual Robot Runtime)까지 직접 개발: ROS 2 로봇을 REST·WebSocket·MQTT로 노출하고 제어·주행 기록과 스트리밍 프로세스를 분리해 시뮬레이션 로봇 구동",
+                        en: "Also built the robot-side runtime, VRR (Virtual Robot Runtime): a C++17 runtime that exposes a ROS 2 robot over REST, WebSocket and MQTT, with control and run logging in one process and streaming in another; the simulation robots run on it",
                     },
                 ],
                 stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor", "ROS 2"],
                 layers: [
                     { name: { ko: "운영 화면", en: "Operator UI" }, items: ["React 19", "Three.js", "Electron", "Capacitor"], key: true },
                     { name: { ko: "관리 서버", en: "Server · data" }, items: ["NestJS", "PostgreSQL"], via: "REST", key: true },
-                    { name: { ko: "로봇 런타임", en: "Robot runtime" }, items: ["C++17", { ko: "NRR core · stream", en: "NRR core · stream" }], via: "REST · WS · MQTT", key: true },
+                    { name: { ko: "로봇 런타임", en: "Robot runtime" }, items: ["C++17", { ko: "VRR core · stream", en: "VRR core · stream" }], via: "REST · WS · MQTT", key: true },
                     { name: { ko: "로봇 · 시뮬", en: "Robot · sim" }, items: ["ROS 2", "Nav2", "Gazebo"], via: "rcl" },
                 ],
                 meta: [
@@ -1381,8 +1381,8 @@ export const PRINCIPLES: readonly Principle[] = [
             en: "A server relaying drive commands adds a failure that looks like the robot's own, drifts from the robot runtime that holds the execution state, and adds one more place where a command can reach the wrong robot.",
         },
         where: {
-            ko: "RES — 관리 서버는 로봇에 명령을 보내지 않고 스트림도 중계하지 않는다. 주행 명령과 원격 운전 cmd_vel은 화면이 각 로봇의 런타임(NRR)에 직접 보낸다.",
-            en: "RES - the server never writes to a robot or relays a stream; drive commands and teleop cmd_vel go from the screen straight to each robot's NRR.",
+            ko: "RES — 관리 서버는 로봇에 명령을 보내지 않고 스트림도 중계하지 않는다. 주행 명령과 원격 운전 cmd_vel은 화면이 각 로봇의 런타임(VRR)에 직접 보낸다.",
+            en: "RES - the server never writes to a robot or relays a stream; drive commands and teleop cmd_vel go from the screen straight to each robot's VRR.",
         },
         slug: "res-server",
     },
@@ -1448,8 +1448,8 @@ export const SPEC_CHAIN: SpecChain | undefined = {
             layer: { ko: "인터페이스", en: "Interface" },
             id: "POST …/command",
             text: {
-                ko: "화면이 로봇의 NRR core에 직접 보내는 goal·pause·cancel — 관리 서버는 이 흐름에 없다.",
-                en: "Goal, pause and cancel go from the screen straight to the robot's runtime (NRR) - the management server is not in this path.",
+                ko: "화면이 로봇의 VRR core에 직접 보내는 goal·pause·cancel — 관리 서버는 이 흐름에 없다.",
+                en: "Goal, pause and cancel go from the screen straight to the robot's runtime (VRR) - the management server is not in this path.",
             },
         },
         {

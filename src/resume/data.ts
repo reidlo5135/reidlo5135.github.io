@@ -51,8 +51,8 @@ export const RESUME: ResumeData = {
                     ko("단독 기획·설계 후 Claude Code 협업 구현: 커밋 676개 중 601개 공동 작성, 설계·구현 문서 73편"),
                 ],
                 embedded: [
-                    ko("로봇별 C++17·ROS 2 런타임 NRR 개발: 제어·주행 기록·스트리밍 프로세스 분리, 시뮬레이션 로봇 구동"),
-                    ko("rosbridge 제거 후 NRR stream WebSocket 전환, QoS·토픽·메시지 타입을 NRR 소유로 일원화"),
+                    ko("로봇별 C++17·ROS 2 런타임 VRR 개발: 제어·주행 기록·스트리밍 프로세스 분리, 시뮬레이션 로봇 구동"),
+                    ko("rosbridge 제거 후 VRR stream WebSocket 전환, QoS·토픽·메시지 타입을 VRR 소유로 일원화"),
                     ko("P·R·N·D 기어 게이트로 cmd_vel 20Hz 발행 제어, 정지 후 600ms만 0 twist 발행해 명령 충돌 방지"),
                 ],
             },

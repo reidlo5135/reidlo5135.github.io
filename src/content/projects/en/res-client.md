@@ -20,7 +20,7 @@ These are rules written down in code comments and design notes, and kept. Each e
 
 1. **Empty looks empty.** Nothing made up passes for real data. With no robots registered, the launcher shows "No robots", a short Korean note and a register button. A robot with no pose is not drawn. The 2D map hides a layer that has no data rather than filling it with made-up geometry. The world editor's one synthetic map has to be opened on purpose and wears a DEMO chip, and the Config fixtures are marked STUB. — `HomePage.tsx`, `demoMap.ts`, dashboard screen definition §4
 2. **Unknown is not a pass.** Preflight checks have three values: ok, fail and unknown. Unknown is amber, fail is red, and an unconfirmed check such as localization keeps Start disabled. Unknown values show `—`, and an unknown progress bar is hatched rather than drawn at 0%. One exception: when the robot side publishes no e-stop state at all, the check shows `N/A` but does not block, because blocking would refuse every drive forever. — `dashboardStore.ts`, dashboard screen definition §3
-3. **The most dangerous failure can wear the greenest colours.** A robot card is judged in this order: identity conflict, then the server's health probe, then the stream socket. An NRR that claims to be a different robot answers perfectly healthily while writing into someone else's history, so Conflict covers the green. A dead socket beside a live health probe is a lost stream, not a dead robot, and it gets its own amber No Stream. — `fleetModel.ts`
+3. **The most dangerous failure can wear the greenest colours.** A robot card is judged in this order: identity conflict, then the server's health probe, then the stream socket. An VRR that claims to be a different robot answers perfectly healthily while writing into someone else's history, so Conflict covers the green. A dead socket beside a live health probe is a lost stream, not a dead robot, and it gets its own amber No Stream. — `fleetModel.ts`
 4. **Planned screens show their definition only.** A workspace that is not built yet opens a page stating what it will own, never a mock tool. A control that cannot be used is worse than an absent one. — `workspaces.ts`, `PlannedWorkspacePage.tsx`
 5. **Only controls for what is drawn.** The Route & Task screen draws no robot, so it drops the centre-on-robot, follow-robot and robot-up buttons and forces follow off. — route screen definition §1
 6. **A screen opens in the state its job needs.** Teleop opens live but parked in P, and its 3D view opens behind the robot, because a driver looks where the robot is going. Statistics opens in Charts, which shows the distributions first. — `TeleopPage.tsx`, `useViewMode.ts`
@@ -226,7 +226,7 @@ Every registered robot's state and activity on one screen. Robots are picked her
 | Header | 47px | Product name, fleet chips `Robots N · Driving x/N · Attention x/N · Offline x/N`, theme toggle, Project link, + Register Robot |
 | Robot list | 216px | One row per robot: name and a compact status badge |
 | Map preview | rest | The selected robot's 2D map, with other robots on the same map drawn small. One map subscription, however many robots |
-| Right column | 336px | Selected robot card (map, position, velocity, NRR CPU/RAM, last run; Open Workspace and History), Attention list (hidden when empty), worlds, recent runs feed |
+| Right column | 336px | Selected robot card (map, position, velocity, VRR CPU/RAM, last run; Open Workspace and History), Attention list (hidden when empty), worlds, recent runs feed |
 
 - **Fleet chips:** Driving, Attention and Offline are printed as fractions of the total (`x/N`) so nobody adds them up. Attention gets louder when it is above zero.
 - **Cadence:** fleet snapshot every 5 s, per-robot stream probes flushed to the screen every second, recent runs every 10 s. The page re-judges freshness once a second even when no frame arrives.
@@ -248,7 +248,7 @@ The commissioning console for one robot. The robot, its paths and its sensors ar
 
 | Region | Width | Contents |
 |---|---|---|
-| Header | 47px tall | Logo back to the launcher, robot switcher (keeps the current view), robot-side process state (NRR, Nav2, simulator), wall · ROS · steady clocks with a rate badge, theme toggle |
+| Header | 47px tall | Logo back to the launcher, robot switcher (keeps the current view), robot-side process state (VRR, Nav2, simulator), wall · ROS · steady clocks with a rate badge, theme toggle |
 | Rail | 57px | View switching |
 | Left toolkit | clamp(195px, 13vw, 220px) | Drive mode AGV (nodes) or AMR (point to point); tools Select, Pan, Nodes, Goal Pose, Initial Pose; auto initial pose; 16 map layers; 2D/3D view; robot control (preflight list, then Start or Place Goal, Pause, Resume, Cancel) |
 | Centre | rest | 2D SLAM panel, 3D simulation world panel, six telemetry charts (linear speed, angular speed, cross-track error, localization error, CPU, RAM) |
@@ -441,18 +441,18 @@ stateDiagram-v2
 sequenceDiagram
     participant Op as Driver
     participant UI as Teleop screen
-    participant NRR as NRR stream
+    participant VRR as VRR stream
     Op->>UI: gear D, accelerator
     loop every 50 ms (20 Hz)
-        UI->>NRR: publish cmd_vel
+        UI->>VRR: publish cmd_vel
     end
     Op->>UI: brake, stop
-    UI->>NRR: zero twist for 600 ms
+    UI->>VRR: zero twist for 600 ms
     Note over UI: then nothing is published
-    Note over NRR: if publishing stops, a 500 ms deadman on the robot side
+    Note over VRR: if publishing stops, a 500 ms deadman on the robot side
 ```
 
-After the robot stops, zero twists go out for 600 ms and then the publisher goes quiet. An open teleop tab sending zeros at 20 Hz would fight any other publisher, and two tabs once did exactly that. Safety for an unattended robot is designed to rest on the 500 ms deadman in NRR on the robot side; that is NRR's behaviour and is not verified by RES code.
+After the robot stops, zero twists go out for 600 ms and then the publisher goes quiet. An open teleop tab sending zeros at 20 Hz would fight any other publisher, and two tabs once did exactly that. Safety for an unattended robot is designed to rest on the 500 ms deadman in VRR on the robot side; that is VRR's behaviour and is not verified by RES code.
 
 ### Map and 3D rendering
 
