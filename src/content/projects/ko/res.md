@@ -204,7 +204,7 @@ SLAM 지도(PGM + YAML)를 업로드해 노이즈를 정리하고, 벽·구조�
 
 <figure>
 <img src="/projects/res/world-editor.webp" alt="월드 편집기" width="2160" height="1350" loading="lazy">
-<figcaption>월드 편집기 — 데모 맵을 2D | 3D 분할 화면으로 열고 요소 높이를 확정하는 중(10/33). 확정된 요소는 파란색, 추정 높이는 주황색으로 표시된다.</figcaption>
+<figcaption>월드 편집기 — 실제 사무실 SLAM 지도(311×320, 0.05m/px)를 2D | 3D 분할 화면으로 열어 정리 조건(클로징 2칸, 최소 면적 0.05m²)을 맞추고 요소 높이를 확정하는 중(21/26). 확정된 요소는 파란색, 추정 높이는 주황색으로 표시된다.</figcaption>
 </figure>
 
 ### 관리 서버

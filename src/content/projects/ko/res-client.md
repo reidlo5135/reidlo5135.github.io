@@ -357,7 +357,7 @@ ROS 2 파라미터 파일을 폼과 YAML 두 가지로 편집하고, 바꾼 것�
 
 <figure>
 <img src="/projects/res/world-editor.webp" alt="월드 편집기" width="2160" height="1350" loading="lazy">
-<figcaption>월드 편집기 — 데모 맵을 2D | 3D 분할로 열고 요소 높이를 확정하는 중(10/33). 확정한 요소는 파랑, 추정 높이는 주황.</figcaption>
+<figcaption>월드 편집기 — 실제 사무실 SLAM 지도를 2D | 3D 분할로 열고 정리 조건을 맞춘 뒤 요소 높이를 확정하는 중(21/26). 확정한 요소는 파랑, 추정 높이는 주황.</figcaption>
 </figure>
 
 SLAM 지도(PGM + YAML)에 벽·선반 같은 요소와 높이를 달고, 3D 월드(.glb)로 생성(Bake)하는 저작 도구다. 캔버스가 화면을 다 쓰고, 나머지는 모두 그 위에 뜬다. 어떤 패널도 그림을 밀어내지 않는다. 그래서 이 화면은 대시보드 틀을 쓰지 않는다.

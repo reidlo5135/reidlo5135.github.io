@@ -357,7 +357,7 @@ Edit ROS 2 parameter files as a form or as YAML, and apply only what changed as 
 
 <figure>
 <img src="/projects/res/world-editor.webp" alt="World editor" width="2160" height="1350" loading="lazy">
-<figcaption>World editor — the demo map in the 2D | 3D split while element heights are being confirmed (10/33). Confirmed elements are blue, guessed heights orange.</figcaption>
+<figcaption>World editor — a real office SLAM map in the 2D | 3D split, cleaned up while element heights are being confirmed (21/26). Confirmed elements are blue, guessed heights orange.</figcaption>
 </figure>
 
 An authoring tool that annotates a SLAM map (PGM + YAML) with walls, shelves and heights, then bakes it into a 3D world (.glb). The canvas takes the whole screen and everything else floats over it; no panel pushes the picture, which is why this screen does not use the dashboard shell.

@@ -82,7 +82,7 @@ The editor's 3D preview and the server's bake use the same package (`@res/world-
 
 <figure>
 <img src="/projects/res/world-editor.webp" alt="World editor" width="2160" height="1350" loading="lazy">
-<figcaption>World editor — the demo map in the 2D | 3D split while element heights are being confirmed (10/33). Confirmed elements are blue, guessed heights orange.</figcaption>
+<figcaption>World editor — a real office SLAM map (311×320, 0.05 m/px) in the 2D | 3D split, cleaned up (closing 2 cells, minimum area 0.05 m²) while element heights are being confirmed (21/26). Confirmed elements are blue, guessed heights orange.</figcaption>
 </figure>
 
 ### Management server
