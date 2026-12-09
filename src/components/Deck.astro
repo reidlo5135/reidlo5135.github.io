@@ -16,8 +16,8 @@ import Thumb from "./Thumb.astro";
 import WithheldCover from "./WithheldCover.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
-import type { AiPractice, Career, CareerProject, Case, FlowStep, Link, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, INTRO, LINKS, NDA_NOTE, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, bornAndYear, orderedStack, shotSrc, shotsOf, stackIcon } from "../profile";
+import type { AiPractice, Career, CareerProject, Case, Failure, FlowStep, Link, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
+import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, FAILURES, INTRO, LINKS, NDA_NOTE, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, STAGE_LABEL, TROUBLESHOOTING, bornAndYear, orderedStack, shotSrc, shotsOf, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { isNumbered, pagesIn, sectionTitle, sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
@@ -103,6 +103,7 @@ type Slide =
     | { readonly kind: "spec" }
     | { readonly kind: "principles" }
     | { readonly kind: "ai" }
+    | { readonly kind: "failures" }
     | { readonly kind: "skills"; readonly groups: readonly SkillGroup[]; readonly part: number; readonly parts: number };
 
 const sideParts: CollectionEntry<"projects">[][] = chunks(sideProjects, SIDE_PER_SLIDE);
@@ -116,10 +117,12 @@ const slides: Slide[] = [
         ...career.projects.map((job: CareerProject): Slide => ({ kind: "project", career, job })),
     ]),
     ...sideParts.map((projects, index: number): Slide => ({ kind: "side", projects, part: index + 1, parts: sideParts.length })),
-    ...caseParts.map((cases, index: number): Slide => ({ kind: "cases", cases, part: index + 1, parts: caseParts.length })),
+    // How I work, in the home panel's order: spec & principles, AI, troubleshooting, failures.
     ...(SPEC_CHAIN !== undefined ? [{ kind: "spec" } as const] : []),
     ...(PRINCIPLES.length > 0 ? [{ kind: "principles" } as const] : []),
     ...(AI_PRACTICE.length > 0 ? [{ kind: "ai" } as const] : []),
+    ...caseParts.map((cases, index: number): Slide => ({ kind: "cases", cases, part: index + 1, parts: caseParts.length })),
+    ...(FAILURES.length > 0 ? [{ kind: "failures" } as const] : []),
     ...skillParts.map((groups, index: number): Slide => ({ kind: "skills", groups, part: index + 1, parts: skillParts.length })),
 ];
 const total: number = slides.length;
@@ -139,7 +142,8 @@ const aiAt: number = numberOf((slide: Slide) => slide.kind === "ai");
 const casesAt: number = numberOf((slide: Slide) => slide.kind === "cases");
 const specAt: number = numberOf((slide: Slide) => slide.kind === "spec");
 const principlesAt: number = numberOf((slide: Slide) => slide.kind === "principles");
-const howAt: number = [specAt, principlesAt, aiAt].find((at: number) => at > 0) ?? 0;
+const failuresAt: number = numberOf((slide: Slide) => slide.kind === "failures");
+const howAt: number = [specAt, principlesAt, aiAt, casesAt, failuresAt].find((at: number) => at > 0) ?? 0;
 
 /** The label at the top left of a slide: where it is in the deck. */
 const sectionOf = (slide: Slide): string => {
@@ -154,13 +158,15 @@ const sectionOf = (slide: Slide): string => {
         case "side":
             return slide.parts > 1 ? `${t.projects} · ${slide.part} / ${slide.parts}` : t.projects;
         case "cases":
-            return slide.parts > 1 ? `${t.troubleshooting} · ${slide.part} / ${slide.parts}` : t.troubleshooting;
+            return `${t.howIWork} · ${slide.parts > 1 ? `${t.troubleshooting} · ${slide.part} / ${slide.parts}` : t.troubleshooting}`;
         case "spec":
             return `${t.howIWork} · ${t.specChain}`;
         case "principles":
             return `${t.howIWork} · ${t.principles}`;
         case "ai":
-            return `${t.howIWork} · ${t.aiTeam}`;
+            return `${t.howIWork} · ${t.aiCollab}`;
+        case "failures":
+            return `${t.howIWork} · ${t.failures}`;
         case "skills":
             return slide.parts > 1 ? `${t.skills} · ${slide.part} / ${slide.parts}` : t.skills;
     }
@@ -314,27 +320,6 @@ const stillCaption = (shot: Shot): string =>
                                                 </a>
                                             </li>
                                         )}
-                                        {casesAt > 0 && (
-                                            <li class="toc-section">
-                                                <a href={`#${anchor(casesAt)}`}>
-                                                    <span class="toc-name">{t.troubleshooting}</span>
-                                                    <span class="toc-page" data-to={anchor(casesAt)}>{two(casesAt)}</span>
-                                                </a>
-                                                <ol>
-                                                    {TROUBLESHOOTING.map((item: Case) => {
-                                                        const at: number = numberOf((s: Slide) => s.kind === "cases" && s.cases.includes(item));
-                                                        return (
-                                                            <li>
-                                                                <a href={`#${anchor(at)}`}>
-                                                                    <span class="toc-name">{item.title[lang]}</span>
-                                                                    <span class="toc-page" data-to={anchor(at)}>{two(at)}</span>
-                                                                </a>
-                                                            </li>
-                                                        );
-                                                    })}
-                                                </ol>
-                                            </li>
-                                        )}
                                         {howAt > 0 && (
                                             <li class="toc-section">
                                                 <a href={`#${anchor(howAt)}`}>
@@ -344,9 +329,10 @@ const stillCaption = (shot: Shot): string =>
                                                 <ol>
                                                     {(
                                                         [
-                                                            [specAt, t.specChain],
-                                                            [principlesAt, t.principles],
-                                                            [aiAt, t.aiTeam],
+                                                            [specAt > 0 ? specAt : principlesAt, t.specPrinciples],
+                                                            [aiAt, t.aiCollab],
+                                                            [casesAt, t.troubleshooting],
+                                                            [failuresAt, t.failures],
                                                         ] as const
                                                     )
                                                         .filter(([at]) => at > 0)
@@ -689,12 +675,12 @@ const stillCaption = (shot: Shot): string =>
 
                             {slide.kind === "ai" && (
                                 <div class="ai-grid">
-                                    <h2 class="title">{t.aiTeam}</h2>
+                                    <h2 class="title">{t.aiCollab}</h2>
                                     <p class="lead">{AI_TEAM_INTRO[lang]}</p>
                                     <div class="frame ai-flow">
                                         <Thumb seed="ai-team" mark="app" diagram>
                                             <div class="flow-zoom">
-                                                <Flow lang={lang} label={t.aiTeam} steps={AI_FLOW} />
+                                                <Flow lang={lang} label={t.aiCollab} steps={AI_FLOW} />
                                             </div>
                                         </Thumb>
                                     </div>
@@ -713,6 +699,47 @@ const stillCaption = (shot: Shot): string =>
                                             </li>
                                         ))}
                                     </ul>
+                                </div>
+                            )}
+
+                            {slide.kind === "failures" && (
+                                <div class="failures-grid">
+                                    <p class="title">{t.failures}</p>
+                                    <ol class="failure-list">
+                                        {FAILURES.map((item: Failure) => {
+                                            const page: WorkPage | undefined = item.slug === undefined ? undefined : pageOf(item.slug);
+                                            const href: string | undefined = hrefOf(page);
+                                            const steps: readonly (readonly [string, Localized])[] = [
+                                                [t.whatFailed, item.whatFailed],
+                                                [t.lesson, item.lesson],
+                                                [t.improvement, item.improvement],
+                                            ];
+                                            return (
+                                                <li class="card failure">
+                                                    <header class="failure-head">
+                                                        <span class="chips">
+                                                            <span>{STAGE_LABEL[item.stage][lang]}</span>
+                                                        </span>
+                                                        {item.period !== undefined && <span class="label">{item.period}</span>}
+                                                        <h3>{item.title[lang]}</h3>
+                                                    </header>
+                                                    <dl class="failure-steps">
+                                                        {steps.map(([label, text]) => (
+                                                            <div class="failure-step">
+                                                                <dt class="label">{label}</dt>
+                                                                <dd>{text[lang]}</dd>
+                                                            </div>
+                                                        ))}
+                                                    </dl>
+                                                    {href !== undefined && (
+                                                        <a class="more" href={href} hreflang={page?.korean ? "ko" : undefined}>
+                                                            {page?.korean ? t.detailsKorean : t.details} → {shown(href)}
+                                                        </a>
+                                                    )}
+                                                </li>
+                                            );
+                                        })}
+                                    </ol>
                                 </div>
                             )}
                         </div>
@@ -1172,6 +1199,7 @@ const stillCaption = (shot: Shot): string =>
     .spec-grid,
     .principles-grid,
     .ai-grid,
+    .failures-grid,
     .skills-grid,
     .side-grid {
         display: flex;
@@ -1183,6 +1211,7 @@ const stillCaption = (shot: Shot): string =>
     .chain-notes,
     .principles-grid .practices,
     .practices.three,
+    .failure-list,
     .areas,
     .cards {
         flex: 1;
@@ -2039,6 +2068,79 @@ const stillCaption = (shot: Shot): string =>
     /* The chips on one row, the page link on its own under them - the same in every card. */
     .case-foot .more {
         flex-basis: 100%;
+    }
+
+    /* Failures: all of them side by side, each what failed → the lesson → what changed, the lesson in the
+       text's own colour so it reads first. */
+    .failure-list {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .failure {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 26px 28px;
+    }
+
+    .failure-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+    }
+
+    .failure-head h3 {
+        flex-basis: 100%;
+        margin: 0;
+        font-size: 24px;
+        line-height: 1.4;
+    }
+
+    .failure-steps {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin: 0;
+    }
+
+    .failure-step dt {
+        margin-bottom: 4px;
+        color: var(--brand);
+        font-size: 15px;
+    }
+
+    .failure-step dd {
+        margin: 0;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1.6;
+    }
+
+    .failure-step:nth-child(2) dd {
+        color: var(--text);
+    }
+
+    /* English runs longer: a size that keeps every failure on the one slide. */
+    :global(html[lang="en"]) .failure-step dd {
+        font-size: 17px;
+        line-height: 1.5;
+    }
+
+    :global(html[lang="en"]) .failure-steps {
+        gap: 10px;
+    }
+
+    .failure .more {
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+        font-size: 14px;
     }
 
     /* From spec to code: the chain of IDs as a flow, each link explained under it. */

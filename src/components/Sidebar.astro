@@ -5,7 +5,7 @@ import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, pdfPath } from "../i18n";
 import type { Link } from "../profile";
 import type { SkillGroup } from "../profile";
-import { AI_PRACTICE, CAREER, EMAIL, LINKS, bornAndYear, PRINCIPLES, PROFILE, SKILL_GROUPS, TROUBLESHOOTING } from "../profile";
+import { AI_PRACTICE, CAREER, EMAIL, FAILURES, LINKS, bornAndYear, PRINCIPLES, PROFILE, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING } from "../profile";
 import { sideProjectsIn } from "../projects";
 
 /** A section of the page being read: its anchor and its title. */
@@ -43,19 +43,25 @@ interface NavItem {
 const { lang, otherPath, toc = [], spyMenu = false }: Props = Astro.props;
 const t = STRINGS[lang];
 const home: string = homePath(lang);
-// About, Projects (work, then research & side), Troubleshooting, How I work and Skills (one entry per
-// area) - jmkang 11-30, the two middle ones from Gemini's plan (jmkang 12-07).
+// About, Projects (work, then research & side), How I work and Skills (one entry per area) - jmkang 11-30;
+// How I work from Gemini's plan (jmkang 12-07), with troubleshooting moved under it as a part (12-09).
 const projectParts: readonly NavPart[] = [
     ...(CAREER.length > 0 ? [{ id: "career", label: t.career }] : []),
     // Only when the research & side projects panel is there.
     ...((await sideProjectsIn(lang)).length > 0 ? [{ id: "projects", label: t.projects }] : []),
 ];
 const firstPart: NavPart | undefined = projectParts[0];
+// How I work's parts, in the panel's order (Home.astro).
+const wayParts: readonly NavPart[] = [
+    ...(SPEC_CHAIN !== undefined || PRINCIPLES.length > 0 ? [{ id: "how-spec", label: t.specPrinciples }] : []),
+    ...(AI_PRACTICE.length > 0 ? [{ id: "how-ai", label: t.aiCollab }] : []),
+    ...(TROUBLESHOOTING.length > 0 ? [{ id: "troubleshooting", label: t.troubleshooting }] : []),
+    ...(FAILURES.length > 0 ? [{ id: "failures", label: t.failures }] : []),
+];
 const nav: readonly NavItem[] = [
     { id: "about", label: t.about, icon: "user" },
     ...(firstPart !== undefined ? [{ id: firstPart.id, label: t.projectsMenu, icon: "folder", children: projectParts } as const] : []),
-    ...(TROUBLESHOOTING.length > 0 ? [{ id: "troubleshooting", label: t.troubleshooting, icon: "wrench" } as const] : []),
-    ...(PRINCIPLES.length > 0 || AI_PRACTICE.length > 0 ? [{ id: "how-i-work", label: t.howIWork, icon: "route" } as const] : []),
+    ...(wayParts.length > 0 ? [{ id: "how-i-work", label: t.howIWork, icon: "route", children: wayParts } as const] : []),
     {
         id: "skills",
         label: t.skills,

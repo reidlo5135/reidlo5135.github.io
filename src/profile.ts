@@ -223,7 +223,7 @@ export const LINKS: readonly Link[] = [
 
 export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
     // Two paragraphs (jmkang 12-08, from the Gemini review): the ID-scheme sentence now opens 명세에서
-    // 코드까지 (SPEC_CHAIN.intro) and the AI-team one opens AI 에이전트 팀 (AI_TEAM_INTRO).
+    // 코드까지 (SPEC_CHAIN.intro) and the AI-team one opens AI 협업 (AI_TEAM_INTRO).
     ko: [
         "지금까지 맡은 제품은 로봇·모빌리티였습니다. ROS 2(rclcpp·rclpy) 로봇 소프트웨어부터 로봇 데이터를 관리하는 백엔드 서버, 엔지니어링 도구·관제·원격 제어 화면까지 직접 설계하고 구현했고, 무엇을 만들지 정하는 기획부터 맡았습니다.",
         "화면은 정확한 사실만 보여주고, 조작은 직관적으로 반응해야 한다고 생각합니다. 주요 설계 판단은 다이어그램과 문서로 정리해, 함께 일하는 사람들이 같은 그림을 보며 협업할 수 있게 합니다.",
@@ -1689,4 +1689,86 @@ export const AI_FLOW: readonly FlowStep[] = [
     { label: { ko: "역할별 세션", en: "A session per role" }, sub: "FE · BE · vision", key: true },
     { label: { ko: "단계별 승인", en: "Approve each step" }, sub: "robot · wiki · push" },
     { label: { ko: "근거로 검증", en: "Prove it" }, sub: "screenshot · overlay" },
+];
+
+/** Where in the work a failure happened. */
+export type FailureStage = "plan" | "design" | "build";
+
+export const STAGE_LABEL: Readonly<Record<FailureStage, Localized>> = {
+    plan: { ko: "기획", en: "Planning" },
+    design: { ko: "설계", en: "Design" },
+    build: { ko: "구현", en: "Build" },
+};
+
+/** How I work's failures (Gemini's plan, 12-09): what failed, what it taught, and what changed after. */
+export interface Failure {
+    readonly stage: FailureStage;
+    readonly title: Localized;
+    readonly whatFailed: Localized;
+    readonly lesson: Localized;
+    readonly improvement: Localized;
+    readonly period?: string;
+    /** The project page it belongs to. */
+    readonly slug?: string;
+}
+
+// Each case checked against its commits, design documents and project pages (12-09); nothing beyond them.
+export const FAILURES: readonly Failure[] = [
+    {
+        stage: "design",
+        title: {
+            ko: "공유 Gazebo 월드를 반나절 만에 버리고 로봇마다 자기 월드를 갖게 했다",
+            en: "A shared Gazebo world, dropped within half a day for one world per robot",
+        },
+        whatFailed: {
+            ko: "2026-09-16 아침, 시뮬레이션 로봇들이 월드 컨테이너 하나를 함께 쓰게 배치하자 그날 하루에 다섯 가지 문제가 났다. 참값 브리지가 로봇마다 월드 전체를 복제했고, 재기동한 로봇의 유령 몸체가 남았으며, 한 로봇의 플러그인 실패가 공유 Gazebo 서버를 반쯤 죽여 다른 로봇의 navigation2까지 쓰러뜨렸다. 여기에 기동 순서 경합과 모델 캐시 소유권 문제도 있었다.",
+            en: "On 2026-09-16 the simulated robots shared one world container, and five problems came up that day: every robot's ground-truth bridge copied the whole world, a restarted robot left a ghost body, and one robot's plugin failure half-killed the shared Gazebo server and took another robot's navigation2 down with it. There was also a start-up race and a model cache nobody owned.",
+        },
+        lesson: {
+            ko: "월드 하나에 걸린 사실을 로봇별 사실처럼 나눠 쓰면 안 되고, 고장 단위와 수명이 같은 것은 한 상자에 함께 넣는다.",
+            en: "Facts that belong to one world are not shared out as if they were each robot's; what fails and lives together goes in one box.",
+        },
+        improvement: {
+            ko: "같은 날 오후 월드 이미지를 지우고 \"로봇 1대 = 컨테이너 1개 = 월드 1개\"로 바꿨다. 월드가 로봇과 함께 뜨고 함께 죽으니 다섯 문제가 모두 사라졌고, 기동 대기 코드도 지웠다. 이 구조 그대로 2026-10-23에는 시뮬레이션 로봇 6대를 한 서버에서 동시에 주행시켰다. 대가로 로봇끼리 시뮬레이션 안에서 서로를 보지 못하는데, 이것은 알고 내린 선택이다.",
+            en: "That afternoon the world image was removed: one robot, one container, one world. The world starts and stops with its robot, so all five problems went away, and the start-up wait code went too. On the same layout, six simulated robots drove at once on one server on 2026-10-23. The cost, chosen knowingly: robots cannot see each other in the simulation.",
+        },
+        period: "2026.09.16",
+        slug: "robot-runtime",
+    },
+    {
+        stage: "design",
+        title: { ko: "rosbridge를 걷어내려다 rosbridge가 대신 하던 일을 찾았다", en: "Replacing rosbridge showed what rosbridge had been doing" },
+        whatFailed: {
+            ko: "2026-08-18 GUI에 rosbridge를 기본값으로 둔 채 런타임 stream WebSocket 경로를 나란히 붙이자, 새 스트림은 rosbridge가 대신 해 주던 일을 하지 못했다. 한 번만 발행되는 지도와 고정 좌표 변환은 늦게 붙은 화면에 오지 않았고, 좌표 변환은 스트림 단위로 통째로 스로틀됐다. 그 결과 odom이 389프레임 오는 동안 map→odom은 0프레임이라 레이저 스캔을 지도에 놓을 수 없었다. 격자 칸도 10진 JSON 텍스트로 보내 1006×1674 격자 한 장이 3.63 MB였다.",
+            en: "On 2026-08-18 the runtime's stream WebSocket was added to the GUI beside rosbridge, which stayed the default, and it did not yet do what rosbridge had done for it. A map and static transforms published once never reached a screen that joined late, and transforms were throttled per stream, so odom got 389 frames while map→odom got none and laser scans could not be placed on the map. Grid cells went as decimal JSON text: 3.63 MB for one 1006×1674 grid.",
+        },
+        lesson: {
+            ko: "전송 경로를 바꿀 때는 옛 경로가 말없이 해 주던 일을 먼저 목록으로 만들고, 새 경로가 그 일을 다 덮을 때까지 옛 경로를 기본값으로 둔다.",
+            en: "Before changing a transport, list what the old path did quietly, and keep it the default until the new one covers all of it.",
+        },
+        improvement: {
+            ko: "같은 날 런타임이 latched 스트림 보관·재전송, 좌표 변환 간선별 스로틀·보관을 맡았다. 지도·스캔·코스트맵이 화면에 그려지는 것을 확인한 뒤 rosbridge와 전송 선택 설정을 지웠다(GUI 0.3.0). 이어서 격자를 deflate로 보내게 바꿔 한 장의 크기와 런타임 쪽 인코딩 시간이 3.63 MB·54.1 ms에서 0.16 MB·4.4 ms로 줄었다.",
+            en: "The same day the runtime took over keeping and resending latched streams, and throttling and keeping transforms per edge. Once maps, scans and costmaps drew on screen, rosbridge and the transport switch were removed (GUI 0.3.0). Grids then went out deflated: 3.63 MB and 54.1 ms of encoding became 0.16 MB and 4.4 ms.",
+        },
+        period: "2026.08.18",
+        slug: "res",
+    },
+    {
+        stage: "design",
+        title: { ko: "원격 운전 탭 두 개가 0 명령으로 서로 부딪힌 일", en: "Two teleop tabs fighting over zero commands" },
+        whatFailed: {
+            ko: "2026-09-15에 처음 만든 원격 운전 화면은 ARM 상태인 동안 20 Hz로 계속 발행했다. 그래서 ARM만 해 둔 탭이 보낸 0 twist가 운전 중인 탭의 명령과 섞였고, 로봇이 울컥거리다 멈췄다.",
+            en: "The first teleop screen (2026-09-15) published at 20 Hz the whole time it was armed. An armed but idle tab's zero twist mixed with the driving tab's commands, and the robot lurched and stopped.",
+        },
+        lesson: {
+            ko: "명령은 운전자가 실제로 조작하는 동안만 보내고, 멈춤은 짧게 알린 뒤 조용해져야 한다. 화면이 켜져 있다는 것만으로 발행하면 안 된다.",
+            en: "Send commands only while the driver is actually driving, say stop briefly, then go quiet; a screen being on is not a reason to publish.",
+        },
+        improvement: {
+            ko: "2026-09-15 14:20, 명령이 0이 아닐 때만 발행하고 멈춘 뒤에는 600 ms 동안만 0 twist를 보낸 다음 조용해지도록 고쳤다. 이후 켜 두기만 한 탭은 명령을 보내지 않는다.",
+            en: "At 14:20 on 2026-09-15 it was changed to publish only while the command is nonzero, send a zero twist for 600 ms after a stop, then go quiet: a tab only left on sends nothing.",
+        },
+        period: "2026.09.15",
+        slug: "res-client",
+    },
 ];

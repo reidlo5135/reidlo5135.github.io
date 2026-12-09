@@ -42,7 +42,14 @@ interface Strings {
     readonly result: string;
     readonly specChain: string;
     readonly principles: string;
-    readonly aiTeam: string;
+    /** How I work's four parts (Gemini's plan, 12-09): spec & principles, AI, troubleshooting, failures. */
+    readonly specPrinciples: string;
+    readonly aiCollab: string;
+    readonly failures: string;
+    /** A failure card's three steps. */
+    readonly whatFailed: string;
+    readonly lesson: string;
+    readonly improvement: string;
     readonly copyEmail: string;
     readonly copied: string;
     /** A project page's header (00, plan step 2). */
@@ -105,7 +112,12 @@ export const STRINGS: Record<Lang, Strings> = {
         result: "결과",
         specChain: "명세에서 코드까지",
         principles: "설계 원칙",
-        aiTeam: "AI 에이전트 팀",
+        specPrinciples: "명세·원칙",
+        aiCollab: "AI 협업",
+        failures: "실패 경험과 개선",
+        whatFailed: "실패",
+        lesson: "교훈",
+        improvement: "개선",
         copyEmail: "이메일 주소 복사",
         copied: "복사했습니다",
         ndaBadge: "NDA · 실화면 비공개",
@@ -163,7 +175,12 @@ export const STRINGS: Record<Lang, Strings> = {
         result: "Result",
         specChain: "From spec to code",
         principles: "Design principles",
-        aiTeam: "AI agents as a team",
+        specPrinciples: "Spec & principles",
+        aiCollab: "Working with AI",
+        failures: "Failures and lessons",
+        whatFailed: "Failed",
+        lesson: "Lesson",
+        improvement: "Changed",
         copyEmail: "Copy the e-mail address",
         copied: "Copied",
         ndaBadge: "NDA · screens withheld",
