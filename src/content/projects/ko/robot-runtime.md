@@ -84,7 +84,7 @@ flowchart TB
 
 - **RES는 엔지니어링 PC 쪽, 런타임 서버 PC에는 로봇마다 런타임 하나와 그 ROS 2 그래프가 돈다.** GUI는 런타임에 직접 붙어 명령과 스트림을 주고받는다. RES 관리 서버는 런타임에서 읽기만 한다. 시뮬레이션 로봇 6대를 돌릴 때는 RES도 같은 서버에 호스트 프로세스로 띄웠다.
 - **시뮬레이션 로봇은 컨테이너 하나에 한 대다.** 런타임, ROS 2·navigation2와 그 로봇만의 Gazebo 월드가 한 컨테이너에 같이 뜬다.
-- **실물 로봇 PC에는 H/W 층만 둔다.** H/W Abstraction C++ SDK가 장치를 다루고, 런타임 서버 PC의 ROS 2 브리지 노드에 TCP로 붙는다.
+- **실물 로봇 제어기 PC에는 H/W 층만 둔다.** H/W Abstraction C++ SDK가 장치를 다루고, 런타임 서버 PC의 ROS 2 브리지 노드에 TCP로 붙는다.
 
 ### 로봇 등록과 환경 구분
 
@@ -223,7 +223,7 @@ Compose 요소는 k3s에서 이렇게 대응한다.
 
 ### PRR — 실물 로봇 런타임
 
-PRR은 Robot Runtime API의 실물 로봇 구현이다. 런타임 서버 PC에서 ROS 2 곁에 돌고, 실물 로봇 PC에는 H/W 층만 둔다. H/W Abstraction C++ SDK가 CAN 드라이브·BMS·원격 I/O를 다루고, 런타임 서버 PC의 ROS 2 브리지 노드에 TCP로 붙는다. navigation2는 VRR과 같은 방식으로, rclcpp로 만든 C++ ROS 2 SDK를 서버가 프로세스 안에서 불러 지휘한다.
+PRR은 Robot Runtime API의 실물 로봇 구현이다. 런타임 서버 PC에서 ROS 2 곁에 돌고, 실물 로봇 제어기 PC에는 H/W 층만 둔다. H/W Abstraction C++ SDK가 CAN 드라이브·BMS·원격 I/O를 다루고, 런타임 서버 PC의 ROS 2 브리지 노드에 TCP로 붙는다. navigation2는 VRR과 같은 방식으로, rclcpp로 만든 C++ ROS 2 SDK를 서버가 프로세스 안에서 불러 지휘한다.
 
 실물에만 있는 명령은 구동 활성화·비활성화·고장 해제다. 이 명령은 전송으로 끝나지 않는다. 장치의 응답을 기다려 수락(200)·거절(409 `robot_refused`)·시간 초과(504 `robot_timeout`) 가운데 하나를 HTTP 응답으로 그대로 반환하고, 장치 쪽과 연결이 없으면 아무것도 보내지 않고 503으로 응답한다.
 

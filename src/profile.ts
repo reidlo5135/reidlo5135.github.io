@@ -450,8 +450,8 @@ const RUNTIME_PROJECT: CareerProject = {
             en: "One robot, one container, one Gazebo world: six simulated robots ran optimization drives side by side on one host (2026-10)",
         },
         {
-            ko: "실물 로봇 런타임 PRR(C# · ASP.NET Core · MSSQL): 로봇 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성과, 구동 활성화·고장 해제 같은 실물 명령 API",
-            en: "PRR, the real-robot runtime (C#, ASP.NET Core, MSSQL): the robot PC's H/W Abstraction C++ SDK (CAN drives, BMS, remote I/O) joined to ROS 2 by a bridge node, and API commands for real hardware such as drive enable and fault reset",
+            ko: "실물 로봇 런타임 PRR(C# · ASP.NET Core · MSSQL): 로봇 제어기 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성과, 구동 활성화·고장 해제 같은 실물 명령 API",
+            en: "PRR, the real-robot runtime (C#, ASP.NET Core, MSSQL): the robot controller PC's H/W Abstraction C++ SDK (CAN drives, BMS, remote I/O) joined to ROS 2 by a bridge node, and API commands for real hardware such as drive enable and fault reset",
         },
     ],
     stack: ["C++17", "C#", "ROS 2 Jazzy", "navigation2", "slam_toolbox", "Gazebo", ".NET 9", "ASP.NET Core", "MSSQL", "Docker", "Kubernetes", "MQTT"],

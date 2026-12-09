@@ -13,7 +13,7 @@ flowchart TB
 
     subgraph BOT["로봇"]
         SIM["<b>시뮬레이션 몸체</b><br/>로봇마다 따로 띄운 Gazebo 월드"]
-        HW["<b>실물 로봇 H/W</b><br/>H/W Abstraction C++ SDK<br/>CAN 드라이브 · BMS · 원격 I/O"]
+        HW["<b>실물 로봇 제어기 PC</b><br/>H/W Abstraction C++ SDK<br/>CAN 드라이브 · BMS · 원격 I/O"]
     end
 
     RES ==>|"REST · WebSocket"| API
