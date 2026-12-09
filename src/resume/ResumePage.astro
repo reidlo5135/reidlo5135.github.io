@@ -14,7 +14,7 @@ import { getCollection } from "astro:content";
 import type { Lang } from "../i18n";
 import { STRINGS, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
 import type { Career, CareerProject, Localized } from "../profile";
-import { CAREER, LINKS, PROFILE } from "../profile";
+import { CAREER, LINKS, PROFILE, careerMonths, careerYear } from "../profile";
 import { slugOf } from "../projects";
 import ResumeCompany from "./ResumeCompany.astro";
 import type { Job } from "./ResumeCompany.astro";
@@ -87,21 +87,8 @@ const dotted = (month: string): string => month.replaceAll("-", ".");
 const github: string = LINKS.find((link) => link.icon === "github")?.href ?? `https://github.com/${PROFILE.handle}`;
 const bare = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
-// The length of the career: every month worked at least once, so a month two jobs share counts once.
 const thisMonth: string = monthInSeoul(new Date());
-const nextMonth = (month: string): string => {
-    const [year, number] = month.split("-").map(Number) as [number, number];
-    return number === 12 ? `${year + 1}-01` : `${year}-${String(number + 1).padStart(2, "0")}`;
-};
-const worked: Set<string> = new Set();
-for (const career of CAREER) {
-    const end: string = career.end ?? thisMonth;
-    for (let month: string = career.start; month <= end; month = nextMonth(month)) worked.add(month);
-}
-const careerMonths: number = worked.size;
-/** "4년 차" · "4th year": the year of the career now running. */
-const careerYear: string = lang === "ko" ? `${Math.floor(careerMonths / 12) + 1}년 차` : `year ${Math.floor(careerMonths / 12) + 1}`;
-const fillIn = (text: string): string => text.replaceAll("{name}", PROFILE.name[lang]).replaceAll("{years}", careerYear);
+const fillIn = (text: string): string => text.replaceAll("{name}", PROFILE.name[lang]).replaceAll("{years}", careerYear(lang, thisMonth));
 const emphasis: string[] = config.emphasis.map(fillIn);
 const strongOf = (text: string): Piece[] => marked(text, emphasis);
 
@@ -257,7 +244,7 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
                             emphasis={emphasis}
                             pageWord={words.page}
                             heading={index === 0 ? words.experience : undefined}
-                            total={index === 0 ? `${words.total} ${tenure(lang, careerMonths)}` : undefined}
+                            total={index === 0 ? `${words.total} ${tenure(lang, careerMonths(thisMonth))}` : undefined}
                         />
                     ))
                 }

@@ -177,7 +177,8 @@ export const PROFILE = {
     role: { ko: "Product Engineer", en: "Robotics Product Engineer" } satisfies Localized,
     /** The line above the home page's heading and the PDF's name. */
     eyebrow: "PRODUCTS, END TO END",
-    company: { ko: "(주)엠엑스온", en: "MX On Co., Ltd." } satisfies Localized,
+    /** Shown with the career year instead of the current employer (jmkang 12-09: for an applicant, the company now says nothing). */
+    born: 1999,
     location: { ko: "경기 안양", en: "Anyang, Korea" } satisfies Localized,
     /** The home page's meta description. */
     description: {
@@ -185,6 +186,34 @@ export const PROFILE = {
         en: "Robot software end to end: from planning and design to the code, from ROS through the back end to the front end, with AI agents working as a team.",
     } satisfies Localized,
 };
+
+/**
+ * How long the career is, in months ("4년 차" · "year 4" is made from it): every month worked at least once, so a month two jobs
+ * share counts once, from CAREER. The site, the PDF and the résumé all say the same.
+ */
+export function careerMonths(thisMonth: string): number {
+    const nextMonth = (month: string): string => {
+        const [year, number] = month.split("-").map(Number) as [number, number];
+        return number === 12 ? `${year + 1}-01` : `${year}-${String(number + 1).padStart(2, "0")}`;
+    };
+    const worked: Set<string> = new Set();
+    for (const career of CAREER) {
+        const end: string = career.end ?? thisMonth;
+        for (let month: string = career.start; month <= end; month = nextMonth(month)) worked.add(month);
+    }
+    return worked.size;
+}
+
+/** The career year from careerMonths. */
+export function careerYear(lang: Lang, thisMonth: string): string {
+    const year: number = Math.floor(careerMonths(thisMonth) / 12) + 1;
+    return lang === "ko" ? `${year}년 차` : `year ${year}`;
+}
+
+/** "1999년생 · 4년 차" · "Born 1999 · year 4": the line under the name on the site and the PDF's cover. */
+export function bornAndYear(lang: Lang, thisMonth: string): string {
+    return lang === "ko" ? `${PROFILE.born}년생 · ${careerYear(lang, thisMonth)}` : `Born ${PROFILE.born} · ${careerYear(lang, thisMonth)}`;
+}
 
 export const LINKS: readonly Link[] = [
     { label: "GitHub", href: "https://github.com/reidlo5135", icon: "github" },
