@@ -1,0 +1,26 @@
+flowchart TB
+    subgraph ENG[" "]
+        TE["엔지니어링 PC"]:::title
+        RES["<b>RES</b> · GUI · 관리 서버"]
+    end
+
+    subgraph SRV[" "]
+        TS["런타임 서버 PC"]:::title
+        API["<b>Robot Runtime API</b><br/>REST · WebSocket · MQTT<br/>주행 기록 · 원격 조종 검사"]
+        ROS["<b>ROS 2 Jazzy</b><br/>Nav2 · slam_toolbox"]
+    end
+
+    subgraph BOT[" "]
+        TB["로봇"]:::title
+        SIM["<b>시뮬레이션 몸체</b><br/>로봇마다 따로 띄운 Gazebo 월드"]
+        HW["<b>실물 로봇 H/W</b><br/>H/W Abstraction C++ SDK<br/>CAN 드라이브 · BMS · 원격 I/O"]
+    end
+
+    TE ~~~ TS
+    RES ==>|"REST · WebSocket"| API
+    API -->|"rclcpp"| ROS
+    TS ~~~ TB
+    ROS -->|"Gazebo 브리지"| SIM
+    ROS -.->|"브리지 노드 · TCP"| HW
+
+    classDef title fill:none,stroke:none,color:#93a0a9,font-size:20px
