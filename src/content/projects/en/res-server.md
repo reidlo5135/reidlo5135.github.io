@@ -289,7 +289,7 @@ flowchart LR
     CORE["VRR core REST (per robot)"]
     STR["VRR stream WebSocket (per robot)"]
     NDB["VRR run database (read-only)"]
-    BOT["Robot · ROS 2 Nav2 · Gazebo"]
+    BOT["Robot · ROS 2 navigation2 · Gazebo"]
     RES(["0 · RES (res_app + res_server)"])
 
     OP -->|"robot registration · goals · routes · teleop input · map upload"| RES

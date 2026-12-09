@@ -15,7 +15,7 @@ tab: 주행 알고리즘
 
 지도와 스캔이 `/cmd_vel`이 되기까지 각 단계가 무엇을 계산하는지 정리한다. 기준은 `humble/develop/0.19.5` 브랜치의 코드다. 숫자는 `amr_bringup/params/amr.yaml`의 값이고, 식은 코드에 적힌 그대로 옮겼다. 노드 구성과 토픽 연결은 [이 프로젝트의 다른 탭](/projects/ros-amr-navigation/)에서 다룬다.
 
-이 페이지의 알고리즘은 모두 저장소 안에 직접 구현했다. Nav2 플러그인은 하나도 불러오지 않는다. 지도와 위치는 외부의 `slam_toolbox`가 생성하고, 이 스택은 `/map`과 TF `map → base_footprint`를 읽기만 한다.
+이 페이지의 알고리즘은 모두 저장소 안에 직접 구현했다. navigation2 플러그인은 하나도 불러오지 않는다. 지도와 위치는 외부의 `slam_toolbox`가 생성하고, 이 스택은 `/map`과 TF `map → base_footprint`를 읽기만 한다.
 
 ## 한눈에
 

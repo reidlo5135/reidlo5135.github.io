@@ -370,8 +370,8 @@ const IEA_PROJECT: CareerProject = {
             en: "A stage board of artifacts: each stage keeps a working copy and confirmed versions, and confirmed versions are bundled into a release",
         },
         {
-            ko: "ROS 2 파라미터를 구동·센서·위치 추정·Nav2 계층으로 구조화해 노드와 토픽 흐름을 다이어그램으로 시각화하고 릴리스 간 변경점 비교",
-            en: "ROS 2 parameters split into drive, sensor, localization and Nav2 layers, drawn as a diagram of nodes and topic flow, and compared between releases",
+            ko: "ROS 2 파라미터를 구동·센서·위치 추정·navigation2 계층으로 구조화해 노드와 토픽 흐름을 다이어그램으로 시각화하고 릴리스 간 변경점 비교",
+            en: "ROS 2 parameters split into drive, sensor, localization and navigation2 layers, drawn as a diagram of nodes and topic flow, and compared between releases",
         },
         {
             ko: "2D 맵·3D 월드 편집, 경로 노드에 작업을 할당하는 작업 편집기, 텔레메트리 차트를 지원하는 시뮬레이션 환경 구축",
@@ -408,8 +408,8 @@ const RUNTIME_PROJECT: CareerProject = {
     ],
     period: "2026.08 –",
     summary: {
-        ko: "로봇마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 여는 로봇 런타임. 런타임 서버 PC에서 ROS 2(Nav2 · slam_toolbox)와 함께 돌며, 시뮬레이션 로봇은 C++17 VRR이, 실물 로봇은 C# · ASP.NET Core PRR이 맡는다.",
-        en: "A robot runtime, one per robot, that opens a ROS 2 robot over REST, WebSocket and MQTT. It runs beside ROS 2 (Nav2, slam_toolbox) on a runtime server PC; simulated robots are served by VRR in C++17, real robots by PRR in C# and ASP.NET Core.",
+        ko: "로봇마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 여는 로봇 런타임. 런타임 서버 PC에서 ROS 2(navigation2 · slam_toolbox)와 함께 돌며, 시뮬레이션 로봇은 C++17 VRR이, 실물 로봇은 C# · ASP.NET Core PRR이 맡는다.",
+        en: "A robot runtime, one per robot, that opens a ROS 2 robot over REST, WebSocket and MQTT. It runs beside ROS 2 (navigation2, slam_toolbox) on a runtime server PC; simulated robots are served by VRR in C++17, real robots by PRR in C# and ASP.NET Core.",
     },
     points: [
         {
@@ -472,8 +472,8 @@ export const CAREER: readonly Career[] = [
                 ],
                 period: "2026.08 – 2026.10",
                 summary: {
-                    ko: "여러 대의 ROS 2·Nav2 로봇을 한 곳에서 관제·시운전·원격 운전하는 엔지니어링·운영 도구. 단일 GUI 코드베이스로 웹·데스크톱·모바일을 모두 지원.",
-                    en: "An engineering and operations tool to monitor, commission and teleoperate many ROS 2 and Nav2 robots from one place, with one GUI source shipped to web, desktop and mobile.",
+                    ko: "여러 대의 ROS 2·navigation2 로봇을 한 곳에서 관제·시운전·원격 운전하는 엔지니어링·운영 도구. 단일 GUI 코드베이스로 웹·데스크톱·모바일을 모두 지원.",
+                    en: "An engineering and operations tool to monitor, commission and teleoperate many ROS 2 and navigation2 robots from one place, with one GUI source shipped to web, desktop and mobile.",
                 },
                 points: [
                     {
@@ -556,13 +556,13 @@ export const CAREER: readonly Career[] = [
                 mark: "ros",
                 period: "2026.03 – 2026.07",
                 summary: {
-                    ko: "Nav2를 설정해 쓰는 대신 코스트맵, 전역·지역 경로 계획, 행동 트리(BT) 내비게이터, 복구, 모션 제어를 C++17로 직접 구현한 ROS 2 Humble 내비게이션 스택.",
-                    en: "A ROS 2 Humble navigation stack where the costmap, global and local planning, behavior-tree navigator, recovery and motion control are written in C++17 instead of configuring Nav2.",
+                    ko: "navigation2를 설정해 쓰는 대신 코스트맵, 전역·지역 경로 계획, 행동 트리(BT) 내비게이터, 복구, 모션 제어를 C++17로 직접 구현한 ROS 2 Humble 내비게이션 스택.",
+                    en: "A ROS 2 Humble navigation stack where the costmap, global and local planning, behavior-tree navigator, recovery and motion control are written in C++17 instead of configuring navigation2.",
                 },
                 points: [
                     {
-                        ko: "Nav2 의존성 없이 액션·서비스·메시지 16종을 자체 정의하되, 액션 이름과 결과·피드백 규격은 Nav2와 호환되도록 설계",
-                        en: "No Nav2 dependency: 16 actions, services and messages of its own, with action names and results kept compatible with Nav2",
+                        ko: "navigation2 의존성 없이 액션·서비스·메시지 16종을 자체 정의하되, 액션 이름과 결과·피드백 규격은 navigation2와 호환되도록 설계",
+                        en: "No navigation2 dependency: 16 actions, services and messages of its own, with action names and results kept compatible with navigation2",
                     },
                     {
                         ko: "Lifecycle 노드와 자체 매니저를 구현하고, 지도가 지연 수신되거나 갱신되어도 안정적으로 대응하는 기동 시퀀스 구축",
@@ -724,8 +724,8 @@ export const CAREER: readonly Career[] = [
         start: "2023-02",
         end: "2025-07",
         summary: {
-            ko: "실외 자율주행 차량과 무인 이동체의 ROS 2 소프트웨어를 개발하고 실차 실증까지 완료했습니다. 관제 연동(MQTT·TCP/IP), GPS ↔ SLAM 좌표 정합, Nav2 주행 제어, CAN·UART 차량·센서 인터페이스를 맡았습니다.",
-            en: "Built ROS 2 software for outdoor autonomous vehicles and unmanned ground vehicles, through to on-vehicle trials: control-center links (MQTT, TCP/IP), GPS ↔ SLAM alignment, Nav2 driving control, and CAN and UART vehicle and sensor interfaces.",
+            ko: "실외 자율주행 차량과 무인 이동체의 ROS 2 소프트웨어를 개발하고 실차 실증까지 완료했습니다. 관제 연동(MQTT·TCP/IP), GPS ↔ SLAM 좌표 정합, navigation2 주행 제어, CAN·UART 차량·센서 인터페이스를 맡았습니다.",
+            en: "Built ROS 2 software for outdoor autonomous vehicles and unmanned ground vehicles, through to on-vehicle trials: control-center links (MQTT, TCP/IP), GPS ↔ SLAM alignment, navigation2 driving control, and CAN and UART vehicle and sensor interfaces.",
         },
         projects: [
             {
@@ -901,8 +901,8 @@ export const CAREER: readonly Career[] = [
                         en: "A GPS ↔ SLAM alignment node: the map's heading from the GPS positions at both ends of its bottom edge, per-axis m/px from two reference points, calibrated per site in YAML (started in C++, rewritten in Python)",
                     },
                     {
-                        ko: "Nav2에 주행 목표(goal)를 전송하고 도달·중단 상황에 따른 후속 동작과 관제 회신 로직을 구현한 제어 노드",
-                        en: "A control node that sends goals to Nav2 and defines what follows a reached or aborted goal, reporting back to the control center",
+                        ko: "navigation2에 주행 목표(goal)를 전송하고 도달·중단 상황에 따른 후속 동작과 관제 회신 로직을 구현한 제어 노드",
+                        en: "A control node that sends goals to navigation2 and defines what follows a reached or aborted goal, reporting back to the control center",
                     },
                     {
                         ko: "수동 CLI 시험을 대체하는 React 기반 웹 시각화 도구 개발",
@@ -1140,8 +1140,8 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
         evidence: [
             {
                 text: {
-                    ko: "Nav2에 의존하지 않고 코스트맵·전역/지역 경로 계획·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현한 내비게이션 스택",
-                    en: "A navigation stack with its own costmap, global and local planning, BT navigator, recovery and motion control in C++17, instead of configuring Nav2",
+                    ko: "navigation2에 의존하지 않고 코스트맵·전역/지역 경로 계획·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현한 내비게이션 스택",
+                    en: "A navigation stack with its own costmap, global and local planning, BT navigator, recovery and motion control in C++17, instead of configuring navigation2",
                 },
                 slug: "ros-amr-navigation",
             },
@@ -1169,8 +1169,8 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "ROS 2 파라미터를 구동·센서·위치 추정·Nav2 계층으로 구조화해 노드·토픽 흐름을 시각화하는 엔지니어링 도구",
-                    en: "An engineering tool that splits ROS 2 parameters into drive, sensor, localization and Nav2 layers and draws their nodes and topics",
+                    ko: "ROS 2 파라미터를 구동·센서·위치 추정·navigation2 계층으로 구조화해 노드·토픽 흐름을 시각화하는 엔지니어링 도구",
+                    en: "An engineering tool that splits ROS 2 parameters into drive, sensor, localization and navigation2 layers and draws their nodes and topics",
                 },
             },
         ],

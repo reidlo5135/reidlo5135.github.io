@@ -18,7 +18,7 @@ There is no product problem statement for the document set as a whole that says 
 
 | # | Date | Problem as recorded | Whose problem | Source |
 |---|---|---|---|---|
-| P1 | 08-13 | The 2D Nav2 context, the Gazebo 3D world and operating helper panels on one screen. Goal Pose and Initial Pose are placed on the map. This is a statement of purpose, not of a problem, and an AS-IS reverse-description of the existing code. | AMR operator, integration developer, maintainer | 02 screen definitions (Dashboard) §1, §3 |
+| P1 | 08-13 | The 2D navigation2 context, the Gazebo 3D world and operating helper panels on one screen. Goal Pose and Initial Pose are placed on the map. This is a statement of purpose, not of a problem, and an AS-IS reverse-description of the existing code. | AMR operator, integration developer, maintainer | 02 screen definitions (Dashboard) §1, §3 |
 | P2 | 08-14 | The three Robot Control buttons were hard-coded as disabled, so there was no way to tell why a start was impossible. | Operator | Commit message |
 | P3 | 08-14 | The preflight check showed "unknown" on a safety item as "pass". Showing an unverified safety state as a pass is exactly the failure this UI exists to prevent. | Operator | Commit message; 06 state and exception specification §3.3 |
 | P4 | 08-18 | The dashboard's purpose changed from watching one robot to comparing planners and controllers. The existing machine vitals (motor temperature, network, battery, scan rate) cannot tell two controllers apart. | — | Commit message |

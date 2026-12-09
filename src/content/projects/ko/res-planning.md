@@ -18,7 +18,7 @@ tab: 기획
 
 | # | 날짜 | 기록된 문제 설정 | 누구의 문제 | 출처 |
 |---|---|---|---|---|
-| P1 | 08-13 | 2D Nav2 맥락, Gazebo 3D 월드, 운영 보조 패널을 한 화면에 제공. 지도에서 Goal Pose·Initial Pose를 놓는다. 문제 서술이 아니라 목적 서술이고, 기존 코드를 정리한 AS-IS 명세다. | AMR operator, integration developer, maintainer | 02 화면 정의서 (Dashboard) §1, §3 |
+| P1 | 08-13 | 2D navigation2 맥락, Gazebo 3D 월드, 운영 보조 패널을 한 화면에 제공. 지도에서 Goal Pose·Initial Pose를 놓는다. 문제 서술이 아니라 목적 서술이고, 기존 코드를 정리한 AS-IS 명세다. | AMR operator, integration developer, maintainer | 02 화면 정의서 (Dashboard) §1, §3 |
 | P2 | 08-14 | Robot Control 버튼 3개가 disabled로 하드코딩돼 있어 왜 시작할 수 없는지 알 수 없었다. | 운영자 | 커밋 메시지 |
 | P3 | 08-14 | 출발 전 점검(preflight)이 안전 항목의 "모른다"를 "통과"로 표시했다. 확인되지 않은 안전 상태를 통과로 보여주는 것이 이 UI가 막으려는 실패 그 자체다. | 운영자 | 커밋 메시지; 06 상태·예외 명세서 §3.3 |
 | P4 | 08-18 | 대시보드의 목적이 로봇 한 대를 지켜보는 것에서 플래너·컨트롤러를 비교하는 것으로 바뀌었다. 기존 머신 바이탈(모터 온도, 네트워크, 배터리, 스캔율)로는 두 컨트롤러를 구분할 수 없다. | — | 커밋 메시지 |

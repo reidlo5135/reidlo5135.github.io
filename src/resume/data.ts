@@ -40,10 +40,10 @@ export const RESUME: ResumeData = {
         embedded: {
             title: { ko: "Robotics Software Engineer (ROS 2 · Embedded Control)", en: "Robotics Software Engineer (ROS 2 · Embedded Control)" },
             headline: ko("ROS 2 기반 로봇과 실차의 내비게이션·제어를 직접 구현하는 엔지니어 {name}입니다."),
-            summary: ko("로봇·모빌리티 소프트웨어 경력 {years}이며, 그중 실차·시뮬레이션 ROS 2 개발이 3년 이상입니다. Nav2 없이 코스트맵·경로 계획·BT 내비게이터를 C++17로 직접 구현한 AMR 내비게이션 스택(C++ 32,639줄)을 혼자 개발했습니다. 팀 개발 골프 카트에서는 SocketCAN CAN 매니저(1,707줄, 50ms 재전송·1초 워치독)를 작성했고, 이 제어 파이프라인으로 골프장 실차 주행 시험을 진행했습니다. GPS\u00a0↔\u00a0SLAM 좌표 정합 노드도 설계·구현했습니다."),
+            summary: ko("로봇·모빌리티 소프트웨어 경력 {years}이며, 그중 실차·시뮬레이션 ROS 2 개발이 3년 이상입니다. navigation2 없이 코스트맵·경로 계획·BT 내비게이터를 C++17로 직접 구현한 AMR 내비게이션 스택(C++ 32,639줄)을 혼자 개발했습니다. 팀 개발 골프 카트에서는 SocketCAN CAN 매니저(1,707줄, 50ms 재전송·1초 워치독)를 작성했고, 이 제어 파이프라인으로 골프장 실차 주행 시험을 진행했습니다. GPS\u00a0↔\u00a0SLAM 좌표 정합 노드도 설계·구현했습니다."),
             skillOrder: ["robotics", "backend", "frontend", "ai"],
             emphasis: [
-                "C++17", "ROS 2", "Nav2 없이", "SocketCAN", "CAN", "워치독", "epoll", "UART", "실차 주행 시험", "{years}",
+                "C++17", "ROS 2", "navigation2 없이", "SocketCAN", "CAN", "워치독", "epoll", "UART", "실차 주행 시험", "{years}",
                 "50ms 재전송", "Ackermann", "TCP/IP", "MQTT ↔ ROS 2", "GPS ↔ SLAM", "MQTT 브리징 노드", "Python ETL",
             ],
             // By when each ended, newest first: the robot runtimes (going on), RES (2026.10), the navigation stack (2026.07), RCS (2026.04).
@@ -72,7 +72,7 @@ export const RESUME: ResumeData = {
             slug: "robot-runtime",
             bullets: {
                 product: [
-                    ko("로봇별 C++17 런타임 VRR: core(REST 93개·Nav2 제어)와 stream(스트림 23종) 프로세스 분리"),
+                    ko("로봇별 C++17 런타임 VRR: core(REST 93개·navigation2 제어)와 stream(스트림 23종) 프로세스 분리"),
                     ko("실물 로봇 런타임 PRR(C#·ASP.NET Core·MSSQL): 구동 켜기·고장 해제 명령 API 명세, 계약 타입·시험 103건"),
                 ],
                 embedded: [
@@ -126,17 +126,17 @@ export const RESUME: ResumeData = {
             slug: "ros-amr-navigation",
             bullets: {
                 product: [
-                    ko("Nav2 의존 없이 코스트맵·A*·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현(17개 패키지)"),
+                    ko("navigation2 의존 없이 코스트맵·A*·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현(17개 패키지)"),
                     ko("Qt 6 운영 앱과 MQTT 로봇 API(텔레메트리 21개·명령 9종) 개발, 원격 콘솔 RCS와 연동"),
                     ko("규칙 우선 자연어 명령 처리기 개발: 로컬 LLM 응답은 안내 전용, 직접 속도 명령 기본 비활성화"),
                 ],
                 embedded: [
-                    ko("Nav2 의존 없이 코스트맵·A*·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현(17개 패키지)"),
+                    ko("navigation2 의존 없이 코스트맵·A*·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현(17개 패키지)"),
                     ko("Gazebo 실시간 매핑 중 7개 경유점 순환 주행 확인: Lifecycle 순차 기동·코스트맵 재구성"),
                     ko("주행 경로 막힘 시 보고 주체별 단계적 복구 전략(최대 4회)·전방 0.22m 스캔 안전 게이트 구현"),
                 ],
                 game: [
-                    ko("Nav2 의존 없이 코스트맵·A*·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현(17개 패키지)"),
+                    ko("navigation2 의존 없이 코스트맵·A*·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현(17개 패키지)"),
                     ko("Qt 6 운영 앱과 MQTT 로봇 API(텔레메트리 21개·명령 9종) 개발, 원격 콘솔 RCS와 연동"),
                 ],
             },
@@ -217,7 +217,7 @@ export const RESUME: ResumeData = {
     side: [
         {
             slug: "ros-follow-navigation",
-            lines: [ko("Nav2·SLAM·지도 없이 단일 LaserScan만으로 실시간 반응하는 국소 물체 추종 스택"), ko("선택한 대상과 일정 거리를 유지하며 추종하는 ROS 2 패키지")],
+            lines: [ko("navigation2·SLAM·지도 없이 단일 LaserScan만으로 실시간 반응하는 국소 물체 추종 스택"), ko("선택한 대상과 일정 거리를 유지하며 추종하는 ROS 2 패키지")],
         },
         { slug: "ros-slam-mapper", lines: [ko("2D LiDAR와 휠 오도메트리로 점유 격자 지도를 그리는 SLAM 매퍼"), ko("외부 SLAM 라이브러리 없이 스캔 매칭·포즈 그래프를 C++17로 구현")] },
         {

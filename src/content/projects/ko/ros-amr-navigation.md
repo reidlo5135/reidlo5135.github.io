@@ -1,6 +1,6 @@
 ---
 title: ros-amr-navigation
-summary: ROS 2 Humble용 AMR 내비게이션 스택. Nav2를 설정해 쓰는 대신 코스트맵, 전역·지역 경로 계획, 행동 트리(BT) 내비게이터, 복구, 모션 제어를 C++17로 직접 구현했고, SLAM과 위치 추정은 외부 slam_toolbox에 위임한다.
+summary: ROS 2 Humble용 AMR 내비게이션 스택. navigation2를 설정해 쓰는 대신 코스트맵, 전역·지역 경로 계획, 행동 트리(BT) 내비게이터, 복구, 모션 제어를 C++17로 직접 구현했고, SLAM과 위치 추정은 외부 slam_toolbox에 위임한다.
 period: 2026-03 ~ 2026-07
 role: 단독 설계·구현
 kind: personal
@@ -11,7 +11,7 @@ links:
   - label: GitHub
     href: https://github.com/reidlo5135/ros-amr-navigation
 tab: 개요
-tagline: Nav2 없이 C++17로 직접 구현한 ROS 2 Humble용 AMR 내비게이션 스택
+tagline: navigation2 없이 C++17로 직접 구현한 ROS 2 Humble용 AMR 내비게이션 스택
 contribution: 단독 프로젝트
 kpis:
   - value: "301"
@@ -37,14 +37,14 @@ repo:
   label: GitHub
 ---
 
-TurtleBot3 Burger급 로봇을 위한 ROS 2 Humble 내비게이션 스택이다. Nav2를 설정해 쓰지 않고 코스트맵 생성부터 `/cmd_vel` 출력까지 전 과정을 직접 구현했다. 지도와 위치 추정은 외부 `slam_toolbox`가 담당하며, 이 저장소는 그 지도와 TF를 입력받아 경로를 계획하고 로봇을 주행·제어한다. 2026-03-16에 시작해 2026-07-15의 0.19.5까지 버전마다 별도 브랜치를 분기하며 개발했다.
+TurtleBot3 Burger급 로봇을 위한 ROS 2 Humble 내비게이션 스택이다. navigation2를 설정해 쓰지 않고 코스트맵 생성부터 `/cmd_vel` 출력까지 전 과정을 직접 구현했다. 지도와 위치 추정은 외부 `slam_toolbox`가 담당하며, 이 저장소는 그 지도와 TF를 입력받아 경로를 계획하고 로봇을 주행·제어한다. 2026-03-16에 시작해 2026-07-15의 0.19.5까지 버전마다 별도 브랜치를 분기하며 개발했다.
 
 [//]: # "그림: Qt 6 운영 앱 amr_visualization 에서 경유지 경로를 주행하는 장면. 지도, 전역 · 지역 코스트맵, 경로, 오른쪽 상태 패널"
 
 ## 01 기획 의도
 
 - **문제** 로봇 bringup과 `slam_toolbox` 사이에서 주행 목표를 받아 로봇을 움직이는 계층이 필요하다. 정적 지도 없이, 지도가 넓어지는 중에도 주행해야 한다.
-- **목표** 코스트맵 생성부터 `/cmd_vel` 출력까지를 Nav2 설정 없이 직접 구현한다. 지도가 바뀌면 코스트맵을 재구성하고 TF 조회가 실패해도 노드는 유지되게 한다.
+- **목표** 코스트맵 생성부터 `/cmd_vel` 출력까지를 navigation2 설정 없이 직접 구현한다. 지도가 바뀌면 코스트맵을 재구성하고 TF 조회가 실패해도 노드는 유지되게 한다.
 - **제약** 대상은 루트 네임스페이스의 단일 로봇이다. 순차 기동 현장 시험과 미지 목표 주행의 실물 검증은 아직 하지 않았다.
 
 ### 무엇을 위한 스택인가
@@ -55,7 +55,7 @@ TurtleBot3 Burger급 로봇을 위한 ROS 2 Humble 내비게이션 스택이다.
 
 운영자는 Qt 6 데스크톱 앱이나 RViz2로 주행 목표를 지시하며, 원격 앱은 MQTT를 통해 연동된다. 대상은 단일 로봇이며 모든 노드는 루트 네임스페이스에서 실행된다.
 
-[//]: # "채울 것: Nav2 를 설정해 쓰지 않고 직접 짠 이유"
+[//]: # "채울 것: navigation2 를 설정해 쓰지 않고 직접 짠 이유"
 
 ### 범위와 제약 — 아직 구현·검증되지 않은 항목
 
@@ -137,8 +137,8 @@ flowchart LR
 
 ### 핵심 구현 원칙
 
-- Nav2 패키지에 일절 의존하지 않는다. `package.xml`과 `CMakeLists.txt`에 `nav2` 의존성이 없고 Nav2 헤더를 include하는 곳도 없다.
-- 액션·서비스·메시지 16종을 자체 패키지 `amr_msgs`에 정의했다. 단, 액션 이름(`/navigate_to_pose`, `/navigate_to_poses`)과 결과·피드백 필드는 Nav2 규격에 호환되도록 맞췄다.
+- navigation2 패키지에 일절 의존하지 않는다. `package.xml`과 `CMakeLists.txt`에 `nav2` 의존성이 없고 navigation2 헤더를 include하는 곳도 없다.
+- 액션·서비스·메시지 16종을 자체 패키지 `amr_msgs`에 정의했다. 단, 액션 이름(`/navigate_to_pose`, `/navigate_to_poses`)과 결과·피드백 필드는 navigation2 규격에 호환되도록 맞췄다.
 - 스택 내부에서는 TF를 직접 발행하지 않으며 `map → base_footprint` 변환만 조회한다.
 - 코어 노드는 대부분 Lifecycle 노드로 구현했고, 자체 Lifecycle 매니저가 정해진 순서대로 기동한다.
 
@@ -180,7 +180,7 @@ flowchart LR
 - **`local_planner`** — 전역 경로에서 로봇 전방 구간을 잘라 다듬는다. 중복 점을 제거하고 보간하며, 시야가 트인 지점은 건너뛰고 모서리를 완만하게 라운딩한다. 다듬은 경로에서 충돌이 감지되면 보정 전 경로로 폴백한다. 상태 판정은 4가지 결정 코드(정상, 목표 근처 막힘, 전역 재계획 필요, 완전히 막힘)로 반환한다.
 - **`motion_controller`** — 전방 목표점을 선택해 추종하는 Pure Pursuit 방식을 기반으로 곡률·목표 접근·장애물 거리에 따른 RPP(Regulated Pure Pursuit) 감속을 적용한다. 최종 속도는 PID 제어와 가감속 제한을 거쳐 `/cmd_vel`로 발행한다. 정면 20° 부채꼴 반경 0.22m 이내에 스캔 점이 3개 이상 감지되면 즉시 정지하며, 4초 동안 이동 거리가 3cm 미만이면 정체(Stuck) 상태로 판단한다.
 
-Nav2의 `controller_server`나 RPP 플러그인은 사용하지 않는다.
+navigation2의 `controller_server`나 RPP 플러그인은 사용하지 않는다.
 
 ### 행동 트리 내비게이터와 복구
 
@@ -269,7 +269,7 @@ flowchart LR
 | 03-26 ~ 27 | 0.13.0 · 0.13.2 | 전역·능동 재위치 추정 실험 (이후 본선에 미반영) |
 | 03-30 ~ 04-02 | 0.14.0 ~ 0.14.4 | 0.12.4 기준으로 재분기. 포즈 그래프 SLAM `amr_slam_mapper`, raw·refined 임시 지도. release 브랜치 및 PR 2건 |
 | 04-02 | 0.15.0 | 내부 SLAM 매퍼를 분리하고 외부 [ros-slam-mapper](/projects/ros-slam-mapper/) 토픽 구독으로 전환 |
-| 04-10 ~ 14 | 0.15.1 ~ 0.15.4 | 웹 운영 앱을 제거하고 운영 화면을 [ros-rcs](/projects/ros-rcs/)로 분리. 경유지 액션 `NavigateToPoses`, Nav2 호환 액션 필드, `amr_runtime_observation`, `amr_mqtt_server` |
+| 04-10 ~ 14 | 0.15.1 ~ 0.15.4 | 웹 운영 앱을 제거하고 운영 화면을 [ros-rcs](/projects/ros-rcs/)로 분리. 경유지 액션 `NavigateToPoses`, navigation2 호환 액션 필드, `amr_runtime_observation`, `amr_mqtt_server` |
 | 04-20 ~ 05-07 | 0.15.5 ~ 0.15.12 | `amr_controller_server`로 지역 계획과 모션 제어를 단일 프로세스 통합. goal checker, 경로·모서리 보정, 복구 원인 관측, `amr_rviz`. 0.15.10에서 0.15.x 동결 |
 | 05-07 ~ 11 | 0.16.0 ~ 0.16.3 | Qt 6 운영 앱 `amr_visualization`, 지역 탈출 우선 복구 전략, 복도·문 앞 판정 고도화 |
 | 05-11 ~ 06-10 | 0.17.0 ~ 0.18.1 | `DIAGRAMS.md`, TurtleBot3 하드웨어 bringup 편입 후 재분리(0.17.2), `AMR_LOG` 구조화 로그 및 로그·rosbag 스크립트(0.17.5), 추종 안정화 및 동일 행 직선 계획(0.18.x) |
@@ -298,6 +298,6 @@ flowchart LR
 
 ## 내 역할
 
-단독으로 진행한 프로젝트이며 301개 커밋 모두 본인 GitHub 계정으로 작성했다. 그중 2건은 release 브랜치 PR을 GitHub 웹에서 병합한 커밋이며, README 수정 커밋 1건에 공동 작성자 1명이 포함되어 있다. 설계·구현·버전 브랜치 운영·`CHANGELOG.rst`·README·`DIAGRAMS.md` 정리를 모두 단독 수행했으며, 커밋 3건(2026-04-13, 액션 인터페이스 Nav2 호환화 및 MQTT 작업)에 Claude 공동 작성 표시가 있다.
+단독으로 진행한 프로젝트이며 301개 커밋 모두 본인 GitHub 계정으로 작성했다. 그중 2건은 release 브랜치 PR을 GitHub 웹에서 병합한 커밋이며, README 수정 커밋 1건에 공동 작성자 1명이 포함되어 있다. 설계·구현·버전 브랜치 운영·`CHANGELOG.rst`·README·`DIAGRAMS.md` 정리를 모두 단독 수행했으며, 커밋 3건(2026-04-13, 액션 인터페이스 navigation2 호환화 및 MQTT 작업)에 Claude 공동 작성 표시가 있다.
 
 [//]: # "채울 것: 내가 직접 한 일과 AI 도구에 맡긴 일의 경계, 가장 중요했던 설계 판단 한두 개"

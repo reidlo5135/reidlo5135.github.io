@@ -1,6 +1,6 @@
 ---
 title: "ros-amr-navigation · 시스템 설계"
-summary: "Nav2 없이 직접 구현한 ROS 2 내비게이션 스택의 구조를 정리한다. 패키지 17개, 노드 그래프와 토픽·서비스·액션 계약, 런치와 라이프사이클 기동, TF 소유권, 커스텀 인터페이스, DFD, 시나리오, 상태, 파라미터와 안전 한계를 다룬다."
+summary: "navigation2 없이 직접 구현한 ROS 2 내비게이션 스택의 구조를 정리한다. 패키지 17개, 노드 그래프와 토픽·서비스·액션 계약, 런치와 라이프사이클 기동, TF 소유권, 커스텀 인터페이스, DFD, 시나리오, 상태, 파라미터와 안전 한계를 다룬다."
 period: 2026-03 ~ 2026-07
 role: 혼자 설계·구현 (ROS 2 노드·인터페이스·런치)
 kind: personal
@@ -28,7 +28,7 @@ tab: 시스템 설계
 | TF | 발행 0, 조회만 한다 |
 | 영속 저장소 | 없다. 상태는 노드 메모리에 있다 |
 
-이 스택은 Nav2 패키지에 의존하지 않는다. 코스트맵, 전역 계획, 지역 계획, 행동 트리 지휘, 복구, 모션 제어를 직접 구현했다. 액션 이름과 인터페이스 구조만 Nav2에 맞췄다(`/navigate_to_pose`, `/navigate_to_poses`).
+이 스택은 navigation2 패키지에 의존하지 않는다. 코스트맵, 전역 계획, 지역 계획, 행동 트리 지휘, 복구, 모션 제어를 직접 구현했다. 액션 이름과 인터페이스 구조만 navigation2에 맞췄다(`/navigate_to_pose`, `/navigate_to_poses`).
 
 책임 경계는 셋으로 나눴다. 센서와 베이스는 로봇 bringup이, SLAM과 위치 추정은 외부 `slam_toolbox`가 맡는다. 이 스택은 `/map`, `/scan`, TF를 입력받아 `/cmd_vel`을 출력한다.
 
@@ -381,7 +381,7 @@ flowchart TB
 | `NavigateToPoses` | `goal_poses[]` | 위와 같은 코드 + `completed_goals` | 위 + `current_goal_index`, `goal_count` |
 | `NavigateToUnknownPose` | `unknown_goal`, `allow_final_unknown_retry`(예약), `max_iterations`, `goal_known_wait_timeout_sec`, `max_staging_search_radius_m`, `min_staging_progress_m` (0이면 노드 기본값) | NONE · UNKNOWN · TF_ERROR · TIMEOUT + MAP_NOT_READY 9100 · NO_REACHABLE_STAGING_GOAL 9101 · STAGING_NAVIGATION_FAILED 9102 · FINAL_NAVIGATION_FAILED 9103 · CANCELED 9104 · OCCUPIED_GOAL 9105, `original_goal`, `last_known_goal`, `iterations`, `original_goal_became_known`, `final_goal_reached` | `current_pose`, `original_goal`, `active_known_goal`, `iteration`, `phase`, `distance_to_original_goal`, `original_goal_known` |
 
-`NavigateToPose`·`NavigateToPoses`의 필드는 2026-04-13에 Nav2의 같은 이름 액션과 맞췄다. 타입은 `amr_msgs` 소속이다.
+`NavigateToPose`·`NavigateToPoses`의 필드는 2026-04-13에 navigation2의 같은 이름 액션과 맞췄다. 타입은 `amr_msgs` 소속이다.
 
 ### `command_id`로 명령과 상태를 맞춘다
 
@@ -513,7 +513,7 @@ classDiagram
 ```
 
 - 점선 관계는 C++ 호출이 아니라 ROS 서비스·액션이다. 클래스끼리 서로의 헤더를 알지 못한다.
-- `ControllerServer`는 노드가 아니다. `LocalPlanner`와 `MotionController`를 보유하고 단일 실행기로 함께 돌리는 소유자다. 0.15.5에서 Nav2의 controller server와 같은 경계로 묶었으며, 이때 모션 제어 동작은 변경하지 않았다.
+- `ControllerServer`는 노드가 아니다. `LocalPlanner`와 `MotionController`를 보유하고 단일 실행기로 함께 돌리는 소유자다. 0.15.5에서 navigation2의 controller server와 같은 경계로 묶었으며, 이때 모션 제어 동작은 변경하지 않았다.
 - `Btnavigator`는 뮤텍스 셋으로 상태를 나눈다. 포즈·상태 캐시(`navigator_mutex_`), 활성 목표 하나 보장(`active_goal_mutex_`), 결과 확정 중복 방지(`result_mutex_`).
 - 행동 트리는 `navigate_to_pose.xml`에 두 개가 정의되어 있다. `PlanAndDispatch`는 준비 확인 → 현재 포즈 → 플래너 대기 → 전역 경로 요청 → 명령 발행의 Sequence다. `MonitorExecution`은 취소 → 도착 → 복구 → 대기의 Fallback이다. 노드 13종은 블랙보드 위의 람다로 등록한다. 트리 내부 동작은 알고리즘 탭에서 다룬다.
 

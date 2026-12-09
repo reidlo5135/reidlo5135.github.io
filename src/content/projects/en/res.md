@@ -1,6 +1,6 @@
 ---
 title: Robot Engineering Studio
-summary: An engineering and operations tool to supervise, commission and drive many ROS 2 / Nav2 robots from one place. One GUI codebase ships to web, desktop and mobile, alongside a management server and a package that turns SLAM maps into 3D worlds.
+summary: An engineering and operations tool to supervise, commission and drive many ROS 2 / navigation2 robots from one place. One GUI codebase ships to web, desktop and mobile, alongside a management server and a package that turns SLAM maps into 3D worlds.
 period: 2026-08 – 2026-10
 role: Solo — planning and design, built with Claude Code (GUI, server, 3D world builder, VRR robot runtime)
 kind: personal
@@ -29,7 +29,7 @@ tab: Overview
 
 ## What it is for
 
-Every robot runs its own VRR (Virtual Robot Runtime). The VRR drives that robot and is the authority on its state. The VRR is built here too, as part of RES: a C++17 ROS 2 runtime - an rcl-only SDK under two processes, core (REST, run DB, Nav2 command) and stream (WebSocket, MQTT, rosbag2 capture) - and it is what simulation robots run on. For one robot, that is enough.
+Every robot runs its own VRR (Virtual Robot Runtime). The VRR drives that robot and is the authority on its state. The VRR is built here too, as part of RES: a C++17 ROS 2 runtime - an rcl-only SDK under two processes, core (REST, run DB, navigation2 command) and stream (WebSocket, MQTT, rosbag2 capture) - and it is what simulation robots run on. For one robot, that is enough.
 
 With several robots, questions appear that no single VRR can answer. Which robots exist? Which are answering? Is each one the robot we think it is? What does the fleet look like right now? RES is where those questions get answered.
 
@@ -64,7 +64,7 @@ Opening a robot from the launcher leads here. It has seven views.
 | Route & Task | Route catalogue, node editing and a task per node. Saving to the robot side sits behind a build flag that defaults to a stub. |
 | History | Filter past runs, open one in detail, overlay several to compare. |
 | Statistics | Group runs by axes such as route, controller and environment, and see the distribution and ranking of each measurement. Three modes: report, charts and A/B comparison. |
-| Optimization | Starts a controller-parameter auto-tuning run that executes on the robot side and follows it over the stream: convergence curve, trial table, re-measure, apply. Applying waits for the Nav2 reconfigure to finish. The screen states its conclusion first. |
+| Optimization | Starts a controller-parameter auto-tuning run that executes on the robot side and follows it over the stream: convergence curve, trial table, re-measure, apply. Applying waits for the navigation2 reconfigure to finish. The screen states its conclusion first. |
 | Config | Edit ROS 2 parameter YAML as a form or as raw YAML and apply one change set. The screen is built, but the robot-side API does not exist yet, so by default it reads a fixture. |
 
 AGV mode follows a route made of nodes; AMR mode finds its own way to a goal. There are light and dark themes.
@@ -122,7 +122,7 @@ flowchart LR
     subgraph robotBox["One per robot"]
         core("VRR core · REST")
         stream("VRR stream · WebSocket")
-        ros["ROS 2 · Nav2 · Gazebo"]
+        ros["ROS 2 · navigation2 · Gazebo"]
     end
     rundb[("VRR run DB")]
 

@@ -1,6 +1,6 @@
 ---
 title: ros-follow-navigation
-summary: LiDAR의 LaserScan 하나만으로 주변 물체를 찾고, 고른 물체를 정한 거리만큼 떨어져 따라가는 ROS 2 Humble 패키지 묶음. Nav2·SLAM·지도 없이 스캔마다 반응하는 국소 추종 주행이다.
+summary: LiDAR의 LaserScan 하나만으로 주변 물체를 찾고, 고른 물체를 정한 거리만큼 떨어져 따라가는 ROS 2 Humble 패키지 묶음. navigation2·SLAM·지도 없이 스캔마다 반응하는 국소 추종 주행이다.
 period: 2026-07
 role: 혼자 설계·구현
 kind: personal
@@ -30,7 +30,7 @@ repo:
   label: GitHub
 ---
 
-TurtleBot3 Burger의 LDS-03 LiDAR가 내는 `sensor_msgs/msg/LaserScan` 하나만으로 주변 물체를 찾고, 운영자가 고른 물체를 정한 거리만큼 떨어져 따라가게 하는 ROS 2 Humble 패키지 묶음이다. Nav2, SLAM, 지도, 전역 경로 계획, PCL에 기대지 않는다. 패키지 여섯 개와 노드 네 개로 이루어진다.
+TurtleBot3 Burger의 LDS-03 LiDAR가 내는 `sensor_msgs/msg/LaserScan` 하나만으로 주변 물체를 찾고, 운영자가 고른 물체를 정한 거리만큼 떨어져 따라가게 하는 ROS 2 Humble 패키지 묶음이다. navigation2, SLAM, 지도, 전역 경로 계획, PCL에 기대지 않는다. 패키지 여섯 개와 노드 네 개로 이루어진다.
 
 README에는 이 구현 작업에서 빌드·컴파일·테스트 명령을 실행하지 않았다고 적혀 있다. 테스트 34개도 작성만 되어 있고 통과 여부는 모른다. 이 페이지의 동작 설명은 모두 코드를 읽고 정리한 것이다. 로봇이나 시뮬레이터에서 돌려 확인한 결과가 아니다.
 
@@ -117,7 +117,7 @@ flowchart LR
 
 #### 스캔마다 반응하는 국소 추종
 - **결정 질문** 물체 추종을 지도·위치 추정 위에서 할 것인가, 스캔 한 장마다 반응하는 국소 제어로 할 것인가?
-- **검토 대안** Nav2, SLAM, 지도, 전역 경로 계획이나 기존 AMR 패키지에 기대는 구성. README가 이것들에 의존하지 않는다고 밝힌다.
+- **검토 대안** navigation2, SLAM, 지도, 전역 경로 계획이나 기존 AMR 패키지에 기대는 구성. README가 이것들에 의존하지 않는다고 밝힌다.
 - **선택 근거** 스캔마다 물체를 다시 찾고 그 결과로 바로 속도를 정하면 `/scan` 입력 하나로 독립적으로 돈다.
 - **감수한 트레이드오프** 오도메트리·TF·지도를 쓰지 않는 완전한 국소 반응형 제어기라, 모든 위치·거리·방위가 LiDAR 프레임 기준 하나뿐이다.
 
@@ -189,7 +189,7 @@ ROS executor는 별도 스레드에서 돌고, 콜백은 받은 데이터를 스
 | 언어·빌드 | C++17, `ament_cmake` 패키지 6개, `colcon build`. 런치 파일은 Python |
 | GUI | Qt6 Widgets (`qt6-base-dev`) |
 | 테스트 | GoogleTest (`ament_cmake_gtest`), `colcon test` |
-| 쓰지 않는 것 | Nav2, SLAM, tf2, PCL, 전역 경로 계획 |
+| 쓰지 않는 것 | navigation2, SLAM, tf2, PCL, 전역 경로 계획 |
 
 `ros2 launch follow_bringup follow_navigation.launch.py`가 노드 네 개를 띄운다. `use_visualization:=false`를 주면 조작 화면 없이 뜨고, `follow_visualization.launch.py`는 조작 화면만 띄운다. 개발 중에 출력을 다른 토픽으로 떼어 두려면 `cmd_vel_topic:=/follow/cmd_vel`처럼 런치 인자를 준다. README는 하드웨어 워치독을 따로 켜라고 권한다.
 

@@ -26,7 +26,7 @@ These are rules written down in code comments and design notes, and kept. Each e
 6. **A screen opens in the state its job needs.** Teleop opens live but parked in P, and its 3D view opens behind the robot, because a driver looks where the robot is going. Statistics opens in Charts, which shows the distributions first. — `TeleopPage.tsx`, `useViewMode.ts`
 7. **Physical controls behave physically.** The gear selector moves rather than repaints: the stick slides along its gate, the dial turns, and a refused shift kicks back. Pedals have bite and travel time, and arrow-key steering stops once at the centre. The wheel, pedals and cluster are dark in both themes; a beige wheel in the light theme would be a different car. — `GearSelector.tsx`, `teleopModel.ts`, `SteeringCockpit.tsx`
 8. **When autonomy holds the robot, manual control locks and says why.** While a mission is RUNNING, PAUSED or CANCELLING, teleop parks in P, locks, and shows the reason. When the mission ends it stays in P: control is offered back, never thrust back. The Config screen likewise shows a Locked banner with a link to whatever holds the configuration. — `useTeleopController.ts`, `ConfigWorkspace.tsx`
-9. **SLAM maps look the way RViz draws them.** Map colours carry ROS meaning, not taste. The 2D and 3D canvases stay dark in both themes, and their constants are copied from RViz's Nav2 defaults. — `tokens.css`, `rvizNavigation2ViewConfig.ts`
+9. **SLAM maps look the way RViz draws them.** Map colours carry ROS meaning, not taste. The 2D and 3D canvases stay dark in both themes, and their constants are copied from RViz's navigation2 defaults. — `tokens.css`, `rvizNavigation2ViewConfig.ts`
 10. **No explanatory sentences in finished UI.** Explanations belong in `HoverHint`, which opens at once on hover or focus. Native `title` is kept for the short names of icon buttons, because it opens late, in tiny type, and cannot be styled (a few spots on the dashboard, the launcher, History and Config still carry a sentence in `title`). Verdicts are the exception: attention rows, preflight reasons and lock reasons are full sentences in Korean, while labels are English. — GUI doc 07 §4, launcher design brief
 11. **Accessibility is measured.** Measured contrast ratios sit in comments next to the tokens. The muted colour used for 9–11px text was raised until it cleared WCAG AA 4.5:1. `prefers-reduced-motion` is honoured, and icon-only buttons carry an `aria-label`. — `tokens.css`, GUI doc 07 §3
 12. **Performance never costs the UX.** Nothing that has not changed is redrawn: the 2D map draws one frame on request, and the 3D view uses `frameloop="demand"`. Device pixel ratio is capped at 1.5. Stream data is batched into the stores every 50 ms or 250 ms, and pose easing smooths the steps that batching leaves. — GUI doc 06 §4
@@ -248,7 +248,7 @@ The commissioning console for one robot. The robot, its paths and its sensors ar
 
 | Region | Width | Contents |
 |---|---|---|
-| Header | 47px tall | Logo back to the launcher, robot switcher (keeps the current view), robot-side process state (VRR, Nav2, simulator), wall · ROS · steady clocks with a rate badge, theme toggle |
+| Header | 47px tall | Logo back to the launcher, robot switcher (keeps the current view), robot-side process state (VRR, navigation2, simulator), wall · ROS · steady clocks with a rate badge, theme toggle |
 | Rail | 57px | View switching |
 | Left toolkit | clamp(195px, 13vw, 220px) | Drive mode AGV (nodes) or AMR (point to point); tools Select, Pan, Nodes, Goal Pose, Initial Pose; auto initial pose; 16 map layers; 2D/3D view; robot control (preflight list, then Start or Place Goal, Pause, Resume, Cancel) |
 | Centre | rest | 2D SLAM panel, 3D simulation world panel, six telemetry charts (linear speed, angular speed, cross-track error, localization error, CPU, RAM) |
@@ -456,7 +456,7 @@ After the robot stops, zero twists go out for 600 ms and then the publisher goes
 
 ### Map and 3D rendering
 
-The 2D map uses the same colours and rules as RViz's Nav2 defaults. Legends, status overlays and toolbars drawn on the canvas keep a light-on-dark palette from the `--canvas-*` tokens.
+The 2D map uses the same colours and rules as RViz's navigation2 defaults. Legends, status overlays and toolbars drawn on the canvas keep a light-on-dark palette from the `--canvas-*` tokens.
 
 | Element | Colour |
 |---|---|
