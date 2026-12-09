@@ -729,7 +729,7 @@ frontier_adjacent = 1칸 안에 모르는 칸이나 지도 밖 칸이 있음
 
 ## 공간 분할
 
-`/spatial_segmenter`는 `/map`을 5초마다 읽어 복도와 열린 공간을 나눈 오버레이를 발행한다. README는 의미 인식 AI가 아니라 규칙 기반이라고 명시한다. 경로 계획은 이 결과를 읽지 않는다.
+`/spatial_segmenter`는 `/map`을 5초마다 읽어 복도·열린 공간·문 후보를 나눈 오버레이를 발행한다. README는 의미 인식 AI가 아니라 규칙 기반이라고 명시한다. 경로 계획은 이 결과를 읽지 않는다.
 
 ```mermaid
 flowchart TB
@@ -758,16 +758,7 @@ flowchart TB
 | 0 | 나누지 않은 빈칸 |
 | 10 | 열린 공간 |
 | 20 | 복도 |
-| 30·40·50 | 교차로·문 후보·좁은 통로 (예약) |
+| 30·40·50 | 교차로·문 후보·좁은 통로 |
 | 100 | 막힘, 또는 분할에서 막힘으로 본 애매한 칸 |
 
 `amr_spatial_segmenter`에는 GoogleTest 19개가 있다. 단순 복도 찾기, 대각 복도 거르기, 복도 위 문 병목 찾기, boustrophedon 셀 분해, NMS 겹침 제거 같은 경우를 검증한다.
-
-## 아직 없는 것
-
-저장소가 스스로 적어 둔 것 가운데 이 페이지의 알고리즘에 걸린 것만 옮겼다. 전체 목록은 [개요 탭](/projects/ros-amr-navigation/)에 있다.
-
-- 미지 목표 주행의 실제 로봇 검증. 검증 문서의 상태는 `NOT RUN — hardware unavailable`이고, 자동 테스트는 가짜 지도·플래너·액션 서버로만 돈다고 문서가 밝혀 둔다.
-- `NavigateToUnknownPose`의 `allow_final_unknown_retry`는 이후 정책을 위해 자리만 잡아 둔 필드다.
-- 공간 분할의 교차로·문 후보·좁은 통로 라벨(30·40·50)은 예약 값이다. 복도는 가로·세로만 찾고, 모르는 칸과 애매한 칸은 막힌 것으로 본다(README의 Current Limitations).
-- 온라인 매핑으로 `/map`이 바뀌는 동안의 지역 코스트맵 튜닝(`TODO.md`).

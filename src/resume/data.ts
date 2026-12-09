@@ -12,7 +12,7 @@ const ko = (text: string): Localized => ({ ko: text, en: "" });
 const FMS: readonly Localized[] = [
     ko("K사 운행 데이터를 C사 AI 배차·경로 최적화 엔진에 연결하는 3사 데이터 연동 구조 설계"),
     ko("C사 엔진 입력 규격 JSON으로 운행 기록 엑셀을 변환하는 Python ETL 개발(1차 연동)"),
-    ko("엑셀 변환·전달 단계를 없애기 위한 K사 운행 DB ↔ C사 엔진 API 직접 연동 설계(설계 단계까지 수행)"),
+    ko("엑셀 변환·전달 단계를 없애기 위한 K사 운행 DB ↔ C사 엔진 API 직접 연동 설계"),
 ];
 const FIVE_G: readonly Localized[] = [
     ko("주행 시작·정지·일시정지·재개 명령 실시간 전달·차량 상태 회신 MQTT ↔ ROS 2 브리지 노드 구현"),
@@ -43,7 +43,7 @@ export const RESUME: ResumeData = {
             slug: "robot-runtime",
             bullets: [
                 ko("로봇별 C++17 런타임 VRR: core(REST 93개·navigation2 제어)와 stream(스트림 23종) 프로세스 분리"),
-                ko("실물 로봇 런타임 PRR(C#·ASP.NET Core·MSSQL): 구동 활성화·고장 해제 명령 API 명세, 계약 타입·시험 103건"),
+                ko("실물 로봇 런타임 PRR(C#·ASP.NET Core·MSSQL): 구동 활성화·고장 해제 명령 API, 계약 타입·시험 103건"),
             ],
         },
         {

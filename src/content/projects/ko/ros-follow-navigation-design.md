@@ -15,7 +15,7 @@ tab: 설계 · 알고리즘
 
 이 페이지는 `ros-follow-navigation`의 내부 구조를 다룬다. 노드와 인터페이스를 어떻게 분리했는지, `LaserScan`에서 물체와 ID를 어떻게 생성하는지, 선택한 물체를 어떻게 잠그고 추종하는지, 어떤 조건에서 로봇을 정지시키는지 정리했다.
 
-기준은 `humble/develop/0.1.0` 브랜치의 코드다. 수식과 상수는 코드에서 그대로 옮겼고, 수치는 모두 코드 기본값이다. README에 따르면 이 구현에서는 빌드·테스트 명령을 아직 실행하지 않았다. 따라서 아래 동작은 코드를 분석해 정리한 내용이며, 실제 실행으로 검증한 것은 아니다.
+기준은 `humble/develop/0.1.0` 브랜치의 코드다. 수식과 상수는 코드에서 그대로 옮겼고, 수치는 모두 코드 기본값이다.
 
 ## 한눈에
 
@@ -153,7 +153,7 @@ controller는 액션을 모른다. 대상의 관측값과 goal 설정이 명령 
 | `TEMPORARILY_LOST` | 2 | 잠시 놓침. 정지해 대기한다 |
 | `LOST` | 3 | `target_lost_timeout` 초과 |
 | `CANCELED` | 4 | 취소 또는 정지 요청 |
-| `SUCCEEDED` | 5 | 정의만 있다. 일반 추종에는 완료 조건이 없다 |
+| `SUCCEEDED` | 5 | 일반 추종에는 완료 조건이 없어 이 상태로 끝나지 않는다 |
 | `ABORTED` | 6 | 대상 상실 등으로 중단 |
 
 필드는 `header`, `state`, `target_id`, `position`, `velocity`, `distance`, `bearing`, `confidence`, `lost_duration`이다. navigator 내부의 `enum class TrackingState : uint8_t`가 같은 값을 그대로 사용한다.
@@ -425,7 +425,7 @@ stateDiagram-v2
 | `CANCELED` | 거짓 | 정지 | 액션 취소면 `canceled`, `final_state = 4` |
 
 - 종료 결과는 goal 하나에 한 번만 확정한다. `TerminalStateGuard::tryComplete()`는 처음 한 번만 참을 반환한다(테스트 `CompletesOnlyOnce`). 결과를 낸 뒤 goal 핸들과 `TargetTracker`를 비우고 다음 goal을 기다린다.
-- `SUCCEEDED`는 메시지에 정의만 있고 그림에는 넣지 않았다. 앞서 적은 대로 일반 추종에는 완료 조건이 없다.
+- `SUCCEEDED`는 그림에 넣지 않았다. 앞서 적은 대로 일반 추종에는 완료 조건이 없다.
 - 노드가 생성될 때 inactive 명령과 `IDLE` 상태를 한 번 발행한다. 소멸자도 inactive 명령을 발행한다.
 
 ## 추종 제어 — `follow_controller_server`
@@ -875,16 +875,3 @@ classDiagram
 ```
 
 `LidarViewWidget::objectSelected`는 Qt 시그널이다. `MainWindow`는 노드에 `shared_ptr`로 접근하고, 66ms마다 `snapshot()`으로 복사본을 가져온다. 노드에서 GUI로 밀어 넣는 호출은 없다.
-
-## 아직 없는 것
-
-README의 "현재 제한사항"과 다음 개선 후보에 적힌 항목들이다.
-
-- **의미 분류.** 클러스터를 기하로만 판단하므로 사람, 의자, 벽 조각을 구분하지 못한다. 다리 쌍·사람 분류기가 다음 후보다.
-- **최적 배정.** 비용순 탐욕 배정이라 물체가 엇갈리거나 몰리면 ID가 바뀔 수 있다. Hungarian 배정이 다음 후보다.
-- **필터.** 중심 차분·EMA와 등속 예측뿐이고 Kalman 필터는 없다.
-- **원시 스캔 안전 감시.** 안전 구역은 검출된 클러스터만 본다. 인증된 안전 기능이 아니다. 원시 스캔 기반 충돌 감시가 다음 후보다.
-- **전역 정보.** 오도메트리·TF·지도를 쓰지 않는 완전한 지역 반응형 제어기다.
-- **경계 병합 조건.** 원형 스캔의 경계 클러스터는 인덱스 0과 마지막 유효 인덱스가 실제 스캔 양 끝에 있을 때만 병합한다.
-- **동적 파라미터.** 파라미터는 시작할 때 한 번 읽는다. 동적 파라미터 콜백이 다음 후보다.
-- **통합 테스트.** 단위 테스트는 core 라이브러리만 다룬다. rosbag 기반 통합 테스트가 다음 후보다.

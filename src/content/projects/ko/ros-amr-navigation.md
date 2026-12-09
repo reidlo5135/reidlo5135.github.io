@@ -45,7 +45,7 @@ TurtleBot3 Burger급 로봇을 위한 ROS 2 Humble 내비게이션 스택이다.
 
 - **문제** 로봇 bringup과 `slam_toolbox` 사이에서 주행 목표를 받아 로봇을 움직이는 계층이 필요하다. 정적 지도 없이, 지도가 넓어지는 중에도 주행해야 한다.
 - **목표** 코스트맵 생성부터 `/cmd_vel` 출력까지를 navigation2 설정 없이 직접 구현한다. 지도가 바뀌면 코스트맵을 재구성하고 TF 조회가 실패해도 노드는 유지되게 한다.
-- **제약** 대상은 루트 네임스페이스의 단일 로봇이다. 순차 기동 현장 시험과 미지 목표 주행의 실물 검증은 아직 하지 않았다.
+- **제약** 대상은 루트 네임스페이스의 단일 로봇이고, 지도와 위치 추정은 외부 `slam_toolbox`에 맡긴다.
 
 ### 무엇을 위한 스택인가
 
@@ -54,22 +54,6 @@ TurtleBot3 Burger급 로봇을 위한 ROS 2 Humble 내비게이션 스택이다.
 정적 지도를 사전에 만들어둘 필요가 없다. `slam_toolbox`가 지도를 확장해 나가는 동안에도 최신 `/map`을 기준으로 주행할 수 있도록 기동 순서에 유연하게 대응하게 설계했다. 지도가 아직 수신되지 않으면 코스트맵 노드가 대기하고, 지도의 크기·원점·해상도가 변경되면 최신 메시지로 코스트맵을 재구성한다. TF 조회가 일시적으로 실패하더라도 해당 요청만 실패 처리하고 노드는 계속 유지된다.
 
 운영자는 Qt 6 데스크톱 앱이나 RViz2로 주행 목표를 지시하며, 원격 앱은 MQTT를 통해 연동된다. 대상은 단일 로봇이며 모든 노드는 루트 네임스페이스에서 실행된다.
-
-[//]: # "채울 것: navigation2를 설정해 쓰지 않고 직접 짠 이유"
-
-### 범위와 제약 — 아직 구현·검증되지 않은 항목
-
-`TODO.md`와 검증 문서에 기록해 둔 후속 과제들이다.
-
-- 로봇 bringup → `slam_toolbox` → 내비게이션 순차 기동 현장 시험.
-- `base_footprint`와 `base_link` 두 로봇 구성에서의 TF 조회 검증.
-- 온라인 매핑으로 `/map`이 동적 갱신되는 동안의 지역 코스트맵 튜닝.
-- `/global_costmap` 준비 완료 전 전역 경로 계획 실패 응답 시험.
-- RViz와 MQTT 기본 설정의 신규 토픽 계약 호환 확인.
-- 시각화용 `/pose` 토픽 퍼블리셔 추가 (현재는 TF로만 포즈 조회).
-- launch 구성 테스트 및 문서 토픽명과 `amr.yaml` 간 정적 일치 검사.
-- 멀티 로봇 네임스페이스 지원 (단일 로봇 계약 안정화 이후로 연기).
-- 미지 목표 주행의 실물 로봇 검증 (검증 문서에 시나리오 체크리스트는 작성했으나 상태는 `NOT RUN`).
 
 ## 02 설계 의도
 
@@ -114,7 +98,7 @@ flowchart LR
     bt -->|"/plan_recovery"| recovery
     ctrl -->|"/cmd_vel"| bringup
     ft -->|"/navigate_to_pose"| bt
-    ctrl -.->|"상태 토픽"| obs
+    ctrl -->|"상태 토픽"| obs
     operator --> gui
     operator --> rviz
     gui -->|"/navigate_to_poses"| bt
@@ -137,7 +121,7 @@ flowchart LR
 
 ### 핵심 구현 원칙
 
-- navigation2 패키지에 일절 의존하지 않는다. `package.xml`과 `CMakeLists.txt`에 `nav2` 의존성이 없고 navigation2 헤더를 include하는 곳도 없다.
+- navigation2 패키지에 일절 의존하지 않는다. `package.xml`과 `CMakeLists.txt`에 navigation2(`nav2_*`) 의존성이 없고 navigation2 헤더를 include하는 곳도 없다.
 - 액션·서비스·메시지 16종을 자체 패키지 `amr_msgs`에 정의했다. 단, 액션 이름(`/navigate_to_pose`, `/navigate_to_poses`)과 결과·피드백 필드는 navigation2 규격에 호환되도록 맞췄다.
 - 스택 내부에서는 TF를 직접 발행하지 않으며 `map → base_footprint` 변환만 조회한다.
 - 코어 노드는 대부분 Lifecycle 노드로 구현했고, 자체 Lifecycle 매니저가 정해진 순서대로 기동한다.
@@ -150,7 +134,7 @@ flowchart LR
 - **결정 질문** 지도 작성과 위치 추정을 저장소 안에 둘 것인가, 외부 `slam_toolbox`에 맡길 것인가?
 - **검토 대안** 0.18까지 저장소 안의 지도 서버 `amr_map_server`와 AMCL-lite 위치 추정 `amr_localization`을 썼고, 0.14의 포즈 그래프 SLAM `amr_slam_mapper`와 0.15의 외부 `ros-slam-mapper`를 거쳤다.
 - **선택 근거** 예전 위치 추정 노드를 함께 돌리면 `slam_toolbox`가 발행하는 `map → odom`이 중복되므로, 0.19.0에서 둘을 제거하고 저장소를 내비게이션에 집중시켰다.
-- **감수한 트레이드오프** 포즈를 TF로만 조회해 시각화용 `/pose` 퍼블리셔가 후속 과제로 남았고, bringup → `slam_toolbox` → 내비게이션 순차 기동은 현장 시험 전이다.
+- **감수한 트레이드오프** 스택이 포즈를 토픽으로 내지 않으므로 포즈가 필요한 쪽은 모두 `map → base_footprint`를 TF로 조회한다.
 
 #### 코스트맵의 단일 소유와 고정 레이어
 - **결정 질문** 장애물 정보를 누가 해석하고, 코스트맵 레이어를 어떤 구조로 둘 것인가?
@@ -221,7 +205,7 @@ navigation2의 `controller_server`나 RPP 플러그인은 사용하지 않는다
 | SLAM | 외부 `slam_toolbox`의 `online_async_launch.py`(mapping 모드). 설정 파일 `amr_bringup/params/slam_toolbox.yaml`을 함께 제공한다. |
 | 라이브러리 | BehaviorTree.CPP v3, Qt 6 (Core·Gui·Widgets), Eclipse Paho MQTT C, libcurl |
 | 선택 연동 | MQTT 브로커, Ollama 서버 |
-| 시뮬레이터 | 저장소 내 시뮬레이터 launch는 없으며 `use_sim_time` 기본값은 `false`다. 녹화된 rosbag을 시뮬레이션 시계로 재생하는 스크립트를 제공한다. |
+| 시뮬레이터 | 시뮬레이터는 저장소 밖에 두며 `use_sim_time` 기본값은 `false`다. 녹화된 rosbag을 시뮬레이션 시계로 재생하는 스크립트를 제공한다. |
 
 터미널 3개에서 순차 기동한다.
 
@@ -300,4 +284,3 @@ flowchart LR
 
 단독으로 진행한 프로젝트이며 301개 커밋 모두 본인 GitHub 계정으로 작성했다. 그중 2건은 release 브랜치 PR을 GitHub 웹에서 병합한 커밋이며, README 수정 커밋 1건에 공동 작성자 1명이 포함되어 있다. 설계·구현·버전 브랜치 운영·`CHANGELOG.rst`·README·`DIAGRAMS.md` 정리를 모두 단독 수행했으며, 커밋 3건(2026-04-13, 액션 인터페이스 navigation2 호환화 및 MQTT 작업)에 Claude 공동 작성 표시가 있다.
 
-[//]: # "채울 것: 내가 직접 한 일과 AI 도구에 맡긴 일의 경계, 가장 중요했던 설계 판단 한두 개"

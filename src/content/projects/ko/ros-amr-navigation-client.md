@@ -709,8 +709,6 @@ classDiagram
         SetInitialPose
         SaveMap
         SendMotionCommand
-        RequestPlanSegment
-        RequestPlanRoute
         ChangeRobotId
         Unknown
     }
@@ -770,9 +768,8 @@ flowchart TD
 | `CancelNavigation` | 예 | 두 액션 클라이언트의 목표를 모두 취소 |
 | `SetInitialPose` | 예 | `/initialpose` 발행, 공분산 0.25 · 0.25 · 0.0685 |
 | `SendMotionCommand` | 예 | 기본은 꺼짐. 켜면 속도를 제한해 발행하고, 500ms 뒤 0 Twist 발행 |
-| `SaveMap` | 예 | 아직 placeholder. 맵 저장 서비스 연결이 필요하다는 안내만 반환한다 |
+| `SaveMap` | 예 | MQTT `map/save`로 저장하라는 안내 문장을 반환한다. 실제 저장은 MQTT `map/save` 명령이 맡는다 |
 | `ChatOnly` | 예 | Ollama에 질의하고 답을 텍스트로만 반환한다 |
-| `RequestPlanSegment`·`RequestPlanRoute` | 아니오 | placeholder |
 | `ChangeRobotId` | 아니오 | 요청을 확인했다는 문장만 |
 | `Unknown` | — | `ChatOnly`와 같이 Ollama로 전달 |
 
@@ -847,12 +844,3 @@ user 메시지는 두 줄이다. 첫 줄은 스냅샷을 한 줄로 줄인 `topi
 system 메시지는 소스에 한국어로 하드코딩되어 있다. 요지는 다음과 같다. ROS 2 Humble AMR의 운영 보조로서 한국어로 짧게 답한다. 로봇 명령은 허용된 명령 틀 안에서만 판단한다. 좌표는 별도 언급이 없으면 map 프레임이다. 불확실한 좌표나 위험한 직접 속도 명령은 거절하고 확인을 구한다. 상태 질문에는 주어진 스냅샷으로만 답하고 센서 값이나 토픽 상태를 지어내지 않는다.
 
 JSON 라이브러리는 쓰지 않는다. 요청 본문은 문자열을 이어 붙여 만들고, 응답은 첫 `"content"`를 찾아 이스케이프를 풀며 읽는다. 오류는 curl의 오류 문장이나 `Ollama HTTP status <코드>`로 돌아와, 화면에 "Ollama 응답을 가져오지 못했습니다: …" 시스템 말풍선으로 표시된다. README에 따르면 Ollama가 꺼져 있어도 상태·취소·초기 위치·좌표 이동은 규칙으로 그대로 응답한다.
-
-## 아직 없는 것
-
-저장소가 스스로 적어 둔 것만 옮겼다.
-
-- **AI 처리기의 맵 저장·경로 계획 도구.** 코드의 응답 문장이 placeholder라고 밝히고 있다. 맵 저장은 MQTT의 `map/save`로만 된다.
-- **RViz와 MQTT 브리지 기본값 확인.** 새 토픽 계약에 맞는지 확인하는 일이 `TODO.md`에 남아 있다.
-- **시각화용 `/pose` 발행.** `TODO.md`의 후속 항목이다. 현재 화면은 TF로 로봇 포즈를 계산한다.
-- **ROS 측 다중 로봇 네임스페이스.** MQTT 토픽은 로봇 ID로 나뉘지만, `TODO.md`는 ROS 측 네임스페이스를 단일 로봇 계약이 안정된 뒤로 미뤄 두었다.

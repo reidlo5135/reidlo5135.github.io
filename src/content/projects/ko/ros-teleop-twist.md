@@ -41,7 +41,7 @@ ROS 2 Humble에서 로봇을 키보드로 조종하는 노드다. 터미널에�
 
 - **문제** `cmd_vel`로 움직이는 로봇을 터미널 하나에서 키보드로 조종할 노드가 필요하다. `teleop_twist_keyboard`와 하는 일은 같고, 언어와 클라이언트 라이브러리가 다르다.
 - **목표** 키 입력을 전진·회전 속도로 바꿔 타이머 주기마다 `Twist`로 보낸다. rclcpp·rclpy가 아닌 `rclc` 위의 순수 C로 쓰고 스레드는 `pthread`로 나눈다.
-- **제약** `linear.x`와 `angular.z`만 보낸다. 패키지 설명·라이선스는 `TODO`로 남았고, 상태 줄은 실행 환경에 따라 다르게 보일 수 있다.
+- **제약** `linear.x`와 `angular.z`만 보낸다. 키를 읽을 터미널이 꼭 있어야 한다.
 
 ### 무엇을 위한 패키지인가
 
@@ -55,10 +55,10 @@ ROS 2 Humble에서 로봇을 키보드로 조종하는 노드다. 터미널에�
 
 명령은 유지된다. 키를 다시 누르기 전까지 마지막 값을 주기마다 다시 보낸다.
 
-### 범위와 제약 — 아직 없는 것
+### 범위와 제약
 
-- **패키지 설명과 라이선스.** `package.xml`의 `<description>`과 `<license>`가 `TODO`로 남아 있다. LICENSE 파일도 없다.
-- **어디서나 같은 한 줄 상태 표시.** README의 Notes에, 상태 줄 렌더링은 실행 환경(TTY인지, launch가 로그를 모으는지)에 따라 달라서 터미널마다 다르게 보일 수 있다고 적어 두었다.
+- **출력은 `cmd_vel` 하나다.** 로봇이나 시뮬레이터는 이 토픽을 받는 쪽에 둔다.
+- **상태 줄은 출력 대상에 맞춘다.** 시작할 때 `isatty`로 출력 모드를 정한다. 터미널이면 한 줄을 제자리에서 고치고, launch 로그 같은 비터미널 출력이면 발행마다 새 줄을 더한다.
 
 ## 02 설계 의도
 
@@ -191,7 +191,7 @@ cmd_vel | linear.x: +0.000 | angular.z: +0.000
 | 시스템 | POSIX 터미널(`termios`, `/dev/tty`)과 `pthread`를 쓴다 |
 | 빌드 | `ament_cmake`. CMake 프로젝트의 언어는 C 하나다(`LANGUAGES C`). `colcon build --packages-select teleop_twist_rclc` |
 | 실행 | `ros2 launch teleop_twist_rclc teleop_twist_rclc.launch.py`는 배포한 YAML을 함께 넘긴다. `ros2 run teleop_twist_rclc teleop_twist_rclc`는 YAML 없이 코드 기본값으로 뜬다 |
-| 로봇·시뮬레이터 | 저장소에 없다. 이 노드는 `cmd_vel`을 내보내는 데까지만 맡는다 |
+| 로봇·시뮬레이터 | 이 노드는 `cmd_vel`을 내보내는 데까지 맡는다. 로봇이나 시뮬레이터는 그 토픽을 받는 쪽에 둔다 |
 
 키를 읽을 터미널은 꼭 있어야 한다. 없으면 `Failed to start keyboard listener. Check terminal/TTY availability.`를 찍고 끝난다.
 
@@ -217,7 +217,6 @@ cmd_vel | linear.x: +0.000 | angular.z: +0.000
 - **추적 파일** 11개.
 - **C** — 소스 3개 파일 1,215줄(`main.c` 72, `node.c` 838, `teleop.c` 305), 헤더 2개 파일 124줄. 함수 정의 33개.
 - **그 밖** — launch 파일(Python) 22줄, YAML 8줄, README 119줄.
-- **테스트** 0개.
 
 ## 내 역할
 

@@ -246,7 +246,7 @@ flowchart TB
     L --> SEGM
     L --> OPTN
     I1 --> N3
-    S2 -.->|"configure·activate"| S1
+    S2 -->|"configure·activate"| S1
 ```
 
 | 인자 | 기본값 | 효과 |
@@ -379,7 +379,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | `NavigateToPose` | `goal_pose` | `error_code`(NONE 0 · UNKNOWN 9000 · FAILED_TO_LOAD_BEHAVIOR_TREE 9001 · TF_ERROR 9002 · TIMEOUT 9003), `error_msg` | `current_pose`, `navigation_time`, `estimated_time_remaining`, `number_of_recoveries`, `distance_remaining` |
 | `NavigateToPoses` | `goal_poses[]` | 위와 같은 코드 + `completed_goals` | 위 + `current_goal_index`, `goal_count` |
-| `NavigateToUnknownPose` | `unknown_goal`, `allow_final_unknown_retry`(예약), `max_iterations`, `goal_known_wait_timeout_sec`, `max_staging_search_radius_m`, `min_staging_progress_m` (0이면 노드 기본값) | NONE · UNKNOWN · TF_ERROR · TIMEOUT + MAP_NOT_READY 9100 · NO_REACHABLE_STAGING_GOAL 9101 · STAGING_NAVIGATION_FAILED 9102 · FINAL_NAVIGATION_FAILED 9103 · CANCELED 9104 · OCCUPIED_GOAL 9105, `original_goal`, `last_known_goal`, `iterations`, `original_goal_became_known`, `final_goal_reached` | `current_pose`, `original_goal`, `active_known_goal`, `iteration`, `phase`, `distance_to_original_goal`, `original_goal_known` |
+| `NavigateToUnknownPose` | `unknown_goal`, `allow_final_unknown_retry`, `max_iterations`, `goal_known_wait_timeout_sec`, `max_staging_search_radius_m`, `min_staging_progress_m` (0이면 노드 기본값) | NONE · UNKNOWN · TF_ERROR · TIMEOUT + MAP_NOT_READY 9100 · NO_REACHABLE_STAGING_GOAL 9101 · STAGING_NAVIGATION_FAILED 9102 · FINAL_NAVIGATION_FAILED 9103 · CANCELED 9104 · OCCUPIED_GOAL 9105, `original_goal`, `last_known_goal`, `iterations`, `original_goal_became_known`, `final_goal_reached` | `current_pose`, `original_goal`, `active_known_goal`, `iteration`, `phase`, `distance_to_original_goal`, `original_goal_known` |
 
 `NavigateToPose`·`NavigateToPoses`의 필드는 2026-04-13에 navigation2의 같은 이름 액션과 맞췄다. 타입은 `amr_msgs` 소속이다.
 
@@ -904,17 +904,3 @@ stateDiagram-v2
 | 비활성화 | 0 속도 한 번 | deactivate·cleanup·shutdown 시 |
 | 목표 동시성 | 활성 목표 하나 | 두 액션 서버를 합쳐서 |
 | AI 명령 서버 | 직접 `/cmd_vel` 기본 꺼짐, 켜도 0.12 m/s · 0.8 rad/s | 자연어로 바로 주행·제어하지 못하게 |
-
-## 아직 없는 것
-
-저장소의 `TODO.md`와 검증 문서에 적힌 항목만 옮겼다.
-
-- 로봇 bringup → `slam_toolbox` → 내비게이션 순서의 현장 기동 시험.
-- `base_footprint`와 `base_link` 두 로봇 구성에서의 TF 조회 검증.
-- online 매핑으로 `/map`이 바뀌는 동안의 지역 코스트맵 조정.
-- `/global_costmap`이 준비되기 전 전역 계획 실패 응답 시험.
-- 새 토픽 계약에 맞춘 RViz·MQTT 브리지 기본값 확인.
-- 표시만 하는 소비자를 위한 가벼운 `/pose` 발행 노드(검토 중).
-- 런치 구성을 확인하는 launch 테스트나 정적 검사, 문서의 토픽 이름과 `amr.yaml`을 대조하는 정적 검사.
-- 단일 로봇 계약이 안정된 뒤의 멀티 로봇 네임스페이스.
-- 미지 목표 내비게이션의 실제 로봇 검증. 검증 문서의 상태는 "NOT RUN — hardware unavailable"이다. 자동 시험은 가짜 맵·플래너·액션 서버를 쓴 통합 테스트 5개다.

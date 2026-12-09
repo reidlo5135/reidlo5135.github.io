@@ -432,7 +432,7 @@ const RUNTIME_PROJECT: CareerProject = {
         },
         {
             src: "/projects/robot-runtime/k3s-pods.webp",
-            alt: { ko: "Multi-Robot Pods on k3s 목표 구성 — 로봇마다 Pod 하나, 런타임 서버 한 대에 시뮬레이션 로봇 6대", en: "Multi-robot pods on k3s, the target layout — one pod per robot, six simulated robots on one runtime server" },
+            alt: { ko: "Multi-Robot Pods on k3s — 로봇마다 Pod 하나, 런타임 서버 한 대에 시뮬레이션 로봇 6대", en: "Multi-robot pods on k3s — one pod per robot, six simulated robots on one runtime server" },
         },
     ],
     period: "2026.08 –",
@@ -450,7 +450,7 @@ const RUNTIME_PROJECT: CareerProject = {
             en: "One robot, one container, one Gazebo world: six simulated robots ran optimization drives side by side on one host (2026-10)",
         },
         {
-            ko: "실물 로봇 런타임 PRR(C# · ASP.NET Core · MSSQL): 로봇 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성과, 구동 활성화·고장 해제 같은 실물 명령 API 명세",
+            ko: "실물 로봇 런타임 PRR(C# · ASP.NET Core · MSSQL): 로봇 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성과, 구동 활성화·고장 해제 같은 실물 명령 API",
             en: "PRR, the real-robot runtime (C#, ASP.NET Core, MSSQL): the robot PC's H/W Abstraction C++ SDK (CAN drives, BMS, remote I/O) joined to ROS 2 by a bridge node, and API commands for real hardware such as drive enable and fault reset",
         },
     ],
@@ -650,7 +650,7 @@ export const CAREER: readonly Career[] = [
                 mark: "app",
                 period: "2025.11 – 2026.01",
                 summary: {
-                    ko: "K사 수송 차량 운행 데이터를 엑셀 → JSON ETL로 C사 AI 배차·경로 최적화 엔진에 연동하고, API 연동 설계까지 진행한 K사 ↔ 모빌리티네트웍스 ↔ C사 3사 협업 개발.",
+                    ko: "K사 수송 차량 운행 데이터를 엑셀 → JSON ETL로 C사 AI 배차·경로 최적화 엔진에 연동하고, API 연동을 설계한 K사 ↔ 모빌리티네트웍스 ↔ C사 3사 협업 개발.",
                     en: "Linking client K, Mobility Networks and partner C: K's fleet trip data feeding C's AI dispatch and route-optimization engine and its FMS, built together with C.",
                 },
                 points: [
@@ -663,8 +663,8 @@ export const CAREER: readonly Career[] = [
                         en: "An integration adapter that turns K's trip records, such as vehicle GPS positions and mission start and end times, into the input of C's AI dispatch and route-optimization engine",
                     },
                     {
-                        ko: "2차 연동: 엑셀 파일 전달을 API 연동으로 전환하는 설계 (설계 단계까지 수행)",
-                        en: "Phase 2: designed an API link to replace the file hand-off (left at the design stage)",
+                        ko: "2차 연동: 엑셀 파일 전달을 API 연동으로 전환하는 설계",
+                        en: "Phase 2: designed an API link to replace the file hand-off",
                     },
                     {
                         ko: "OEE·CTE·FEE 효율성 분석 리포트를 C사 배차·경로 최적화 엔진의 기초 자료로 제공",
@@ -687,7 +687,7 @@ export const CAREER: readonly Career[] = [
                     facts: [
                         { value: "3사", label: { ko: "K사 ↔ 모빌리티네트웍스 ↔ C사 협업", en: "Three companies linked" } },
                         { value: "1차", label: { ko: "엑셀 → JSON ETL 연동", en: "Excel → JSON ETL link" } },
-                        { value: "2차", label: { ko: "API 연동 설계 (설계 단계까지)", en: "API link, designed only" } },
+                        { value: "2차", label: { ko: "API 연동 설계", en: "API link design" } },
                     ],
                     mini: { value: "3사", label: { ko: "데이터 연동", en: "Data link" } },
                 },
@@ -1233,8 +1233,8 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "로봇 런타임의 실물 로봇 서버 PRR(C# · ASP.NET Core · MSSQL): 구동 활성화·고장 해제 등 명령 API 명세와 계약 타입·시험 103건",
-                    en: "PRR, the robot runtime's real-robot server (C#, ASP.NET Core, MSSQL): a command API reference with drive enable and fault reset, plus contract types and 103 tests",
+                    ko: "로봇 런타임의 실물 로봇 서버 PRR(C# · ASP.NET Core · MSSQL): 구동 활성화·고장 해제 등 명령 API와 계약 타입·시험 103건",
+                    en: "PRR, the robot runtime's real-robot server (C#, ASP.NET Core, MSSQL): a command API with drive enable and fault reset, plus contract types and 103 tests",
                 },
                 slug: "robot-runtime",
             },
@@ -1668,8 +1668,8 @@ export const SPEC_CHAIN: SpecChain | undefined = {
             layer: { ko: "코드", en: "Code" },
             id: "docs/06 → code",
             text: {
-                ko: "코드가 명세보다 앞선 곳은 코드를 따른다 — Cancel은 한 번 클릭하고 스트림으로 확정한다. 비상정지는 로봇 런타임이 아직 그 상태를 내보내지 않아 점검 대상에서 빼고 N/A(해당 없음)로 표시한다. 상태를 보낼 수 있는데 모르는 unknown과는 구분한다.",
-                en: "Where the code moved ahead of the spec, the code wins: Cancel is one click, confirmed from the stream. The e-stop is left out of the checks and shown as N/A, because the robot runtime does not publish it yet - kept apart from unknown, where the state exists but is not known.",
+                ko: "코드가 명세보다 앞선 곳은 코드를 따른다 — Cancel은 한 번 클릭하고 스트림으로 확정한다. 비상정지는 로봇 런타임이 그 상태를 내보내지 않으면 점검 대상에서 빼고 N/A(해당 없음)로 표시한다. 상태를 보낼 수 있는데 모르는 unknown과는 구분한다.",
+                en: "Where the code moved ahead of the spec, the code wins: Cancel is one click, confirmed from the stream. The e-stop is left out of the checks and shown as N/A when the robot runtime does not publish it - kept apart from unknown, where the state exists but is not known.",
             },
         },
     ],

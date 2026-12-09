@@ -78,7 +78,7 @@ flowchart LR
 | application | `R2C`, `C2R` | `Control`, `Motion`, `AckermannDriver` | `Vertification`, `KalmanFilter` |
 | domain | `Parameter`, `Control` | `Parameter`, `Vehicle` | `Parameter` |
 
-패키지마다 launch 파일 하나가 노드 하나를 실행하고 `config/<패키지>.yaml`을 읽는다. YAML의 최상위 키는 노드 이름과 같다. 세 노드를 한 번에 실행하는 launch 파일은 이 저장소에 없다.
+패키지마다 launch 파일 하나가 노드 하나를 실행하고 `config/<패키지>.yaml`을 읽는다. YAML의 최상위 키는 노드 이름과 같다. 세 노드는 각자의 launch로 따로 실행한다.
 
 ## 노드 그래프
 
@@ -103,7 +103,7 @@ flowchart LR
     OPR -->|"/motion/deceleration/activate<br/>Bool"| MC
     MC -->|"/motion/deceleration/status<br/>Int8"| OPR
     MC -->|"/can/control/accelerate<br/>/can/control/steering<br/>/can/control/brake"| CM
-    BODY -.->|"/can/control/body"| CM
+    BODY -->|"/can/control/body"| CM
     CM <-->|"CAN 프레임"| BUS
     CM -->|"/can/status/vehicle<br/>VehicleStatus 20Hz"| MC
     CM -->|"/can/status/vehicle"| MV
@@ -771,11 +771,3 @@ classDiagram
 - `epoll_wait`가 `EINTR` 외의 오류를 반환하면 수신 루프를 종료한다.
 - `can_manager` 생성자는 `can_initialize()`가 실패하면 오류 로그를 남기고 더 이상 진행하지 않는다.
 - `can_utils`의 `logger.hpp`가 로그 매크로(`RCL_*`, `RCUTILS_*`)를 정의한다. 매크로는 로그 앞에 함수 이름과 줄 번호를 붙인다.
-
-## 아직 없는 것
-
-저장소에 적혀 있거나 코드에 그대로 드러난 것만 적었다.
-
-- 공개 트리만으로는 빌드되지 않는다. `can_dbc`와 `can_msgs`가 `.gitignore`로 제외돼 있다.
-- 본체(등화·경적) 명령 송신. 구독과 프레임 조립까지 구현돼 있고, 송신 호출은 주석 처리돼 있다.
-- 같은 프레임을 주기적으로 반복 전송하는 기능과 그 중지 함수. `Adaptor`에 구현돼 있지만 코드 주석에 "currently not used"로 적혀 있다.

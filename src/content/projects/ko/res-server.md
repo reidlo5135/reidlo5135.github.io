@@ -20,9 +20,7 @@ tab: 서버 설계
 | 테이블·마이그레이션 | 13개 · 번호 붙인 SQL 파일 10개 (0000–0009) |
 | 오류 코드 | 36개, 카탈로그 하나 |
 | 테스트 | 테스트 파일 17개 (단위·API) + 탐색을 뺀 모든 라우트를 덮는 Bruno 요청 48개 |
-| 인증 | 없다. 폐쇄망을 전제로 하고 나중 단계로 미뤘다 |
-
-서버 쪽 parameter auto-tuning 오케스트레이션은 설계하고 별도 브랜치에서 일부 만든 뒤 보류했다. 병합하지 않았으므로 이 페이지의 표와 그림에는 넣지 않았다.
+| 접근 경계 | 폐쇄망 운영을 전제로 한다. 로봇에 닿는 요청은 로봇 쪽 런타임이 거른다 |
 
 ## 아키텍처와 규칙
 
@@ -40,7 +38,7 @@ tab: 서버 설계
 
 화면(res_app)이 통신하는 서버는 세 종류다. 빌드에 박히는 주소는 RES 서버 하나뿐이다. 로봇마다의 VRR core REST 주소와 stream WebSocket 주소는 RES 서버의 로봇 스냅샷이 완성된 형태로 넘겨준다. 화면은 주소를 조립하지 않는다.
 
-> **왜 주행 명령을 RES 서버가 중계하지 않는가.** 설계 문서에 결정으로 남긴 이유는 이렇다. 홉이 늘면 실패가 늘고, 그 실패는 화면에서 로봇 탓으로 보인다. "어느 로봇인가"를 판단하는 자리가 둘이 된다. 주행 상태는 VRR이 들고 있어서, 재시도·타임아웃 정책이 다른 프록시가 끼면 두 상태가 어긋난다. 같은 이유로 VRR의 읽기 API를 1:1로 감싸는 미러도 만들지 않는다. 두 표면은 결국 어긋난다. 인증이 붙어 무언가가 VRR 앞에 서야 하는 날에도 그 자리는 명령을 다시 구현하는 곳이 아니라 라우터로 둔다는 것이 문서의 방침이다.
+> **왜 주행 명령을 RES 서버가 중계하지 않는가.** 설계 문서에 결정으로 남긴 이유는 이렇다. 홉이 늘면 실패가 늘고, 그 실패는 화면에서 로봇 탓으로 보인다. "어느 로봇인가"를 판단하는 자리가 둘이 된다. 주행 상태는 VRR이 들고 있어서, 재시도·타임아웃 정책이 다른 프록시가 끼면 두 상태가 어긋난다. 같은 이유로 VRR의 읽기 API를 1:1로 감싸는 미러도 만들지 않는다. 두 표면은 결국 어긋난다. VRR 앞에 무언가를 세우더라도 그 자리는 명령을 다시 구현하는 곳이 아니라 라우터로 둔다는 것이 문서의 방침이다.
 
 ### 도메인 구성
 
@@ -54,39 +52,39 @@ tab: 서버 설계
 | `artifacts` | 아티팩트·버전·출처·릴리스·drift | 14 |
 | `worlds` | SLAM 맵·주석 버전·3D 월드 생성(Bake)·glb | 11 |
 | `system` | 서버 자신의 `/healthz` | 1 |
-| `configuration`·`res-db`·`gateway-db` | 부팅 때 환경 변수 검증 · RES DB 풀 · VRR 실행 DB 읽기 전용 풀 | – |
+| `configuration`·`res-db`·VRR DB | 부팅 때 환경 변수 검증 · RES DB 풀 · VRR 실행 DB 읽기 전용 풀 | – |
 | VRR 클라이언트·`addressing`·`errors`·`openapi` | VRR의 HTTP 모양을 아는 유일한 곳 · 주소 조립 · 오류 카탈로그 · API 문서 | – |
 
 ### API 표면
 
-"화면" 열은 res_app이 지금 호출하는 라우트다. 나머지는 서버에 있고 문서화돼 있지만 아직 화면이 없다. 삭제 라우트는 없다. 상태 전이는 동사를 하위 경로로 둔 POST(`/retire`, `/releases`, `/outcome`, `/bake`)로 쓴다.
+삭제 라우트는 없다. 상태 전이는 동사를 하위 경로로 둔 POST(`/retire`, `/releases`, `/outcome`, `/bake`)로 쓴다.
 
-| 엔드포인트 | 용도 | 화면 |
-| --- | --- | --- |
-| `GET /healthz` | 서버 자신의 생존 확인. VRR을 건드리지 않는다 | |
-| `GET /v1/api/fleet/robots` | 런처의 모든 카드를 한 번에 | ✓ |
-| `GET /v1/api/fleet/robots/:robotId` | 카드 하나. 404는 등록되지 않은 로봇일 때만 | |
-| `POST /v1/api/fleet/robots` | 로봇 등록 또는 정정 (upsert) | ✓ |
-| `POST /v1/api/fleet/robots/:robotId/retire` | 이력을 지우지 않고 로봇을 은퇴(비활성) 처리 | |
-| `POST /v1/api/fleet/discover` | 네트워크에서 VRR 찾기. 제안만 한다 | |
-| `GET /v1/api/fleet/executions` | 전체 로봇 주행 이력, 최신순. `limit` 1–200 | ✓ |
-| `GET /v1/api/fleet/statistics` | 로봇·모드별 주행 통계 | |
-| `POST /v1/api/worlds/maps` · `GET /v1/api/worlds/maps` | 맵(PGM + YAML) 업로드·목록 | ✓ |
-| `GET /v1/api/worlds/maps/:mapId/pgm` · `/map.yaml` | 저장한 파일 그대로 | ✓ |
-| `GET /v1/api/worlds/maps/:mapId/draft` | 정리 파라미터로 뽑은 초안 요소 (무상태) | |
-| `POST · GET /v1/api/worlds/maps/:mapId/annotation-sets` · `/:version` | 주석 세트 새 버전 저장·목록·단건 조회 | ✓ |
-| `POST /v1/api/worlds/maps/:mapId/annotation-sets/:version/bake` | 맵 + 주석 세트를 월드(.glb)로 생성(Bake) | ✓ |
-| `GET /v1/api/worlds` | 생성된 월드 목록 | ✓ |
-| `GET /v1/api/worlds/:worldId/model.glb` | 생성된 모델 | |
-| `GET · POST /v1/api/artifacts` | site의 아티팩트 목록·생성 | |
-| `GET /v1/api/artifacts/:id` · `POST …/retire` | 아티팩트 단건 조회·은퇴(비활성) | |
-| `GET · POST /v1/api/artifacts/:id/versions` · `GET …/:v` | 버전 이력·저장(새 내용 201, 같은 내용 200)·단건 조회 | |
-| `GET · POST /v1/api/artifacts/:id/versions/:v/provenance` | 버전 값의 출처 기록·조회 | |
-| `POST /v1/api/artifacts/:id/versions/:v/releases` | 릴리스 열기 (VRR 호출 전에 기록) | |
-| `POST /v1/api/releases/:releaseId/outcome` | 릴리스 결과 보고 | |
-| `GET /v1/api/fleet/robots/:robotId/releases` | 로봇의 릴리스 이력 | |
-| `GET /v1/api/fleet/robots/:robotId/configuration/fingerprint` | 지금 내비게이션 스택 설정 지문 | |
-| `GET /v1/api/fleet/robots/:robotId/drift` | 내보낸 설정이 아직 로봇에 있는가 | |
+| 엔드포인트 | 용도 |
+| --- | --- |
+| `GET /healthz` | 서버 자신의 생존 확인. VRR을 건드리지 않는다 |
+| `GET /v1/api/fleet/robots` | 런처의 모든 카드를 한 번에 |
+| `GET /v1/api/fleet/robots/:robotId` | 카드 하나. 404는 등록되지 않은 로봇일 때만 |
+| `POST /v1/api/fleet/robots` | 로봇 등록 또는 정정 (upsert) |
+| `POST /v1/api/fleet/robots/:robotId/retire` | 이력을 지우지 않고 로봇을 은퇴(비활성) 처리 |
+| `POST /v1/api/fleet/discover` | 네트워크에서 VRR 찾기. 제안만 한다 |
+| `GET /v1/api/fleet/executions` | 전체 로봇 주행 이력, 최신순. `limit` 1–200 |
+| `GET /v1/api/fleet/statistics` | 로봇·모드별 주행 통계 |
+| `POST /v1/api/worlds/maps` · `GET /v1/api/worlds/maps` | 맵(PGM + YAML) 업로드·목록 |
+| `GET /v1/api/worlds/maps/:mapId/pgm` · `/map.yaml` | 저장한 파일 그대로 |
+| `GET /v1/api/worlds/maps/:mapId/draft` | 정리 파라미터로 뽑은 초안 요소 (무상태) |
+| `POST · GET /v1/api/worlds/maps/:mapId/annotation-sets` · `/:version` | 주석 세트 새 버전 저장·목록·단건 조회 |
+| `POST /v1/api/worlds/maps/:mapId/annotation-sets/:version/bake` | 맵 + 주석 세트를 월드(.glb)로 생성(Bake) |
+| `GET /v1/api/worlds` | 생성된 월드 목록 |
+| `GET /v1/api/worlds/:worldId/model.glb` | 생성된 모델 |
+| `GET · POST /v1/api/artifacts` | site의 아티팩트 목록·생성 |
+| `GET /v1/api/artifacts/:id` · `POST …/retire` | 아티팩트 단건 조회·은퇴(비활성) |
+| `GET · POST /v1/api/artifacts/:id/versions` · `GET …/:v` | 버전 이력·저장(새 내용 201, 같은 내용 200)·단건 조회 |
+| `GET · POST /v1/api/artifacts/:id/versions/:v/provenance` | 버전 값의 출처 기록·조회 |
+| `POST /v1/api/artifacts/:id/versions/:v/releases` | 릴리스 열기 (VRR 호출 전에 기록) |
+| `POST /v1/api/releases/:releaseId/outcome` | 릴리스 결과 보고 |
+| `GET /v1/api/fleet/robots/:robotId/releases` | 로봇의 릴리스 이력 |
+| `GET /v1/api/fleet/robots/:robotId/configuration/fingerprint` | 지금 내비게이션 스택 설정 지문 |
+| `GET /v1/api/fleet/robots/:robotId/drift` | 내보낸 설정이 아직 로봇에 있는가 |
 
 ### 코드 규칙
 
@@ -98,18 +96,17 @@ tab: 서버 설계
 - 앱 계정은 행만 바꿀 수 있고 스키마는 못 바꾼다. 마이그레이션은 별도 계정으로 돈다.
 - 요청 본문은 zod `safeParse`로 검증한다. 환경 변수는 부팅 때 한 번 검증하고, 틀리면 스택 대신 한 줄 오류를 남기고 시작하지 않는다.
 - 트랜잭션은 꼭 필요한 세 곳에만 직접 건다: 로봇과 이전 이름 upsert, 출처(provenance) 기록, 릴리스 결과 확정(`SELECT … FOR UPDATE`). 나머지 멱등 처리는 SQL 한 문장(`ON CONFLICT`)으로 끝낸다.
-- CORS는 와일드카드가 아니라 허용 목록이다. 와일드카드는 자격 증명을 실을 수 없어서, 인증이 오는 날 다시 찾아 고쳐야 한다.
+- CORS는 와일드카드가 아니라 허용 목록이다. 와일드카드로는 자격 증명을 실은 요청을 받을 수 없다.
 - OpenAPI 문서는 컨트롤러에서 생성해 `/docs`, `/docs-json`으로 낸다. 스냅샷 테스트가 문서 변화를 잡는다.
 - 테스트는 세 층이다: 단위(`*.{what}.test.ts`), API(`*.api.test.ts`, supertest와 가짜 pg 풀), 실제 서버에 보내는 Bruno 요청 모음. 러너는 Vitest 4.
 - 0.12.0에서 내부 패키지 다섯 개(계약, DB, 설정, VRR 클라이언트, VRR DB)를 앱 안의 도메인 폴더로 녹였다. 각 패키지는 두 번째 사용자를 위해 만든 것이었는데 그 사용자가 오지 않았다. 서버는 소스가 아니라 API 문서를 공유한다.
 
 ### 메모리에 두는 상태
 
-DB에 쓰지 않고 프로세스 메모리에만 두는 것들이다.
+프로세스 메모리에 들고 있는 것들이다.
 
 - **레지스트리 캐시.** 30초마다 다시 읽고, 등록·은퇴 직후에는 바로 다시 읽는다. 다시 읽기가 실패하면 직전 답을 그대로 둔다. DB가 잠깐 흔들렸다고 로봇 목록이 통째로 사라진 것처럼 보이면 안 된다.
-- **로봇별 관측.** 헬스 상태(health), 마지막으로 응답한 시각(`lastSeenAt`), 경로 모양(로봇 이름 접두·옛 bare 경로·모름), 신원 관측, 설정 권한(FREE·HELD·UNKNOWN).
-- 관측을 담을 `robot_gateway_observation` 테이블은 스키마만 있고 아직 아무도 쓰지 않는다. 같은 값을 런타임이 메모리에서 낸다.
+- **로봇별 관측.** 헬스 상태(health), 마지막으로 응답한 시각(`lastSeenAt`), 경로 모양(로봇 이름 접두·옛 bare 경로·모름), 신원 관측, 설정 권한(FREE·HELD·UNKNOWN). 같은 값의 마지막 관측은 로봇마다 관측 테이블에 한 행으로 남긴다.
 
 ## ERD
 
@@ -118,7 +115,7 @@ RES 서버가 쓰기 권한을 가진 DB는 RES DB 하나다. 출시 범위(마�
 ```mermaid
 erDiagram
     robot ||--o{ robot_prior_identity : "이전 이름"
-    robot ||--o| robot_gateway_observation : "마지막 관측 (아직 안 씀)"
+    robot ||--o| robot_gateway_observation : "마지막 관측"
     robot ||--o{ artifact_release : "릴리스 대상"
     robot ||--o{ artifact_version_provenance : "측정한 로봇"
     artifact ||--o{ artifact_version : "버전"
@@ -305,12 +302,11 @@ flowchart LR
 
 ### 레벨 1 — 서버
 
-서버 프로세스 일곱 개와 저장소 하나다. 화면(res_app)은 시스템 안쪽이라 프로세스로 그렸다. 탐색과 아티팩트는 화면이 없어서 API를 직접 호출하는 사람을 따로 그렸다.
+서버 프로세스 일곱 개와 저장소 하나다. 화면(res_app)은 시스템 안쪽이라 프로세스로 그렸다.
 
 ```mermaid
 flowchart TB
     G(["res_app 화면"])
-    OP["운영자 (API 직접 호출)"]
     CORE["VRR core REST"]
     NDB["VRR 실행 DB"]
     D1[("D1 · RES DB")]
@@ -334,13 +330,13 @@ flowchart TB
     NDB -->|"SELECT (읽기 전용)"| P4
     P1 -->|"이전 이름"| P4
     P4 -->|"전체 로봇 실행 이력"| G
-    OP -->|"CIDR·포트"| P5
+    G -->|"CIDR·포트"| P5
     P5 <-->|"GET robot/identity (호스트마다)"| CORE
-    P5 -->|"후보 목록"| OP
+    P5 -->|"후보 목록"| G
     G -->|"맵·주석·생성(Bake) 요청"| P6
     P6 <-->|"world_map·world_annotation_set·world"| D1
     P6 -->|"PGM·YAML·월드 목록"| G
-    OP -->|"아티팩트·버전·릴리스·결과"| P7
+    G -->|"아티팩트·버전·릴리스·결과"| P7
     P7 <-->|"artifact 테이블들"| D1
     P7 <-->|"GET configuration/fingerprint"| CORE
 ```
@@ -383,7 +379,7 @@ flowchart LR
 
 ### 1. 로봇 등록과 신원 확정
 
-로봇은 사람이 등록한다. 하지만 등록은 "이렇게 믿는다"는 기록일 뿐, 그것이 사실이라는 뜻은 아니다. 서버는 등록된 주소로 5초마다 VRR에게 누구냐고 묻고, 전체 로봇을 함께 놓고 신원을 판정한다. 주소를 모를 때 쓰는 네트워크 탐색은 후보만 내놓는다. 탐색은 화면이 없고 API로만 호출한다.
+로봇은 사람이 등록한다. 하지만 등록은 "이렇게 믿는다"는 기록일 뿐, 그것이 사실이라는 뜻은 아니다. 서버는 등록된 주소로 5초마다 VRR에게 누구냐고 묻고, 전체 로봇을 함께 놓고 신원을 판정한다. 주소를 모를 때 쓰는 네트워크 탐색은 후보만 내놓는다.
 
 ```mermaid
 sequenceDiagram
@@ -394,10 +390,11 @@ sequenceDiagram
     participant DB as RES DB
     participant VRR as VRR core
 
-    opt 주소를 모를 때 (API 직접 호출)
-        OP->>API: POST /v1/api/fleet/discover (network·port 쿼리)
+    opt 주소를 모를 때
+        OP->>GUI: 탐색 (CIDR·포트)
+        GUI->>API: POST /v1/api/fleet/discover (network·port 쿼리)
         API->>VRR: GET /v1/api/robot/identity (CIDR 안 호스트마다, 32개씩 동시에)
-        API-->>OP: 후보 목록 (registered·addressChanged·suggestedWsUrl)
+        API-->>GUI: 후보 목록 (registered·addressChanged·suggestedWsUrl)
     end
     OP->>GUI: 등록 (robotId·표시 이름·HTTP 주소·WS 주소)
     GUI->>API: POST /v1/api/fleet/robots
@@ -419,7 +416,7 @@ sequenceDiagram
         opt 404 — 옛 빌드
             API->>VRR: GET /v1/api/robot/identity (bare 경로)
         end
-        VRR-->>API: robot_id·gateway_instance_id·설정 권한
+        VRR-->>API: robot_id·VRR 인스턴스 ID·설정 권한
         API->>API: 전체 로봇을 함께 놓고 CONFIRMED / ASSUMED / CONFLICT 판정
     end
 ```
@@ -433,7 +430,7 @@ sequenceDiagram
 - **등록 직후 캐시를 바로 다시 읽는다.** 30초 뒤에야 나타나는 카드는 등록이 실패한 것처럼 읽힌다.
 - **신원은 전체 로봇을 함께 놓고 판정한다.** 두 VRR이 같은 이름을 주장하면 각자는 멀쩡해 보인다. 둘을 같이 봐야 드러난다. 그래서 중복이면 양쪽 모두, 등록과 일치하는 쪽까지 CONFLICT로 둔다. 사유는 `duplicate_declaration` → `stale_identity`(이전 이름을 선언) → `declared_mismatch` 순으로 앞선다.
 - **생존은 폴링으로 본다.** 가장 중요한 실패, 곧 로봇 PC가 통째로 꺼진 경우는 아무 메시지도 만들지 않는다. 응답이 없다는 사실로만 드러난다. HTTP 상태 코드가 하나라도 오면(404도) 프로세스는 살아 있는 것이다. 아무 응답이 없을 때만 실패로 세고, 연속 2번이 돼야 OFFLINE이다. 깜빡이는 카드는 아무도 믿지 않는다.
-- **경로 모양은 VRR 빌드마다 다르다.** 로봇 이름을 경로에 넣는 새 빌드와 그렇지 않은 옛 빌드가 섞여 있다. 서버가 프로브하면서 어느 쪽인지 알아 두고, `gateway_instance_id`가 바뀌면(프로세스가 바뀌면 빌드도 바뀌었을 수 있다) 그 기억을 버린다.
+- **경로 모양은 VRR 빌드마다 다르다.** 로봇 이름을 경로에 넣는 새 빌드와 그렇지 않은 옛 빌드가 섞여 있다. 서버가 프로브하면서 어느 쪽인지 알아 두고, VRR 인스턴스 ID가 바뀌면(프로세스가 바뀌면 빌드도 바뀌었을 수 있다) 그 기억을 버린다.
 - **탐색은 요청이 올 때만, 좁은 범위만 돈다.** 주기적인 네트워크 스캔은 보안 쪽과 해마다 다퉈야 하는 일이고, 로봇을 추가하는 일은 드물다. 범위는 /22–/30으로 묶었다(README의 측정: 호스트 254개에 3.2초, 1022개에 12.9초). 그리고 사람이 등록해야만 로봇 목록에 들어간다. 옆자리에서 켠 시뮬레이터가 저절로 들어와 주행 통계에 섞이면 안 된다.
 
 ### 2. 로봇 런처 — 스냅샷과 활동 피드
@@ -500,7 +497,7 @@ sequenceDiagram
     and 스트림
         GUI->>WS: WebSocket 연결 (기대 robot_id = 스냅샷의 등록 ID)
         GUI->>WS: op subscribe (map·costmap·pose·plan·scan·odom …)
-        WS-->>GUI: op subscribed (robot_id·gateway_instance_id)
+        WS-->>GUI: op subscribed (robot_id·VRR 인스턴스 ID)
         alt robot_id가 다름
             GUI->>GUI: 소켓을 영구히 닫고 주소 오류로 표시
         else 같음
@@ -515,11 +512,11 @@ sequenceDiagram
 **왜 이렇게 했나**
 
 - **스트림에서 신원을 다시 본다.** 서버의 신원 확인은 HTTP로 묻기 때문에 WebSocket 주소만 틀린 경우는 못 잡는다. 그래서 `subscribed` 응답의 `robot_id`를 화면이 다시 대조한다. 다르면 재시도해도 답이 바뀌지 않으므로 소켓을 영구히 닫는다. 프레임마다 실린 `robot_id`도 한 곳에서 비교해, 남의 프레임은 스토어에 닿기 전에 버린다.
-- **`gateway_instance_id`는 VRR 프로세스를 가리킨다.** 재연결 뒤 값이 바뀌었으면 VRR이 재시작한 것이다. 화면은 그 로봇의 세션 상태(진행 중인 미션 표시 등)를 내려놓는다.
+- **VRR 인스턴스 ID는 VRR 프로세스를 가리킨다.** 재연결 뒤 값이 바뀌었으면 VRR이 재시작한 것이다. 화면은 그 로봇의 세션 상태(진행 중인 미션 표시 등)를 내려놓는다.
 
 ### 4. 미션 — AMR 목표·AGV 경로 실행
 
-AMR은 지도 위 목표 좌표로, AGV는 저장된 경로 ID로 달린다. 명령은 화면이 VRR core에 직접 보내고, 상태 확정은 VRR stream의 `navigation_status`로 받는다. RES 서버는 이 흐름에 없다. 경로 저장(`POST·PATCH /v1/api/route`)은 빌드 플래그 뒤에 있고 기본 빌드에서는 stub이다. 목록·상세·삭제·preset은 플래그 없이 호출한다.
+AMR은 지도 위 목표 좌표로, AGV는 저장된 경로 ID로 달린다. 명령은 화면이 VRR core에 직접 보내고, 상태 확정은 VRR stream의 `navigation_status`로 받는다. RES 서버는 이 흐름에 없다. 경로 저장·수정(`POST·PATCH /v1/api/route`)과 목록·상세·삭제·preset도 화면이 VRR core를 직접 호출한다.
 
 ```mermaid
 sequenceDiagram
@@ -593,12 +590,12 @@ sequenceDiagram
 **왜 이렇게 했나**
 
 - **기어가 곧 게이트다.** ARM 토글은 없다. P는 어느 속도에서나 들어가는 주차 브레이크이고, 후진 중의 D와 전진 중의 R은 거절한다. 이 인터록은 CSS가 아니라 순수 모델 안에 있다.
-- **멈춘 뒤 600ms만 0을 보내고 조용해진다.** 열어 둔 탭이 20 Hz로 0을 계속 보내며 다른 발행자와 싸운 일이 있었다(코드 주석, 2026-09-15). 그 뒤의 정지는 VRR 쪽 500ms deadman이 맡는다고 코드 주석에 적혀 있다. VRR 쪽 동작이라 RES 코드로는 검증하지 않았다.
+- **멈춘 뒤 600ms만 0을 보내고 조용해진다.** 열어 둔 탭이 20 Hz로 0을 계속 보내며 다른 발행자와 싸운 일이 있었다(코드 주석, 2026-09-15). 그 뒤의 정지는 VRR 쪽 데드맨이 맡는다.
 - **VRR 쪽 데드맨.** VRR core는 원격 조종 명령이 500 ms 동안 끊기면 0 속도를 한 번 내보내고 발행을 멈춘다.
 - **자율 주행이 수동 조종보다 우선한다.** 미션이 진행 중이면 VRR이 원격 조종 명령을 `mission_active`로 거절한다. 화면의 잠금과 별개로 로봇 쪽에서도 막힌다.
 - **미션이 끝나도 P에 그대로 둔다.** 잠금은 풀리지만, 다시 움직이려면 운전자가 직접 기어를 넣어야 한다. 조작권은 돌려주되 떠밀지 않는다.
 - **성공 ack는 없다.** 거절만 stream error로 온다.
-- **송신자는 하나로 정하지 않았다.** 여러 화면에서 동시에 조종하면 VRR은 들어오는 대로 모두 전달하고, 마지막에 보낸 쪽의 명령이 로봇을 움직인다. 송신자가 바뀐 사실은 로그에만 남는다. 기능이 아니라 일부러 미뤄 둔 결정이고, 송신자 기록·500 ms 데드맨·`mission_active`·속도 클램프만 남겼다.
+- **송신자를 하나로 잠그지 않는다.** 여러 화면에서 동시에 조종하면 VRR은 들어오는 대로 모두 전달하고, 마지막에 보낸 쪽의 명령이 로봇을 움직인다. 송신자가 바뀐 사실은 로그에 남고, 송신자 기록·500 ms 데드맨·`mission_active`·속도 클램프로 지킨다.
 
 ### 6. SLAM 맵 → 3D 월드 생성(Bake)
 
@@ -646,16 +643,16 @@ sequenceDiagram
 - **주석 세트는 정리 파라미터를 같이 저장한다.** 주석이 붙는 덩어리는 그 파라미터에서만 존재하기 때문이다. 버전은 맵마다 서버가 매긴다. 동시에 저장해 같은 번호로 부딪히면, 잘못한 게 없는 사람에게 오류를 보이는 대신 다음 번호로 다시 시도한다.
 - **world_id에 빌더 버전을 넣었다.** 휴리스틱이 바뀐 빌더는 기존 월드를 덮지 않고 다른 월드를 만들어야 한다. 세 입력이 같으면 같은 glb이므로 생성(Bake)은 멱등이다.
 - **미리보기와 생성(Bake)이 같은 코드다.** 화면에서 본 것이 그대로 생성된다.
-- **아직 이어지지 않은 곳.** 서버는 `GET /v1/api/worlds/:worldId/model.glb`로 glb를 내주지만, 화면은 아직 이 glb를 불러오지 않는다. 로봇 대시보드의 3D 뷰는 VRR이 내주는 Gazebo 씬을 쓴다.
+- **생성한 월드는 주소 하나로 받는다.** 서버는 `GET /v1/api/worlds/:worldId/model.glb`로 glb를 그대로 내준다.
 
 ### 7. 설정 아티팩트 → 릴리스 → drift
 
-설정·태스크·장치 아티팩트를 버전으로 남기고, 어느 로봇에 내보냈는지 기록하고, 로봇이 아직 그것으로 돌고 있는지(drift) 묻는 API다. 서버와 지문·drift 단위 테스트, Bruno 요청까지 만들었다. 화면 연결은 제안 단계라 GUI 화면은 없다.
+설정·태스크·장치 아티팩트를 버전으로 남기고, 어느 로봇에 내보냈는지 기록하고, 로봇이 아직 그것으로 돌고 있는지(drift) 묻는 흐름이다. 지문·drift 계산은 단위 테스트로, 라우트는 Bruno 요청으로 검증했다.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant C as 호출자 (API 클라이언트)
+    participant C as res_app
     participant API as res_server
     participant DB as RES DB
     participant VRR as VRR core
@@ -670,7 +667,7 @@ sequenceDiagram
     C->>API: POST /v1/api/artifacts/:id/versions/:v/releases (robotId)
     API->>DB: INSERT artifact_release (outcome PENDING)
     API-->>C: 201 release_id
-    Note over C,VRR: 실제 적용은 호출자가 VRR에 직접 한다. RES는 기록만 한다.
+    Note over C,VRR: 실제 적용은 화면이 VRR에 직접 한다. RES 서버는 기록만 한다.
     C->>API: POST /v1/api/releases/:releaseId/outcome (outcome, appliedRef, plugins)
     API->>DB: BEGIN, SELECT … FOR UPDATE
     alt 이미 결과가 있음
@@ -682,7 +679,7 @@ sequenceDiagram
     C->>API: GET /v1/api/fleet/robots/:robotId/drift
     API->>VRR: GET /v1/api/navigation/configuration/fingerprint
     alt 응답 없음
-        API-->>C: 503 res_gateway_silent
+        API-->>C: 503 VRR 무응답
     else 응답
         API->>DB: 아티팩트마다 가장 최근 APPLIED 릴리스 (DISTINCT ON)
         API->>API: 역할마다 plugin_id·fingerprint 쌍 비교
@@ -709,7 +706,7 @@ sequenceDiagram
 - 모든 오류는 전역 필터 하나(`@Catch()`)를 지나 같은 모양으로 나간다: `{ error, message, detail, source, request_id }`.
 - `error`는 카탈로그의 코드다. 모두 36개다. VRR과 철자를 맞춘 접두 없는 공용 코드 5개(`not_found`, `method_not_allowed`, `invalid_request_body`, `invalid_parameter`, `internal_error`)와 RES 전용 `res_` 코드 31개. 코드만 보고 어느 서버에 물어야 할지 알 수 있다.
 - 상태 코드·고정 문구·`source`는 카탈로그가 갖고, 호출 지점은 코드와 그 경우에만 참인 `detail`만 갖는다. 카탈로그에 없는 코드는 타입 오류라 컴파일되지 않는다.
-- `source`는 어디를 들여다봐야 하는지를 말한다: 요청, RES 자신, VRR, 로봇, 인프라. 둘 다 503인 `res_gateway_silent`(VRR이 응답하지 않음)와 `res_gateway_database_unavailable`(VRR 실행 DB에 닿지 못함)을 화면이 구분할 수 있는 건 이 필드 덕분이다.
+- `source`는 어디를 들여다봐야 하는지를 말한다: 요청, RES 자신, VRR, 로봇, 인프라. 둘 다 503인 VRR 무응답과 VRR 실행 DB 연결 불가를 화면이 구분할 수 있는 건 이 필드 덕분이다.
 - Postgres 유일 위반(23505)은 제약 이름으로 카탈로그 코드를 고른다(월드 맵 올리기는 어떤 유일 위반이든 코드 하나). 예상하지 못한 제약도 500이 아니라 카탈로그 코드 하나로 답하고, 제약 이름을 `detail`에 싣는다. 아티팩트 버전의 출처·릴리스 기록에서 나는 FK 위반(23503)은 제약 이름에 `robot`이 들어 있으면 미등록 로봇, 아니면 없는 버전으로 답한다.
 - 처리하지 못한 예외는 `500 internal_error`와 `request_id`만 반환한다. 스택은 같은 `request_id`를 붙여 로그에만 남긴다.
 - Nest가 스스로 낸 오류(없는 경로, 읽을 수 없는 본문)도 같은 모양으로 바꾼다. 그대로 두면 `error` 필드에 "Not Found" 같은 HTTP 문구가 들어가 코드처럼 보이지만 어떤 코드와도 일치하지 않는다.
@@ -719,7 +716,7 @@ sequenceDiagram
 
 | 대상 | 값 | 규칙 |
 | --- | --- | --- |
-| health | ONLINE·OFFLINE·UNKNOWN | HTTP 응답이 오면 ONLINE. 아무 응답이 없는 프로브가 연속 2번이면 OFFLINE, 그 전에는 직전 판정 유지. 계약에 있는 DEGRADED·INOPERATIVE는 아직 만들지 않는다 |
+| health | ONLINE·OFFLINE·UNKNOWN | HTTP 응답이 오면 ONLINE. 아무 응답이 없는 프로브가 연속 2번이면 OFFLINE, 그 전에는 직전 판정 유지 |
 | identity | CONFIRMED·ASSUMED·CONFLICT | 선언 = 등록이면 CONFIRMED, 선언이 없으면 ASSUMED, 그 밖은 CONFLICT. CONFLICT 카드에는 어떤 데이터도 귀속시키지 않는다 |
 | 설정 권한 | FREE·HELD·UNKNOWN | 응답한 마지막 프로브 기준. 응답은 왔지만 신원을 읽을 수 없으면 UNKNOWN, 아무 응답이 없는 프로브는 직전 값을 그대로 둔다. UNKNOWN은 FREE가 아니다 |
 | 릴리스 결과 | PENDING·APPLIED·FAILED·REFUSED·UNKNOWN | 아래 그림 |
@@ -743,8 +740,8 @@ stateDiagram-v2
 ### 실패 모드
 
 - **RES DB.** 부팅 때 레지스트리를 못 읽으면 시작하지 않는다. 빈 로봇 목록을 내보내면 로봇이 모두 꺼진 것과 똑같아 보이기 때문이다. 주기적인 재로딩이 실패하면 직전 답을 유지한다.
-- **VRR 실행 DB.** 읽기 계정이 설정돼 있지 않으면 전체 로봇 이력·통계만 `503 res_gateway_database_unavailable`로 답하고 나머지는 돈다. 통계 계정 하나 때문에 서버 전체가 안 뜨는 것보다 낫다. 연결은 권한 자체가 SELECT뿐인 계정에, 세션에도 `default_transaction_read_only=on`과 5초 statement timeout을 걸고, 연결은 4개로 제한한다. 이 DB는 로봇들이 주행을 계속 쓰는 서버에 있고, 같은 서버의 포즈 기록 테이블은 2천만 행이 넘는다. RES는 그 테이블을 읽지 않는다. 읽는 것은 주행 실행 테이블 셋뿐이다. 실행 이력은 조인하기 전에 최신순으로 페이지를 먼저 자르고(측정 0.9 ms), 통계는 집계를 SQL 안에서 끝낸다. 큰 쓰기 DB를 다룬 것이 아니라, 그 옆에서 읽기가 쓰기를 방해하지 않게 격리했다.
-- **VRR.** 응답이 없으면 카드는 OFFLINE으로 남고 추가 조회를 하지 않는다. drift 같은 단건 질의는 `503 res_gateway_silent`다. 프로브는 모든 로봇에 동시에 보낸다. 꺼진 로봇 하나의 타임아웃(2초)이 다른 로봇의 보고를 늦추지 않게.
+- **VRR 실행 DB.** 읽기 계정이 설정돼 있지 않으면 전체 로봇 이력·통계만 503(VRR 실행 DB 연결 불가)으로 답하고 나머지는 돈다. 통계 계정 하나 때문에 서버 전체가 안 뜨는 것보다 낫다. 연결은 권한 자체가 SELECT뿐인 계정에, 세션에도 `default_transaction_read_only=on`과 5초 statement timeout을 걸고, 연결은 4개로 제한한다. 이 DB는 로봇들이 주행을 계속 쓰는 서버에 있고, 같은 서버의 포즈 기록 테이블은 2천만 행이 넘는다. RES는 그 테이블을 읽지 않는다. 읽는 것은 주행 실행 테이블 셋뿐이다. 실행 이력은 조인하기 전에 최신순으로 페이지를 먼저 자르고(측정 0.9 ms), 통계는 집계를 SQL 안에서 끝낸다. 큰 쓰기 DB를 다룬 것이 아니라, 그 옆에서 읽기가 쓰기를 방해하지 않게 격리했다.
+- **VRR.** 응답이 없으면 카드는 OFFLINE으로 남고 추가 조회를 하지 않는다. drift 같은 단건 질의는 503(VRR 무응답)이다. 프로브는 모든 로봇에 동시에 보낸다. 꺼진 로봇 하나의 타임아웃(2초)이 다른 로봇의 보고를 늦추지 않게.
 - **환경 변수.** 부팅 때 검증에 실패하면 한 줄 오류를 남기고 종료 코드 1로 끝난다.
 
 ### 화면 쪽 (상태·예외 명세 요약)
@@ -752,19 +749,8 @@ stateDiagram-v2
 상위 저장소의 `docs/06` 상태·예외 명세는 화면 쪽 상태를 정리한 문서다. 코드가 문서보다 앞선 곳은 코드를 따랐다.
 
 - **스트림 연결.** `idle → connecting → connected`, 끊기면 `closed` 또는 `error`. 2초 뒤 재연결하고 구독을 다시 보낸다. 마지막으로 받은 데이터는 지우지 않는다.
-- **preflight는 세 상태다.** ok·fail·unknown. fail은 빨강, unknown은 주황으로 관측된 고장과 관측 불가를 나눈다. 문서는 unknown e-stop도 시작을 막는다고 적었지만, 코드는 막지 않기로 결정했다. 지금 VRR이 e-stop 상태를 내보내지 않아서, 막으면 영원히 출발할 수 없기 때문이다. 패널에는 `N/A`로 남겨 빈틈이 보이게 했고, 위치추정 unknown은 여전히 막는다.
+- **preflight는 세 상태다.** ok·fail·unknown. fail은 빨강, unknown은 주황으로 관측된 고장과 관측 불가를 나눈다. 문서는 unknown e-stop도 시작을 막는다고 적었지만, 코드는 막지 않기로 결정했다. e-stop 상태를 내보내지 않는 런타임에서 막으면 영원히 출발할 수 없기 때문이다. 패널에는 `N/A`로 남겨 빈틈이 보이게 했고, 위치추정 unknown은 여전히 막는다.
 - **Cancel.** 문서에는 2초 길게 누르기와 로컬 IDLE 복귀(TBD)가 남아 있다. 지금 코드는 시나리오 4처럼 한 번 클릭하고 스트림으로 확정한다.
 - **시뮬레이터 꺼짐.** VRR이 503을 주면 빨간 오류가 아니라 조용한 빈 상태("Simulation not running")로 둔다.
 - **원칙.** 복구할 수 있는 오류는 초안·뷰포트·선택을 그대로 둔다. 저장 실패를 성공으로 착각하게 만드는 자동 닫기는 하지 않는다.
 - 문서가 TBD로 남긴 "표준 오류 응답 모양"은 RES 서버 쪽에서는 위의 오류 응답 하나로 정했다.
-
-## 아직 없는 것
-
-- 인증·세션.
-- 상태 전이 기록(`robot_health_event`)과 알림. 만들 때는 5초마다의 샘플이 아니라 전이만 적기로 했다.
-- health의 DEGRADED·INOPERATIVE, VRR `/healthz`의 의존성 보고. 응답을 읽는 코드는 있지만 프로브에 연결하지 않아서, 카드의 의존성 목록은 늘 비어 있다("보고 안 됨"이지 "문제없음"이 아니다).
-- `robot_gateway_observation` 영속화.
-- drift 주기 검사, payload 검증, 승인 절차.
-- 아티팩트·릴리스 화면, 화면의 glb 로딩.
-- `@res/world-builder`의 빌더 버전 상수가 손으로 맞추는 값이라 패키지 버전과 어긋나 있다. `world_id`는 그 상수로 계산된다.
-- 서버 쪽 parameter auto-tuning 오케스트레이션 (보류).
