@@ -5,7 +5,7 @@
 //   npm run pdf:resume -- --track embedded      one track
 //   npm run pdf:resume -- --lang ko,en          languages (default RESUME_LANGS, else ko)
 //   npm run pdf:resume -- --placeholders        ignore .env.resume (what CI checks the layout with)
-//   npm run pdf:game                            --game: the game résumé (two pages exactly) and its deck
+//   npm run pdf:game                            --game: the game résumé and its deck
 //                                               (/deck/game/, src/game/), Korean, into output/game/
 //
 // It builds the site with BUILD_RESUME=true into output/resume/.site (the only build that has the résumé's
@@ -13,7 +13,8 @@
 // and the personal sections, from .env.resume or the environment (CI secrets); placeholders for the contact
 // details and education where empty, and an empty optional section is removed - checks that nothing reaches
 // past the page's width and no row is taller than a page (it could not be kept whole), prints, and checks
-// the PDF: two or three pages, no Type 3 font (text a recruiting system cannot read). Nothing is written
+// the PDF: no Type 3 font (text a recruiting system cannot read); the page count is reported, not capped
+// (jmkang 12-09: no page limit - only it must not read long-winded). Nothing is written
 // when a check fails (exit code 2). The temporary build is removed at the end; the private fields only ever
 // reach the PDFs.
 import { existsSync } from "node:fs";
@@ -25,10 +26,8 @@ import { SpillError, launchBrowser, printPortfolio } from "./portfolio-pdf.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TRACKS = ["product", "embedded"];
-/** The pages a résumé may take. */
-const RESUME_PAGES = { min: 2, max: 3 };
-/** The game print: its own folder, two pages exactly, and the deck with the mark of its route. */
-const GAME = { out: join(ROOT, "output", "game"), pages: { min: 2, max: 2 }, deck: "/deck/game/", deckFile: "portfolio-game.pdf", mark: "data-game-pdf" };
+/** The game print: its own folder, and the deck with the mark of its route. */
+const GAME = { out: join(ROOT, "output", "game"), deck: "/deck/game/", deckFile: "portfolio-game.pdf", mark: "data-game-pdf" };
 /** A4 less the margins of src/resume/resume.css (@page 14mm 15mm 16mm), in CSS pixels. */
 const SHEET = { width: (180 * 96) / 25.4, height: (267 * 96) / 25.4 };
 
@@ -37,7 +36,7 @@ const HELP = `resume-pdf - the résumé, one A4 PDF per track, into output/resum
   --track <product|embedded|all>   (default all)
   --lang <ko|en|ko,en>             (default RESUME_LANGS, else ko)
   --placeholders                   leave .env.resume out: placeholders instead of the private fields
-  --game                           the game résumé (two pages) and its deck, Korean, into output/game/
+  --game                           the game résumé and its deck, Korean, into output/game/
   --help`;
 
 let values;
@@ -63,7 +62,6 @@ if (values.help) {
 const OUT = values.game ? GAME.out : join(ROOT, "output", "resume");
 const SITE = join(OUT, ".site");
 const PORT = values.game ? 4333 : 4331;
-const PAGES = values.game ? GAME.pages : RESUME_PAGES;
 const tracks = values.game ? ["game"] : values.track === "all" ? TRACKS : [values.track];
 if (!values.game && tracks.some((track) => !TRACKS.includes(track))) {
     console.error(`[resume] unknown track "${values.track}"\n\n${HELP}`);
@@ -281,10 +279,8 @@ try {
                 }
                 const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
                 const { pages, type3 } = inspect(pdf);
-                const fits = pages >= PAGES.min && pages <= PAGES.max;
-                if (!fits) failures.push(`${name}: ${pages} pages - it must be ${PAGES.min} to ${PAGES.max}`);
                 if (type3 > 0) failures.push(`${name}: ${type3} Type 3 font(s) - a glyph fell back to a font that prints as pictures`);
-                if (fits && type3 === 0) printed.push({ name, pdf, pages });
+                if (type3 === 0) printed.push({ name, pdf, pages });
             } finally {
                 await page.close();
             }
