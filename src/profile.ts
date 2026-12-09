@@ -156,14 +156,14 @@ export const PROFILE = {
     name: { ko: "강준모", en: "Junmo Kang" } satisfies Localized,
     handle: "reidlo5135",
     avatar: "https://avatars.githubusercontent.com/u/87562370?v=4",
-    role: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" } satisfies Localized,
+    role: { ko: "Product Engineer", en: "Robotics Product Engineer" } satisfies Localized,
     /** The line above the home page's heading and the PDF's name. */
-    eyebrow: "ROBOT SOFTWARE, END TO END",
+    eyebrow: "PRODUCTS, END TO END",
     company: { ko: "(주)엠엑스온", en: "MX On Co., Ltd." } satisfies Localized,
     location: { ko: "경기 안양", en: "Anyang, Korea" } satisfies Localized,
     /** The home page's meta description. */
     description: {
-        ko: "기획·설계부터 구현까지, ROS부터 백엔드·프론트엔드까지 로봇 소프트웨어를 End-to-End로 개발합니다. AI 에이전트를 역할별 팀으로 구성해 함께 일합니다.",
+        ko: "맡은 제품이 무엇이든 기획·설계부터 구현까지 End-to-End로 만듭니다. 지금은 로봇·모빌리티 제품을 ROS 2부터 서버·화면까지 개발하고, AI 에이전트를 역할별 팀으로 구성해 함께 일합니다.",
         en: "Robot software end to end: from planning and design to the code, from ROS through the back end to the front end, with AI agents working as a team.",
     } satisfies Localized,
 };
@@ -178,7 +178,7 @@ export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
     // Two paragraphs (jmkang 12-08, from the Gemini review): the ID-scheme sentence now opens 명세에서
     // 코드까지 (SPEC_CHAIN.intro) and the AI-team one opens AI 에이전트 팀 (AI_TEAM_INTRO).
     ko: [
-        "ROS 2(rclcpp·rclpy) 기반 로봇 소프트웨어를 개발하고, 로봇 데이터를 관리하는 백엔드 서버와 엔지니어링 도구·관제·원격 제어 화면까지 직접 설계하고 구현합니다. 무엇을 만들지 정하는 기획 단계부터 맡습니다.",
+        "지금까지 맡은 제품은 로봇·모빌리티였습니다. ROS 2(rclcpp·rclpy) 로봇 소프트웨어부터 로봇 데이터를 관리하는 백엔드 서버, 엔지니어링 도구·관제·원격 제어 화면까지 직접 설계하고 구현했고, 무엇을 만들지 정하는 기획부터 맡았습니다.",
         "화면은 정확한 사실만 보여주고, 조작은 직관적으로 반응해야 한다고 생각합니다. 주요 설계 판단은 다이어그램과 문서로 정리해, 함께 일하는 사람들이 같은 그림을 보며 협업할 수 있게 합니다.",
     ],
     en: [

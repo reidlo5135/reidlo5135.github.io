@@ -70,8 +70,8 @@ interface Strings {
 
 export const STRINGS: Record<Lang, Strings> = {
     ko: {
-        title: "강준모 — 로보틱스 프로덕트 엔지니어",
-        greeting: "로봇 제어부터 관제 화면까지, 하나의 시스템으로 설계합니다",
+        title: "강준모 — 프로덕트 엔지니어",
+        greeting: "기획부터 구현까지, 맡은 제품을 끝까지 만듭니다",
         about: "소개",
         career: "실무 경험",
         projectsMenu: "Projects",

@@ -13,8 +13,8 @@ const ko = (text: string): Localized => ({ ko: text, en: "" });
 export const RESUME: ResumeData = {
     tracks: {
         product: {
-            title: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" },
-            headline: ko("로봇 제어부터 관제 화면까지, 하나의 시스템으로 설계하는 엔지니어 {name}입니다."),
+            title: { ko: "Product Engineer", en: "Robotics Product Engineer" },
+            headline: ko("무엇을 만들지 정하는 기획부터 구현까지, 맡은 제품을 끝까지 책임지는 엔지니어 {name}입니다."),
             summary: ko("로봇·모빌리티 소프트웨어 경력 {years}입니다. ROS 2 로봇 런타임부터 NestJS·PostgreSQL 관리 서버, React·Three.js 관제·원격 운전 화면까지 기획·설계·구현을 End-to-End로 맡고 있습니다. 수송 차량 운행 데이터를 AI 배차 엔진에 연결하는 3사 FMS 연동 구조를 설계하고 연동 ETL을 개발했습니다. 혼자 기획·설계한 제품을 Claude Code와 협업해 구현하며, 역할별 멀티 세션 협업을 운영합니다."),
             skillOrder: ["frontend", "backend", "robotics", "ai"],
             emphasis: [
