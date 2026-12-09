@@ -4,7 +4,7 @@ summary: 로봇 한 대마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·
 period: 2026-08 ~
 role: 실무 프로젝트 — (주)엠엑스온 (기획·설계, Claude Code와 협업 구현)
 kind: work
-stack: [C++17, C#, ROS 2 Jazzy, navigation2, slam_toolbox, Gazebo, Boost.Beast, .NET 9, ASP.NET Core, PostgreSQL, MSSQL, Redis, Kafka, MQTT, Docker]
+stack: [C++17, C#, ROS 2 Jazzy, navigation2, slam_toolbox, Gazebo, Boost.Beast, .NET 9, ASP.NET Core, PostgreSQL, MSSQL, Redis, Kafka, MQTT, Docker, Kubernetes]
 order: 13
 links: []
 tagline: ROS 2 로봇 한 대를 REST·WebSocket·MQTT API로 제공하는 로봇 런타임

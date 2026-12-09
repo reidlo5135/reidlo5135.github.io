@@ -454,12 +454,12 @@ const RUNTIME_PROJECT: CareerProject = {
             en: "PRR, the real-robot runtime (C#, ASP.NET Core, MSSQL): the robot PC's H/W Abstraction C++ SDK (CAN drives, BMS, remote I/O) joined to ROS 2 by a bridge node, and API commands for real hardware such as drive enable and fault reset",
         },
     ],
-    stack: ["C++17", "C#", "ROS 2 Jazzy", "navigation2", "slam_toolbox", "Gazebo", ".NET 9", "ASP.NET Core", "MSSQL", "Docker", "MQTT"],
+    stack: ["C++17", "C#", "ROS 2 Jazzy", "navigation2", "slam_toolbox", "Gazebo", ".NET 9", "ASP.NET Core", "MSSQL", "Docker", "Kubernetes", "MQTT"],
     layers: [
         { name: { ko: "로봇", en: "Robot" }, items: ["ROS 2 Jazzy", "navigation2", "slam_toolbox", "Gazebo"] },
         { name: { ko: "Backend", en: "Backend" }, items: ["C++17", "Boost.Beast", "C#", ".NET 9", "ASP.NET Core", "MQTT", "Redis", "Kafka"] },
         { name: { ko: "Database", en: "Database" }, items: ["PostgreSQL", "MSSQL"] },
-        { name: { ko: "Infra", en: "Infra" }, items: ["Docker"] },
+        { name: { ko: "Infra", en: "Infra" }, items: ["Docker", "Kubernetes"] },
     ],
     meta: [
         { ko: "VRR 커밋 581", en: "581 VRR commits" },
@@ -786,9 +786,10 @@ export const CAREER: readonly Career[] = [
                         en: "A driving-validation node that compares GPS distance, the CAN odometer and RPM-integrated distance per segment, filtered with a two-state Kalman filter",
                     },
                 ],
-                stack: ["ROS 2 Humble", "C++17", "CAN", "UART"],
+                stack: ["ROS 2 Humble", "C++17", "CAN", "UART", "Docker"],
                 layers: [
                     { name: { ko: "로봇", en: "Robot" }, items: ["ROS 2 Humble", "C++17", "SocketCAN", "CAN", "UART"] },
+                    { name: { ko: "Infra", en: "Infra" }, items: ["Docker"] },
                 ],
                 meta: [
                     { ko: "팀 개발 · CAN 매니저 작성", en: "Team project · wrote the CAN manager" },
@@ -1132,6 +1133,7 @@ const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
     [/^OpenAI/, { word: "AI" }],
     // tooling and data
     [/^Docker$/, { tile: `${SKILL}docker` }],
+    [/^Kubernetes$/, { tile: `${SKILL}kubernetes` }],
     [/^AWS EC2$/, { tile: `${SKILL}aws` }],
     [/^Pandas$/, { logo: `${BRAND}pandas/ffffff` }],
     [/^JSON/, { word: "JSON" }],
