@@ -23,8 +23,8 @@ p{margin:${side ? 22 : 10}px 0 0;font-size:${side ? 22 : 20}px;line-height:1.55;
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
 await document.fonts.ready;
 mermaid.initialize({ startOnLoad: false, securityLevel: "loose", theme: "base", fontFamily: '"Pretendard Variable", Pretendard, system-ui, sans-serif',
-  themeVariables: { background: "#0b0e10", primaryColor: "#12161a", primaryBorderColor: "#04b8e1", primaryTextColor: "#e9eef1",
-  lineColor: "#93a0a9", secondaryColor: "#1a2026", tertiaryColor: "#12161a", clusterBkg: "#0f1418", clusterBorder: "#2a343c", edgeLabelBackground: "#1a2026", fontSize: "20px" },
+  themeCSS: ".edgeLabel, .edgeLabel p, .edgeLabel span { color: #e6ecf0; } .cluster-label span, .cluster-label p { color: #c9d3da; } .nodeLabel, .node .label, .node foreignObject div { color: #f3f6f8; } .flowchart-link { stroke-width: 1.6px; } .node rect, .node polygon, .node circle, .node path { stroke-width: 1.4px; }",
+  themeVariables: { background: "#0b0e10", primaryColor: "#1e2933", primaryBorderColor: "#3cc8ea", primaryTextColor: "#f3f6f8", textColor: "#e6ecf0", lineColor: "#b4c0c8", secondaryColor: "#26323c", tertiaryColor: "#1a232b", clusterBkg: "#111820", clusterBorder: "#44535e", edgeLabelBackground: "#2a3640", attributeBackgroundColorOdd: "#1e2933", attributeBackgroundColorEven: "#25313b", noteBkgColor: "#26323c", noteBorderColor: "#f0b429", noteTextColor: "#f3f6f8", fontSize: "20px" },
   flowchart: { useMaxWidth: false, wrappingWidth: 520, padding: 18, nodeSpacing: 46, rankSpacing: 64 } });
 await mermaid.run({ querySelector: ".diagram" });
 const svg = document.querySelector("#art svg"); svg.removeAttribute("width"); svg.removeAttribute("height");
