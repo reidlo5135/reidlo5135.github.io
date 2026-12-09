@@ -212,7 +212,7 @@ flowchart LR
 
 </details>
 
-버전마다 별도 브랜치(`humble/develop/<버전>`)를 운용했으며 Git 태그는 없다. CHANGELOG는 0.1.2까지 기록되어 있고 `package.json` 버전은 0.1.6에 머물러 있다.
+버전마다 별도 브랜치(`humble/develop/<버전>`)를 운용했고, CHANGELOG는 0.1.2까지 기록되어 있다.
 
 ### 규모
 

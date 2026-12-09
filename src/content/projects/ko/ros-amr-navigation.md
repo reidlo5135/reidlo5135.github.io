@@ -221,7 +221,7 @@ ros2 launch amr_bringup navigation.launch.py
 
 ### 마일스톤
 
-버전마다 `humble/develop/<x.y.z>` 브랜치를 분기해 총 55개 버전 브랜치를 운용했다(Git 태그 없음). 개발 흐름은 크게 세 시기로 나뉜다.
+버전마다 `humble/develop/<x.y.z>` 브랜치를 분기해 총 55개 버전 브랜치를 운용했다. 개발 흐름은 크게 세 시기로 나뉜다.
 
 ```mermaid
 flowchart LR
