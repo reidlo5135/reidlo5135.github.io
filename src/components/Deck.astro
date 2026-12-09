@@ -13,10 +13,11 @@ import AiSection from "./AiSection.astro";
 import DeckSummary from "./DeckSummary.astro";
 import Flow from "./Flow.astro";
 import Thumb from "./Thumb.astro";
+import WithheldCover from "./WithheldCover.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Case, FlowStep, Link, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, INTRO, LINKS, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, shotSrc, shotsOf, stackIcon } from "../profile";
+import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, INTRO, LINKS, NDA_NOTE, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING, orderedStack, shotSrc, shotsOf, stackIcon } from "../profile";
 import type { WorkPage } from "../projects";
 import { isNumbered, pagesIn, sectionTitle, sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
@@ -423,7 +424,13 @@ const stillCaption = (shot: Shot): string =>
                                                 <li class="card">
                                                     <a href={`#${anchor(at)}`}>
                                                         <span class="mini">
-                                                            <Thumb seed={job.title.en} mark={job.mark} src={sized(first === undefined ? undefined : shotSrc(first, lang), 480)} alt="" eager />
+                                                            {job.cover !== undefined ? (
+                                                                <Thumb seed={job.title.en} mark={job.mark}>
+                                                                    <WithheldCover cover={job.cover} lang={lang} mini />
+                                                                </Thumb>
+                                                            ) : (
+                                                                <Thumb seed={job.title.en} mark={job.mark} src={sized(first === undefined ? undefined : shotSrc(first, lang), 480)} alt="" eager />
+                                                            )}
                                                         </span>
                                                         <span class="mini-text">
                                                             <span class="mini-head">
@@ -453,7 +460,11 @@ const stillCaption = (shot: Shot): string =>
                                         <article class="job">
                                             <div class="media">
                                                 <div class="frame">
-                                                    {diagram && job.flow !== undefined ? (
+                                                    {job.cover !== undefined ? (
+                                                        <Thumb seed={job.title.en} mark={job.mark}>
+                                                            <WithheldCover cover={job.cover} lang={lang} />
+                                                        </Thumb>
+                                                    ) : diagram && job.flow !== undefined ? (
                                                         <Thumb seed={job.title.en} mark={job.mark} diagram>
                                                             <div class="flow-zoom">
                                                                 <Flow lang={lang} steps={job.flow} label={`${job.title[lang]} · ${t.flow}`} />
@@ -469,6 +480,7 @@ const stillCaption = (shot: Shot): string =>
                                                         />
                                                     )}
                                                 </div>
+                                                {job.nda !== undefined && <p class="caption label">{NDA_NOTE[job.nda][lang]}</p>}
                                                 {first !== undefined && first.withheld !== true && <p class="caption label">{stillCaption(first)}</p>}
                                             </div>
                                             <div class="job-body">

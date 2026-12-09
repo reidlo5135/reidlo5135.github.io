@@ -1,0 +1,276 @@
+---
+// A withheld work's picture in the deck (jmkang 12-09: in the PDF the warning sign looked bad): a cover with the
+// domain, a line icon and two or three of the card's own public facts. It fills its Thumb frame; `mini` is the
+// company slide's small card - the icon and one fact. Drawn, never a screen: nothing here stands for the
+// client's material.
+import type { Lang } from "../i18n";
+import type { CoverFact, CoverIcon, WithheldCover } from "../profile";
+
+interface Props {
+    readonly cover: WithheldCover;
+    readonly lang: Lang;
+    readonly mini?: boolean;
+}
+
+const { cover, lang, mini = false }: Props = Astro.props;
+
+/** Line icons, viewBox 0 0 160 120, stroked in currentColor. */
+const ICONS: Readonly<Record<CoverIcon, string>> = {
+    // A transport van under a dispatch route.
+    transport: `
+        <path d="M24 30 C46 10, 62 36, 82 22 S 116 8, 136 26" stroke-dasharray="4 6" opacity=".7"/>
+        <circle cx="24" cy="30" r="4.5" class="fill"/><circle cx="82" cy="22" r="4.5"/><circle cx="136" cy="26" r="4.5" class="fill"/>
+        <path d="M16 90 V54 a6 6 0 0 1 6 -6 H98 V90"/>
+        <path d="M98 58 H120 a4 4 0 0 1 3 1.4 L140 78 V90 H128"/>
+        <path d="M103 63 H117 L127 76 H103 Z"/>
+        <path d="M16 90 H29 M47 90 H109"/>
+        <path d="M30 66 H62 M30 74 H50" opacity=".55"/>
+        <circle cx="38" cy="92" r="9"/><circle cx="118" cy="92" r="9"/>
+        <path d="M8 106 H152" opacity=".35"/>`,
+    // Bars and a trend line.
+    analytics: `
+        <path d="M18 100 H142" opacity=".5"/>
+        <path d="M18 100 V18" opacity=".5"/>
+        <rect x="30" y="72" width="16" height="28" rx="2"/>
+        <rect x="56" y="58" width="16" height="42" rx="2"/>
+        <rect x="82" y="64" width="16" height="36" rx="2"/>
+        <rect x="108" y="40" width="16" height="60" rx="2" class="soft"/>
+        <path d="M38 56 L64 42 L90 48 L116 22"/>
+        <circle cx="38" cy="56" r="3.5" class="fill"/><circle cx="64" cy="42" r="3.5" class="fill"/><circle cx="90" cy="48" r="3.5" class="fill"/><circle cx="116" cy="22" r="4.5" class="fill"/>`,
+    // A shuttle with signal arcs.
+    signal: `
+        <path d="M14 88 V62 Q14 46 30 44 H96 Q110 44 120 58 L134 66 Q142 69 142 78 V88"/>
+        <path d="M14 88 H28 M48 88 H108 M128 88 H142"/>
+        <path d="M30 52 H62 V66 H24 V60 Q24 53 30 52 Z"/>
+        <path d="M70 52 H94 Q104 52 112 66 H70 Z"/>
+        <circle cx="38" cy="90" r="9"/><circle cx="118" cy="90" r="9"/>
+        <path d="M8 104 H152" opacity=".35"/>
+        <circle cx="128" cy="26" r="3.5" class="fill"/>
+        <path d="M118 16 A14 14 0 0 1 138 16"/><path d="M111 9 A24 24 0 0 1 145 9" opacity=".7"/><path d="M104 2 A34 34 0 0 1 152 2" opacity=".4"/>`,
+    // A folded map, a dashed route and a pin.
+    map: `
+        <path d="M16 38 L54 26 L100 40 L144 28 V98 L100 110 L54 96 L16 108 Z"/>
+        <path d="M54 26 V96 M100 40 V110" opacity=".45"/>
+        <path d="M32 94 C46 76, 66 92, 80 74 S 104 64, 112 58" stroke-dasharray="4 6"/>
+        <circle cx="32" cy="94" r="4.5" class="fill"/>
+        <path d="M118 60 C108 48, 102 40, 102 32 a16 16 0 0 1 32 0 C134 40, 128 48, 118 60 Z" class="soft"/>
+        <circle cx="118" cy="32" r="6"/>`,
+    // A six-wheel ground vehicle with a sensor mast.
+    ugv: `
+        <path d="M20 56 H130 L142 66 V80 H20 Z"/>
+        <path d="M30 64 H70" opacity=".55"/>
+        <path d="M112 56 V36"/><rect x="102" y="24" width="22" height="12" rx="3"/>
+        <path d="M86 56 V44 M80 44 H92" opacity=".7"/>
+        <path d="M128 18 A10 10 0 0 1 138 28" opacity=".7"/><path d="M128 10 A18 18 0 0 1 146 28" opacity=".4"/>
+        <circle cx="40" cy="90" r="11"/><circle cx="80" cy="90" r="11"/><circle cx="120" cy="90" r="11"/>
+        <circle cx="40" cy="90" r="3" class="fill"/><circle cx="80" cy="90" r="3" class="fill"/><circle cx="120" cy="90" r="3" class="fill"/>
+        <path d="M8 104 H152" opacity=".35"/>`,
+};
+const icon: string = ICONS[cover.icon];
+---
+
+{
+    mini ? (
+        <div class="cover mini">
+            <svg viewBox="0 0 160 120" aria-hidden="true" set:html={icon} />
+            <p class="one">
+                <strong>{cover.mini.value}</strong>
+                <span>{cover.mini.label[lang]}</span>
+            </p>
+        </div>
+    ) : (
+        <div class="cover" role="img" aria-label={`${cover.domain[lang]} — ${cover.facts.map((fact: CoverFact) => `${fact.value} ${fact.label[lang]}`).join(", ")}`}>
+            <div class="words">
+                <p class="domain">{cover.domain[lang]}</p>
+                <dl>
+                    {cover.facts.map((fact: CoverFact) => (
+                        <div class="fact">
+                            <dt>{fact.value}</dt>
+                            <dd>{fact.label[lang]}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </div>
+            <div class="art">
+                <svg viewBox="0 0 160 120" aria-hidden="true" set:html={icon} />
+            </div>
+        </div>
+    )
+}
+
+<style>
+    .cover {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+        color: var(--text);
+        font-family: var(--sans);
+        background:
+            radial-gradient(120% 90% at 82% 30%, rgba(4, 184, 225, 0.14) 0%, transparent 60%),
+            radial-gradient(80% 70% at 0% 100%, rgba(4, 184, 225, 0.06) 0%, transparent 70%),
+            linear-gradient(160deg, #121925 0%, #0c1119 55%, #0a0e15 100%);
+    }
+
+    .cover svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        overflow: visible;
+    }
+
+    .cover svg :global(*) {
+        vector-effect: non-scaling-stroke;
+    }
+
+    .cover svg :global(.fill) {
+        fill: currentColor;
+    }
+
+    .cover svg :global(.soft) {
+        fill: rgba(4, 184, 225, 0.14);
+    }
+
+    /* The slide's picture: the facts on the left, the icon in a ring on the right. */
+    .cover:not(.mini) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        column-gap: 48px;
+        align-items: center;
+        padding: 0 48px 0 72px;
+    }
+
+    .words {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .domain {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 0 0 30px;
+        color: var(--brand);
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+    }
+
+    .domain::before {
+        content: "";
+        width: 28px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--brand);
+    }
+
+    dl {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+    }
+
+    .fact {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 18px 0;
+        border-top: 1px solid rgba(147, 160, 169, 0.16);
+    }
+
+    .fact:last-child {
+        border-bottom: 1px solid rgba(147, 160, 169, 0.16);
+    }
+
+    dt {
+        margin: 0;
+        font-size: 42px;
+        font-weight: 700;
+        line-height: 1.08;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+    }
+
+    dd {
+        margin: 0;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1.4;
+        word-break: keep-all;
+    }
+
+    .art {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 380px;
+        height: 380px;
+        color: var(--brand);
+    }
+
+    .art::before {
+        content: "";
+        position: absolute;
+        inset: 20px;
+        border: 1px solid rgba(4, 184, 225, 0.22);
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 45%, rgba(4, 184, 225, 0.1), transparent 65%);
+    }
+
+    .art::after {
+        content: "";
+        position: absolute;
+        inset: 56px;
+        border: 1px dashed rgba(4, 184, 225, 0.14);
+        border-radius: 50%;
+    }
+
+    .art svg {
+        position: relative;
+        width: 268px;
+        height: auto;
+        stroke-width: 3px;
+        filter: drop-shadow(0 0 18px rgba(4, 184, 225, 0.25));
+    }
+
+    /* The company slide's small card: the icon at the top right, one fact at the bottom left. */
+    .mini {
+        display: flex;
+        flex-direction: column;
+        padding: 16px 18px;
+    }
+
+    .mini svg {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        width: 80px;
+        height: auto;
+        color: var(--brand);
+        stroke-width: 1.8px;
+    }
+
+    .one {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: auto 0 0;
+    }
+
+    .one strong {
+        font-size: 32px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+    }
+
+    .one span {
+        color: var(--muted);
+        font-size: 15px;
+        font-weight: 500;
+    }
+</style>

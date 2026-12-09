@@ -31,6 +31,25 @@ export const shotSrc = (shot: Shot, lang: Lang): string => (typeof shot.src === 
  */
 export type Nda = "footage" | "data";
 
+/** The line icon on a withheld work's deck cover (WithheldCover.astro). */
+export type CoverIcon = "transport" | "analytics" | "signal" | "map" | "ugv";
+/** One fact on a withheld work's cover: a number or a name in large type, what it counts in small. */
+export interface CoverFact {
+    readonly value: string;
+    readonly label: Localized;
+}
+/**
+ * A withheld work's picture in the deck (jmkang 12-09: in the PDF the warning sign looked bad): the domain, a
+ * line icon and two or three of the card's own public facts - never a screen, nothing the card does not say.
+ */
+export interface WithheldCover {
+    readonly icon: CoverIcon;
+    readonly domain: Localized;
+    readonly facts: readonly CoverFact[];
+    /** The company slide's small card: one fact. */
+    readonly mini: CoverFact;
+}
+
 /** What is withheld, in full: read out with the badge on the project's data flow, and the deck's caption. */
 export const NDA_NOTE: Readonly<Record<Nda, Localized>> = {
     footage: {
@@ -95,6 +114,8 @@ export interface CareerProject {
     readonly meta?: readonly Localized[];
     /** The client keeps this work's material confidential: its card shows the warning sign (withheldShot), never a screen. */
     readonly nda?: Nda;
+    /** Withheld work's cover in the deck, in place of the warning sign (the site keeps the sign). */
+    readonly cover?: WithheldCover;
     /** "YYYY.MM – YYYY.MM"; left out where it isn't known. */
     readonly period?: string;
     readonly summary: Localized;
@@ -629,6 +650,16 @@ export const CAREER: readonly Career[] = [
                     { ko: "1차 ETL · 2차 API 설계", en: "Phase 1 ETL · phase 2 API design" },
                 ],
                 nda: "data",
+                cover: {
+                    icon: "transport",
+                    domain: { ko: "수송 차량 · 배차 데이터 연동", en: "Fleet dispatch data link" },
+                    facts: [
+                        { value: "3사", label: { ko: "K사 ↔ 모빌리티네트웍스 ↔ C사 협업", en: "Three companies linked" } },
+                        { value: "1차", label: { ko: "엑셀 → JSON ETL 연동", en: "Excel → JSON ETL link" } },
+                        { value: "2차", label: { ko: "API 연동 설계 (설계 단계까지)", en: "API link, designed only" } },
+                    ],
+                    mini: { value: "3사", label: { ko: "데이터 연동", en: "Data link" } },
+                },
                 flow: [
                     { label: { ko: "K사 운행 DB", en: "Client K trip DB" }, sub: "MSSQL", both: true },
                     { label: { ko: "연동 계층", en: "Integration layer" }, sub: "ETL Excel → JSON · API design", key: true },
@@ -666,6 +697,15 @@ export const CAREER: readonly Career[] = [
                     { ko: "단계별 데이터 검증", en: "Checks at each stage" },
                 ],
                 nda: "data",
+                cover: {
+                    icon: "analytics",
+                    domain: { ko: "수송 차량 · 운행 데이터 분석", en: "Fleet operations analysis" },
+                    facts: [
+                        { value: "3종", label: { ko: "OEE · CTE · FEE 효율 지표 자동 산출", en: "OEE · CTE · FEE computed" } },
+                        { value: "Python ETL", label: { ko: "운행 DB 추출·정제 · 단계별 데이터 검증", en: "Extract, clean, validate" } },
+                    ],
+                    mini: { value: "3종", label: { ko: "효율 지표", en: "Efficiency metrics" } },
+                },
                 flow: [
                     { label: { ko: "K사 운행 DB", en: "Client K trip DB" }, sub: "MSSQL" },
                     { label: { ko: "정제·검증", en: "Cleaning" }, sub: "Pandas", key: true },
@@ -780,6 +820,15 @@ export const CAREER: readonly Career[] = [
                     { ko: "단일 launch container 배포", en: "One launch container" },
                 ],
                 nda: "footage",
+                cover: {
+                    icon: "signal",
+                    domain: { ko: "5G 무인 차량 · 관제 연동", en: "5G unmanned vehicle · control link" },
+                    facts: [
+                        { value: "5G", label: { ko: "무인 차량 제어 · 영상 수집", en: "Vehicle control · video capture" } },
+                        { value: "MQTT ↔ ROS 2", label: { ko: "출발·정지·일시정지·재개 명령 브리지", en: "Start, stop, pause, resume bridge" } },
+                    ],
+                    mini: { value: "5G", label: { ko: "관제 연동", en: "Control link" } },
+                },
                 flow: [
                     { label: { ko: "관제 서버", en: "Control server" }, sub: "MQTT", both: true },
                     { label: { ko: "ROS 2–MQTT 브리지", en: "ROS 2–MQTT bridge" }, sub: "start · stop · pause", key: true },
@@ -876,6 +925,16 @@ export const CAREER: readonly Career[] = [
                     { ko: "실내 시험 → 실차 검증", en: "Indoor tests → vehicle validation" },
                 ],
                 nda: "footage",
+                cover: {
+                    icon: "map",
+                    domain: { ko: "실외 자율주행 · GPS ↔ SLAM 정합", en: "Outdoor driving · GPS ↔ SLAM" },
+                    facts: [
+                        { value: "41 / 46", label: { ko: "기여 커밋", en: "Commits contributed" } },
+                        { value: "기준점 2개", label: { ko: "축별 m/px 산출 · 현장별 YAML 보정", en: "m/px per axis · per-site YAML" } },
+                        { value: "실내 → 실차", label: { ko: "시험부터 적용 검증까지", en: "From indoor tests to the vehicle" } },
+                    ],
+                    mini: { value: "41 / 46", label: { ko: "기여 커밋", en: "Commits" } },
+                },
                 flow: [
                     { label: { ko: "관제 서버", en: "Control server" }, sub: "MQTT", both: true },
                     { label: { ko: "MQTT ↔ ROS 2 브리지", en: "MQTT ↔ ROS 2 bridge" }, sub: "rclcpp", key: true },
@@ -920,6 +979,15 @@ export const CAREER: readonly Career[] = [
                     { ko: "개발·시험·실차 환경 일원화", en: "One setup: dev, test, vehicle" },
                 ],
                 nda: "footage",
+                cover: {
+                    icon: "ugv",
+                    domain: { ko: "무인 지상 차량 · 태블릿 관제", en: "Ground vehicle · tablet control" },
+                    facts: [
+                        { value: "MQTT ↔ ROS 2", label: { ko: "Android 태블릿 관제 브리지", en: "Android tablet bridge" } },
+                        { value: "GPS → SLAM", label: { ko: "기준점 보정 · 시계열 동기화 정합", en: "Reference points · time sync" } },
+                    ],
+                    mini: { value: "UGV", label: { ko: "태블릿 관제", en: "Tablet control" } },
+                },
                 flow: [
                     { label: { ko: "태블릿 관제", en: "Tablet console" }, sub: "Android · MQTT", both: true },
                     { label: { ko: "MQTT 브리지", en: "MQTT bridge" }, sub: "MQTT ↔ ROS 2", key: true },
@@ -1455,6 +1523,12 @@ export function flowOf(slug: string): readonly FlowStep[] | undefined {
 for (const project of CAREER.flatMap((career: Career): readonly CareerProject[] => career.projects)) {
     if (project.nda !== undefined && (project.flow === undefined || project.shots !== undefined)) {
         throw new Error(`${project.title.en}: withheld work shows the warning sign on its card and its flow on its page - give it a flow and no shots`);
+    }
+    if ((project.nda !== undefined) !== (project.cover !== undefined)) {
+        throw new Error(`${project.title.en}: withheld work, and only withheld work, has a deck cover`);
+    }
+    if (project.cover !== undefined && (project.cover.facts.length < 2 || project.cover.facts.length > 3)) {
+        throw new Error(`${project.title.en}: a deck cover shows two or three facts`);
     }
 }
 
