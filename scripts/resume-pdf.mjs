@@ -28,8 +28,8 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TRACKS = ["product", "embedded"];
 /** The game print: its own folder, and the deck with the mark of its route. */
 const GAME = { out: join(ROOT, "output", "game"), deck: "/deck/game/", deckFile: "portfolio-game.pdf", mark: "data-game-pdf" };
-/** A4 less the margins of src/resume/resume.css (@page 14mm 15mm 16mm), in CSS pixels. */
-const SHEET = { width: (180 * 96) / 25.4, height: (267 * 96) / 25.4 };
+/** A4 less the margins of src/resume/resume.css (@page 12.5mm 15mm 13.5mm), in CSS pixels. */
+const SHEET = { width: (180 * 96) / 25.4, height: (271 * 96) / 25.4 };
 
 const HELP = `resume-pdf - the résumé, one A4 PDF per track, into output/resume/
 

@@ -5,7 +5,7 @@
 
 @page {
     size: A4;
-    margin: 14mm 15mm 16mm;
+    margin: 12.5mm 15mm 13.5mm;
 
     @bottom-left {
         color: #9ca3af;
@@ -52,7 +52,7 @@ html {
     color: var(--ink);
     font-family: var(--sans);
     font-size: 9.3pt;
-    line-height: 1.58;
+    line-height: 1.53;
     /* Korean breaks between words, never inside one; a long Latin token may still wrap. */
     word-break: keep-all;
     overflow-wrap: break-word;
@@ -222,7 +222,7 @@ h1 {
 /* A section: rows of two columns - the section's name on the first, its entries on the right. The rule
    closes a section at its foot (not its head), so a section that starts a page has no lone rule above it. */
 .part {
-    padding: 7mm 0 3mm;
+    padding: 5.5mm 0 3mm;
 }
 
 .part:not(:last-child) {
@@ -233,7 +233,7 @@ h1 {
     display: grid;
     grid-template-columns: var(--label) 1fr;
     gap: 0 4mm;
-    padding-bottom: 4.5mm;
+    padding-bottom: 3.6mm;
     break-inside: avoid;
 }
 
@@ -400,13 +400,17 @@ h4 {
 
 /* The game résumé (`npm run pdf:game`) is two pages exactly: the same layout, set tighter. */
 html[data-resume="game"] {
-    font-size: 9pt;
-    line-height: 1.45;
+    font-size: 8.9pt;
+    line-height: 1.42;
+}
+
+html[data-resume="game"] .head {
+    padding-bottom: 4.5mm;
 }
 
 html[data-resume="game"] .intro {
-    gap: 2mm;
-    padding: 4.5mm 0 5mm;
+    gap: 1.8mm;
+    padding: 4mm 0 4.5mm;
 }
 
 html[data-resume="game"] .summary {
@@ -414,17 +418,17 @@ html[data-resume="game"] .summary {
 }
 
 html[data-resume="game"] .part {
-    padding: 5mm 0 2mm;
+    padding: 4.2mm 0 1.6mm;
 }
 
 html[data-resume="game"] .row {
-    padding-bottom: 3mm;
+    padding-bottom: 2.6mm;
 }
 
 html[data-resume="game"] .row + .row .company-head {
-    margin-top: 4mm;
+    margin-top: 3.5mm;
 }
 
 html[data-resume="game"] .lines {
-    gap: 1mm;
+    gap: 0.8mm;
 }
