@@ -30,7 +30,7 @@ const { lang, title, description, otherPath, toc, spyMenu = false }: Props = Ast
         <meta name="description" content={description} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
-        <meta property="og:image" content={PROFILE.avatar} />
+        <meta property="og:image" content={new URL(PROFILE.avatar, Astro.site).href} />
         <link rel="alternate" hreflang={lang === "ko" ? "en" : "ko"} href={otherPath} />
     </head>
     <body>

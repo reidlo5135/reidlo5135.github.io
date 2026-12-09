@@ -155,7 +155,8 @@ export interface SkillGroup {
 export const PROFILE = {
     name: { ko: "강준모", en: "Junmo Kang" } satisfies Localized,
     handle: "reidlo5135",
-    avatar: "https://avatars.githubusercontent.com/u/87562370?v=4",
+    /** jmkang's portfolio photo (12-09), cropped to head and shoulders - the site and the deck, never the résumé. */
+    avatar: "/profile/avatar.webp",
     role: { ko: "Product Engineer", en: "Robotics Product Engineer" } satisfies Localized,
     /** The line above the home page's heading and the PDF's name. */
     eyebrow: "PRODUCTS, END TO END",
