@@ -959,11 +959,13 @@ const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
     [/^C\+\+/, { tile: `${TECH_ICON}c++.png` }],
     [/^C$/, { tile: `${TECH_ICON}c.png` }],
     [/^C#$/, { tile: `${SKILL}cs` }],
+    [/^Java\b/, { tile: `${SKILL}java` }],
     [/^Python/, { tile: `${SKILL}py` }],
     // graphics
     [/^Three\.js$/, { tile: `${SKILL}threejs` }],
     // server
     [/^NestJS$/, { tile: `${SKILL}nest` }],
+    [/^Spring Boot/, { tile: `${SKILL}spring` }],
     [/^ASP\.NET/, { tile: `${TECH_ICON}_net_core.png` }],
     [/^\.NET/, { tile: `${SKILL}dotnet` }],
     // ORM
@@ -971,6 +973,7 @@ const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
     [/^Prisma$/, { tile: `${SKILL}prisma` }],
     // database
     [/^PostgreSQL$/, { tile: `${SKILL}postgres` }],
+    [/^MySQL$/, { tile: `${SKILL}mysql` }],
     [/^MariaDB$/, { logo: `${BRAND}mariadb/ffffff` }],
     [/^(MSSQL|SQL Server)/, { logo: `${DEVICON}microsoftsqlserver/microsoftsqlserver-plain.svg` }],
     // app shell
@@ -996,6 +999,7 @@ const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
     [/^OpenAI/, { word: "AI" }],
     // tooling and data
     [/^Docker$/, { tile: `${SKILL}docker` }],
+    [/^AWS EC2$/, { tile: `${SKILL}aws` }],
     [/^Pandas$/, { logo: `${BRAND}pandas/ffffff` }],
     [/^JSON/, { word: "JSON" }],
 ];
@@ -1099,6 +1103,13 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
                 },
                 slug: "mn-fms-dispatch",
             },
+            {
+                text: {
+                    ko: "학생 팀 프로젝트 픽토메이커: Spring Boot·JWT·OAuth2 백엔드 단독 개발, AWS(EC2·RDS·S3) 배포",
+                    en: "picTOMaker, a student team project: the Spring Boot back end (JWT, OAuth2) on my own, deployed on AWS (EC2, RDS, S3)",
+                },
+                slug: "pictomaker",
+            },
         ],
         items: [
             skill("Node.js", "nodejs"),
@@ -1112,6 +1123,8 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             skill("Spring Boot", "spring"),
             skill("Java", "java"),
             skill("Kotlin", "kotlin"),
+            skill("MySQL", "mysql"),
+            skill("AWS", "aws"),
         ],
     },
     {
@@ -1235,6 +1248,12 @@ export const SIDE_FLOWS: Readonly<Record<string, readonly FlowStep[]>> = {
         { label: { ko: "속도 상태", en: "Velocity state" }, sub: "mutex", key: true },
         { label: { ko: "rclc 타이머·퍼블리셔", en: "rclc timer, publisher" }, sub: "rclc executor", key: true },
         { label: { ko: "/cmd_vel", en: "/cmd_vel" }, sub: "Twist" },
+    ],
+    pictomaker: [
+        { label: { ko: "브라우저", en: "Browser" }, sub: "React · MediaPipe" },
+        { label: { ko: "JWT·OAuth2 인증", en: "JWT, OAuth2 auth" }, sub: "Spring Security", key: true },
+        { label: { ko: "REST API", en: "REST API" }, sub: "Spring Boot · Swagger", key: true },
+        { label: { ko: "RDS·S3", en: "RDS, S3" }, sub: "JPA · MySQL", key: true },
     ],
     "ros-mqtt-bridge": [
         { label: { ko: "ROS 2 그래프", en: "ROS 2 graph" }, sub: "topics · services", both: true },
