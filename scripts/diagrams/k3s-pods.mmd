@@ -1,26 +1,26 @@
-flowchart TB
+%%{init: {"themeVariables": {"fontSize": "28px"}, "flowchart": {"nodeSpacing": 36, "rankSpacing": 30, "padding": 22}}}%%
+flowchart LR
+    %% Left to right (RES | cluster | shared infra) with the pods in a 2 x 3 grid, so the picture fills the
+    %% card across and down and its text stays large.
     RES["<b>RES</b> — GUI · 관리 서버<br/>클러스터 밖 호스트 프로세스"]
     INFRA[("공용 인프라<br/>DB · 메시지 브로커")]
 
     subgraph K3S[" "]
         direction TB
         TK["<b>k3s 클러스터</b><br/>런타임 서버 1대 · GPU 1장 time-slicing"]:::title
-        subgraph ROW1[" "]
-            direction LR
-            P1["Pod sim-tb3-01<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"] ~~~ P2["Pod sim-tb3-02<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"] ~~~ P3["Pod sim-tb3-03<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"]
-        end
-        subgraph ROW2[" "]
-            direction LR
-            P4["Pod sim-tb3-04<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"] ~~~ P5["Pod sim-tb3-05<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"] ~~~ P6["Pod sim-tb3-06<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"]
-        end
+        P1["Pod sim-tb3-01<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"]
+        P2["Pod sim-tb3-02<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"]
+        P3["Pod sim-tb3-03<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"]
+        P4["Pod sim-tb3-04<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"]
+        P5["Pod sim-tb3-05<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"]
+        P6["Pod sim-tb3-06<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"]
+        %% Two invisible columns under the title node make the grid; the links enter the cluster from the
+        %% sides, so they never cross the title.
+        TK ~~~ P1 ~~~ P3 ~~~ P5
+        TK ~~~ P2 ~~~ P4 ~~~ P6
     end
 
-    TK ~~~ ROW1
-    ROW1 ~~~ ROW2
-
-    RES ==>|"REST · WebSocket — 로봇마다 고정 주소"| K3S
+    RES ==>|"REST · WebSocket<br/>로봇마다 고정 주소"| K3S
     K3S -->|"주행 기록 · 메시지"| INFRA
 
-    classDef title fill:none,stroke:none,color:#e9eef1,font-size:22px
-    style ROW1 fill:none,stroke:none
-    style ROW2 fill:none,stroke:none
+    classDef title fill:none,stroke:none,color:#e9eef1,font-size:30px

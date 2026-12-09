@@ -32,9 +32,11 @@
             theme: "base",
             fontFamily: '"Pretendard Variable", Pretendard, system-ui, sans-serif',
             // Dark like the site, but the boxes sit a step lighter than the panel behind them, with brighter lines
-            // and text, so a diagram reads at a glance (jmkang 12-09: the dark diagrams were hard to read).
-            themeCSS: ".edgeLabel, .edgeLabel p, .edgeLabel span { color: #e6ecf0; } .cluster-label span, .cluster-label p { color: #c9d3da; } .nodeLabel, .node .label, .node foreignObject div { color: #f3f6f8; } .flowchart-link { stroke-width: 1.6px; } .node rect, .node polygon, .node circle, .node path { stroke-width: 1.4px; }",
+            // and text, so a diagram reads at a glance (jmkang 12-09: the dark diagrams were hard to read). An edge
+            // label gets a little room on both sides (only one with text - an unlabelled link draws no chip).
+            themeCSS: ".edgeLabel, .edgeLabel p, .edgeLabel span { color: #e6ecf0; } .cluster-label span, .cluster-label p { color: #c9d3da; } .nodeLabel, .node .label, .node foreignObject div { color: #f3f6f8; } .flowchart-link { stroke-width: 1.6px; } .node rect, .node polygon, .node circle, .node path { stroke-width: 1.4px; } .labelBkg:has(p) { background-color: #2a3640 !important; padding: 1px 8px; border-radius: 4px; }",
             themeVariables: {
+                fontSize: "15px",
                 background: "#0b0e10",
                 primaryColor: "#1e2933",
                 primaryBorderColor: "#3cc8ea",

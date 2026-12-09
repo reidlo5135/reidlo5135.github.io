@@ -178,8 +178,9 @@ async function drawDiagrams() {
         theme: "base",
         fontFamily: "Pretendard, \"DejaVu Sans\", system-ui, sans-serif",
         flowchart: { htmlLabels: true },
-        themeCSS: ".edgeLabel, .edgeLabel p, .edgeLabel span { color: #e6ecf0; } .cluster-label span, .cluster-label p { color: #c9d3da; } .nodeLabel, .node .label, .node foreignObject div { color: #f3f6f8; } .flowchart-link { stroke-width: 1.6px; } .node rect, .node polygon, .node circle, .node path { stroke-width: 1.4px; }",
+        themeCSS: ".edgeLabel, .edgeLabel p, .edgeLabel span { color: #e6ecf0; } .cluster-label span, .cluster-label p { color: #c9d3da; } .nodeLabel, .node .label, .node foreignObject div { color: #f3f6f8; } .flowchart-link { stroke-width: 1.6px; } .node rect, .node polygon, .node circle, .node path { stroke-width: 1.4px; } .labelBkg:has(p) { background-color: #2a3640 !important; padding: 1px 8px; border-radius: 4px; }",
         themeVariables: {
+            fontSize: "15px",
             background: "#0b0e10",
             primaryColor: "#1e2933",
             primaryBorderColor: "#3cc8ea",
