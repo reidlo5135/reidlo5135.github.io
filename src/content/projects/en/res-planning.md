@@ -34,8 +34,6 @@ There is no product problem statement for the document set as a whole that says 
 | P14 | 09-15 | A screen where a person drives by hand over `cmd_vel` (cockpit and joystick). Problem statement not recorded — only the commit that added the screen and a purpose line written afterwards. | — | Commit message; implementation document teleop (written afterwards) |
 | P15 | 10-16 | AMCL, EKF and odometry defects leaked into the 3D view, which should show the ground truth, and the robot appeared to jump. | — | Commit message |
 
-[//]: # "Problem numbers P1–P15 are used on this page only. The documents have no P numbering."
-
 ## Users
 
 There are no user interviews or research notes in the documents. Only two sources of requirements are mentioned — the "approved functional requirements" of Route Editing and the "guards from the work order" of Statistics — and neither original is in the repository. The table below collects only the places where a document names a user, and what the document says that user needs.
@@ -158,8 +156,6 @@ The full record has 82 entries. 14 of them have a class that starts with planned
 | 10-27 → 10-29 | Design for moving the optimization engine into the management server (run · trial · preset · lease, a pull-based worker pool) and the server domain implementation → stopped on 10-29, branch unmerged, kept as a reference record. | — (the reason for stopping lies outside this project and is not given here) | planned (design document and first implementation at the same time) → stopped |
 
 The rest, not in the table, are mostly late-August screen details (the route save contract, Config's change set, route ownership on the 2D canvas, handling a simulator that is off) and the day-by-day changes to teleop in mid-September. Some of those were reversed within the same day (the entry state, the gear selector, the steering-wheel hub badge).
-
-[//]: # "82 and 14 were obtained on 2026-11-26 by counting the rows and the class column of the decision record table directly. Rows with a mixed class were counted by the class written first. Whether to move the full 82-entry table to a separate tab is decided later."
 
 ## Principles
 

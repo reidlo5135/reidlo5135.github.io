@@ -50,8 +50,6 @@ flowchart LR
 - **Control web app.** Built in-house with React. It shows the vehicle's GPS position and job progress live, so an operator can see the state at a glance.
 - **Docker.** The whole system is designed to run together under Docker.
 
-[//]: # "TODO: what the mobile app exchanges; where the web app gets position and job state from"
-
 ## Flow
 
 The path one job takes from dispatch to completion report.
@@ -70,8 +68,6 @@ sequenceDiagram
 
 Command handling, message delivery and result reporting each have their own exception handling and logging.
 
-[//]: # "TODO: the job states and their transition rules; an example control message"
-
 ## What I did
 
 - Developed the ROS 2 control server and scheduler.
@@ -86,8 +82,6 @@ Command handling, message delivery and result reporting each have their own exce
 - Built a React control web app that shows the vehicle's position and job progress in real time.
 - Designed the whole system to run together under Docker, making testing and operation more efficient.
 - Set up exception handling and logging across command handling, message delivery and result reporting.
-
-[//]: # "TODO: what the vehicle actually did in the trial; problems met in operation and how they were solved"
 
 ## Technology
 

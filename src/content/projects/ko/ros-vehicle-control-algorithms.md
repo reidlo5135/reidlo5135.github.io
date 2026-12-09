@@ -148,8 +148,6 @@ R = v ÷ ω                  회전 반지름
 
 `L`은 축간거리 `vehicle.wheel.base`다. 계산은 `AckermannDriver::convert_trans_rot_vel_to_steering_angle`이 맡는다. `v`나 `ω`가 0이면 δ = 0을 반환한다.
 
-[//]: # "그림: 자전거 모델 — 뒤축 중심, 축간거리 L, 앞바퀴 조향각 δ, 회전 중심까지의 반지름 R 의 기하 관계"
-
 ### 코드의 계산 순서
 
 ```text

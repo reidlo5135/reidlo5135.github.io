@@ -35,8 +35,6 @@ repo:
 
 ROS 2 Humble 위에서 도는 2D LiDAR SLAM 매퍼다. 레이저 스캔과 휠 오도메트리로 로봇 위치를 바로잡으면서 점유 격자 지도를 그린다. 스캔 매칭 프론트엔드와 포즈 그래프 백엔드를 서드파티 SLAM 라이브러리 없이 C++17로 짰다. 내 AMR 내비게이션 스택([ros-amr-navigation](/projects/ros-amr-navigation/)) 안에 있던 `amr_slam_mapper`를 떼어 내 만든 저장소다.
 
-[//]: # "그림: RViz 에서 본 /slam/map/temp 지도와 키프레임 궤적, 루프 클로저 전과 후"
-
 ## 01 기획 의도
 
 - **문제** AMR 스택의 SLAM은 `/amr/*` 토픽을 쓰는 1,621줄짜리 `SlamMapper` 클래스 하나여서, 품질을 손볼 때마다 AMR 측 인터페이스 계약까지 함께 건드려야 했다.

@@ -13,8 +13,6 @@ A system that lets an external control server drive client H's unmanned vehicle.
 
 The system's name includes video collection. This page covers only my part: the control-server interface, autonomous driving control and launch management.
 
-[//]: # "TODO: whether to describe the video collection part here, and if so, how the system gathers video and how much of it I worked on"
-
 ## What it is for
 
 The control server tells the vehicle to start, stop, pause or resume driving. The vehicle carries out the command and reports its status back. The two sides use different transports: MQTT on the control side, ROS 2 on the vehicle.
@@ -51,8 +49,6 @@ flowchart LR
 | Management node | Monitors and controls several ROS 2 nodes and system processes from one place |
 | Single launch package | Holds every ROS 2 runtime node. Status checks, restarts and shutdowns are issued from the integrated launch node |
 
-[//]: # "TODO: whether the 'vehicle control node' that receives commands and the 'autonomous driving control node' are the same node, and whether the management node and the integrated launch node are the same. If not, split them in the diagram"
-
 ## Command path
 
 One control command, from the server to the vehicle and back as status.
@@ -78,16 +74,12 @@ I developed the control-server interface, the autonomous driving control and the
 - **Autonomous driving control.** I set up a ROS 2 autonomous driving control node that controls the vehicle's speed, heading and stop conditions in fine detail.
 - **Launch management.** I wrote a management node that monitors several ROS 2 nodes and system processes together. I packed every ROS 2 runtime node into one launch package (launch container), and designed it so that the main commands — status check, restart, shutdown — are issued from the integrated launch node.
 
-[//]: # "TODO: who else on the team did what, and which of the bridge, control and management nodes were written in C++ and which in Python"
-
 ## Outcome
 
 - Commands from the control server reach vehicle control in real time, and execution status flows back to the control system.
 - Node and process health can be checked in one place during operation, which makes failures easier to handle.
 - With every runtime node in one launch package, deploying and managing the system on the real vehicle became simpler.
 - Status checks, restarts and shutdowns come from one place, so maintenance and on-site response got faster.
-
-[//]: # "TODO: results from vehicle tests or demos, if any, and anything that can be stated in numbers"
 
 ## Technology
 

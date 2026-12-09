@@ -159,8 +159,6 @@ flowchart LR
 
 ROS executor는 별도 스레드에서 돌고, 콜백은 받은 데이터를 스냅샷에 저장하기만 한다. 그리기는 Qt 스레드가 66ms마다 스냅샷을 복사해서 한다.
 
-[//]: # "그림: follow_visualization 창 — 왼쪽 LiDAR 탑뷰(선택한 물체 노랑, 추종 중인 대상 빨강), 오른쪽 Detected Objects 목록 · Follow Goal 폼 · Start/Stop 버튼"
-
 ### 실행 환경
 
 | 항목 | 내용 |

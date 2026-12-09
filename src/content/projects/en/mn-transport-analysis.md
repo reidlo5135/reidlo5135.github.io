@@ -25,8 +25,6 @@ There are three KPIs.
 | CTE | Cycle time efficiency: how efficient a run is from mission start to end |
 | FEE | Financial efficiency: what the runs return for what they cost |
 
-[//]: # "TODO: an outline of each formula, FEE's full name"
-
 ## Architecture
 
 ```mermaid
@@ -42,8 +40,6 @@ flowchart LR
 - **The ETL is Python and Pandas.** It extracts, cleans and converts the data.
 - **Validation lives inside the ETL.** Data quality is kept during conversion, not checked afterwards.
 - **The ETL outputs JSON/JSONL.** The KPI calculation works on this standardised data.
-
-[//]: # "TODO: the data's size (vehicles, period), examples of validation rules"
 
 ## Flow
 
@@ -74,8 +70,6 @@ Repeating an analysis means rerunning the same pipeline, so each result comes ou
 - Trip records standardised into JSON/JSONL, a base for repeated analysis.
 - OEE, CTE and FEE and the reports automated, so the analysis is reproducible and consistent.
 - The reports became the baseline for the link to partner C's AI dispatch and route-optimization engine and FMS; that work is the [AI dispatch and FMS integration](/en/projects/mn-fms-dispatch/).
-
-[//]: # "TODO: examples of improvements the reports surfaced, and any figures that can be published"
 
 ## Tech
 

@@ -43,8 +43,6 @@ flowchart LR
 - **The integration layer turns K's trip records into the input of C's engine:** vehicle GPS positions, mission start and end times and similar records.
 - **The efficiency results go in too,** as the baseline for dispatch optimization.
 
-[//]: # "TODO: how the link delivers (API, files, schedule), C's input format, how far it was built"
-
 ## My role
 
 - The three-company data link: client K, Mobility Networks, partner C
