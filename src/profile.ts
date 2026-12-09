@@ -363,6 +363,54 @@ const IEA_PROJECT: CareerProject = {
     stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "TypeORM", "PostgreSQL", "ROS 2 Jazzy", "Nav2", "Gazebo", "URDF", "WebSocket", "Node-API"],
 };
 
+/** The robot runtime servers (VRR · PRR), their own work apart from RES (jmkang 12-09). */
+const RUNTIME_PROJECT: CareerProject = {
+    title: { ko: "Robot Runtime API (VRR · PRR)", en: "Robot Runtime API (VRR · PRR)" },
+    slug: "robot-runtime",
+    mark: "app",
+    shots: [
+        {
+            src: "/projects/robot-runtime/vrr-prr.webp",
+            alt: { ko: "VRR | PRR — 시뮬레이션 로봇과 실물 로봇을 같은 계약으로 여는 두 런타임", en: "VRR | PRR — two runtimes that open simulated and real robots through one contract" },
+        },
+        {
+            src: "/projects/robot-runtime/k3s-pods.webp",
+            alt: { ko: "Multi-Robot Pods on k3s — 다음 단계 구성: 로봇마다 Pod 하나, 한 호스트에 6대", en: "Multi-robot pods on k3s — next step: one pod per robot, six on one host" },
+        },
+    ],
+    period: "2026.08 –",
+    summary: {
+        ko: "로봇마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 여는 로봇 쪽 런타임 서버. 시뮬레이션 로봇용 VRR과, 엠엑스온이 구매한 B사 AMR용 PRR을 같은 계약으로 맞춰 시나리오를 시뮬레이션에서 먼저 확인.",
+        en: "Robot-side runtime servers, one per robot, that open a ROS 2 robot through REST, WebSocket and MQTT APIs: VRR for simulated robots and PRR for a B-company AMR that MX On bought, held to one contract so a scenario is tried in simulation first.",
+    },
+    points: [
+        {
+            ko: "C++17 런타임 VRR: 제어·주행 기록(core)과 스트리밍(stream)을 두 프로세스로 나누고 REST 엔드포인트 93개와 스트림 23종 설계·구현",
+            en: "VRR, a C++17 runtime: control and run logging (core) apart from streaming (stream), with 93 REST endpoints and 23 streams",
+        },
+        {
+            ko: "로봇 1대 = 컨테이너 1개 = Gazebo 월드 1개로 격리해 시뮬레이션 로봇 6대를 한 호스트에서 동시에 최적화 주행(2026-10)",
+            en: "One robot, one container, one Gazebo world: six simulated robots ran optimization drives side by side on one host (2026-10)",
+        },
+        {
+            ko: "실물 로봇용 .NET 9 런타임 PRR 설계: VRR 계약의 부분집합에 구동·고장 해제 같은 실물 전용 확장을 더한 API 계약·명세와 계약 타입 뼈대",
+            en: "PRR, a .NET 9 runtime for the real robot, designed: an API contract and reference that take a subset of VRR's and add real-robot extensions such as drive enable and fault reset; and the contract types",
+        },
+    ],
+    stack: ["C++17", "ROS 2 Jazzy", "Nav2", "Gazebo", "Docker", ".NET 9", "ASP.NET Core", "MQTT"],
+    layers: [
+        { name: { ko: "관제 · 관리", en: "Control · management" }, items: [{ ko: "RES GUI · 관리 서버", en: "RES GUI · server" }], via: "REST · WS" },
+        { name: { ko: "시뮬레이션 로봇", en: "Simulated robot" }, items: ["C++17", { ko: "VRR core · stream", en: "VRR core · stream" }, "Docker"], via: "REST · WS · MQTT", key: true },
+        { name: { ko: "실물 로봇", en: "Real robot" }, items: [".NET 9", "ASP.NET Core", { ko: "PRR (설계)", en: "PRR (design)" }], via: "REST · WS", key: true },
+        { name: { ko: "로봇 · 시뮬", en: "Robot · sim" }, items: ["ROS 2", "Nav2", "Gazebo", { ko: "C++ SDK", en: "C++ SDK" }], via: "rcl · SDK" },
+    ],
+    meta: [
+        { ko: "VRR 커밋 581", en: "581 VRR commits" },
+        { ko: "시뮬레이션 로봇 6대 동시 운용", en: "Six simulated robots at once" },
+        { ko: "PRR 설계·API 명세", en: "PRR design and API reference" },
+    ],
+};
+
 /** Newest company first; an empty list hides the section. */
 export const CAREER: readonly Career[] = [
     {
@@ -371,11 +419,12 @@ export const CAREER: readonly Career[] = [
         // 확인 필요: 입사 월. 모빌리티네트웍스가 2026-01 에 끝나고 첫 프로젝트가 2026-03 에 시작해서 2026-02 로 두었다.
         start: "2026-02",
         summary: {
-            ko: "로봇 엔지니어링 도구와 관제·원격 운전 화면부터 로봇 측 AMR 내비게이션 스택까지 기획·설계·구현 전 과정을 맡고 있습니다.",
-            en: "I own robot engineering tools, fleet control and teleoperation screens, and the AMR navigation stack beneath them, from planning to implementation.",
+            ko: "로봇 엔지니어링 도구와 관제·원격 운전 화면부터 로봇 쪽 런타임 서버, AMR 내비게이션 스택까지 기획·설계·구현 전 과정을 맡고 있습니다.",
+            en: "I own robot engineering tools, fleet control and teleoperation screens, the robot-side runtime servers and the AMR navigation stack beneath them, from planning to implementation.",
         },
         projects: [
             ...(IEA_VISIBLE ? [IEA_PROJECT] : []),
+            RUNTIME_PROJECT,
             {
                 title: { ko: "Robot Engineering Studio (RES)", en: "Robot Engineering Studio (RES)" },
                 mark: "app",
@@ -411,16 +460,12 @@ export const CAREER: readonly Career[] = [
                         ko: "NestJS·PostgreSQL 관리 서버와 SLAM 지도를 3D 월드로 바꾸는 빌더 개발",
                         en: "A NestJS and PostgreSQL management server, and a package that turns a SLAM map into a 3D world",
                     },
-                    {
-                        ko: "로봇 측 C++17 런타임 VRR(Virtual Robot Runtime)까지 직접 개발: ROS 2 로봇을 REST·WebSocket·MQTT로 노출하고 제어·주행 기록과 스트리밍 프로세스를 분리해 시뮬레이션 로봇 구동",
-                        en: "Also built the robot-side runtime, VRR (Virtual Robot Runtime): a C++17 runtime that exposes a ROS 2 robot over REST, WebSocket and MQTT, with control and run logging in one process and streaming in another; the simulation robots run on it",
-                    },
                 ],
-                stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor", "ROS 2"],
+                stack: ["React 19", "Node.js", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor", "ROS 2"],
                 layers: [
                     { name: { ko: "운영 화면", en: "Operator UI" }, items: ["React 19", "Three.js", "Electron", "Capacitor"], key: true },
                     { name: { ko: "관리 서버", en: "Server · data" }, items: ["NestJS", "PostgreSQL"], via: "REST", key: true },
-                    { name: { ko: "로봇 런타임", en: "Robot runtime" }, items: ["C++17", { ko: "VRR core · stream", en: "VRR core · stream" }], via: "REST · WS · MQTT", key: true },
+                    { name: { ko: "로봇 런타임", en: "Robot runtime" }, items: ["C++17", { ko: "VRR core · stream", en: "VRR core · stream" }], via: "REST · WS · MQTT" },
                     { name: { ko: "로봇 · 시뮬", en: "Robot · sim" }, items: ["ROS 2", "Nav2", "Gazebo"], via: "rcl" },
                 ],
                 meta: [
@@ -1042,6 +1087,13 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
+                    ko: "ROS 2 로봇을 REST·WebSocket·MQTT로 여는 로봇별 C++17 런타임 VRR — 컨테이너로 격리한 시뮬레이션 로봇 6대 동시 운용",
+                    en: "VRR, a per-robot C++17 runtime that opens a ROS 2 robot over REST, WebSocket and MQTT — six simulated robots side by side, each in its own container",
+                },
+                slug: "robot-runtime",
+            },
+            {
+                text: {
                     ko: "SocketCAN 차량 제어(50ms 주기 재전송·1초 워치독), GPS·IMU UART 드라이버, Ackermann 모션 컨트롤러",
                     en: "SocketCAN vehicle control (resent every 50 ms, 1 s watchdog), GPS and IMU UART drivers, an Ackermann motion controller",
                 },
@@ -1088,6 +1140,13 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             {
                 text: { ko: "RES 관리 서버(NestJS·PostgreSQL) 및 SLAM 지도를 3D 월드로 변환하는 패키지", en: "The RES management server (NestJS, PostgreSQL) and a package that turns a SLAM map into a 3D world" },
                 slug: "res",
+            },
+            {
+                text: {
+                    ko: "실물 로봇용 .NET 9·ASP.NET Core 런타임 PRR: VRR 계약의 부분집합에 실물 확장을 더한 API 계약·명세 설계와 계약 타입 뼈대",
+                    en: "PRR, a .NET 9 and ASP.NET Core runtime for the real robot: an API contract and reference that take a subset of VRR's and add real-robot extensions, and its contract types",
+                },
+                slug: "robot-runtime",
             },
             {
                 text: {

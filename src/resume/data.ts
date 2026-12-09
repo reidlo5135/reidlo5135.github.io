@@ -22,7 +22,7 @@ const FIVE_G: readonly Localized[] = [
 ];
 const GPS_SLAM: readonly Localized[] = [
     ko("지도 파일 없이 기준점 2개·지도 하단 양 끝점 경위도로 GPS ↔ SLAM 상호 변환, 보정 노드 설계·구현"),
-    ko("현장 파라미터 16개를 YAML로 분리하고 C++에서 Python으로 재작성해 신규 현장 추가 시 YAML·launch 한 쌍만으로 대응"),
+    ko("현장 파라미터 16개 YAML 분리·C++→Python 재작성, 신규 현장은 YAML·launch 한 쌍만으로 대응"),
 ];
 
 export const RESUME: ResumeData = {
@@ -46,8 +46,8 @@ export const RESUME: ResumeData = {
                 "C++17", "ROS 2", "Nav2 없이", "SocketCAN", "CAN", "워치독", "epoll", "UART", "실차 주행 시험", "{years}",
                 "50ms 재전송", "Ackermann", "TCP/IP", "MQTT ↔ ROS 2", "GPS ↔ SLAM", "MQTT 브리징 노드", "Python ETL",
             ],
-            // By when each ended, newest first: RES (2026.10), the navigation stack (2026.07), RCS (2026.04).
-            currentOrder: ["res", "ros-amr-navigation", "ros-rcs"],
+            // By when each ended, newest first: the robot runtimes (going on), RES (2026.10), the navigation stack (2026.07), RCS (2026.04).
+            currentOrder: ["robot-runtime", "res", "ros-amr-navigation", "ros-rcs"],
         },
         game: {
             title: { ko: "Product Engineer (Full-Stack · Real-Time 2D/3D)", en: "" },
@@ -69,6 +69,23 @@ export const RESUME: ResumeData = {
     ],
     projects: [
         {
+            slug: "robot-runtime",
+            bullets: {
+                product: [
+                    ko("로봇별 C++17 런타임 VRR: core(REST 93개·Nav2 제어)와 stream(스트림 23종) 프로세스 분리"),
+                    ko("실물 로봇용 .NET 9 런타임 PRR 설계: VRR 계약의 부분집합 + 구동·고장 해제 확장 API 명세"),
+                ],
+                embedded: [
+                    ko("로봇별 C++17·ROS 2 런타임 VRR: 제어(core)와 스트리밍(stream) 프로세스 분리"),
+                    ko("로봇 1대 = 컨테이너 1개, ROS_DOMAIN_ID·GZ_PARTITION 분리로 시뮬레이션 로봇 6대 동시 운용"),
+                    ko("실물 AMR용 .NET 9 런타임 PRR: VRR 계약 부분집합 + 구동·고장 해제 확장 API 명세"),
+                ],
+                game: [
+                    ko("로봇별 REST·WebSocket 런타임 VRR(C++17): API 93개·스트림 23종, 시뮬레이션 로봇 6대 동시 운용"),
+                ],
+            },
+        },
+        {
             slug: "res",
             bullets: {
                 product: [
@@ -77,7 +94,6 @@ export const RESUME: ResumeData = {
                     ko("단독 기획·설계 후 Claude Code 협업 구현: 커밋 676개 중 601개 공동 작성, 설계·구현 문서 73편"),
                 ],
                 embedded: [
-                    ko("로봇별 C++17·ROS 2 런타임 VRR 개발: 제어·주행 기록·스트리밍 프로세스 분리, 시뮬레이션 로봇 구동"),
                     ko("rosbridge 제거 후 VRR stream WebSocket 전환, QoS·토픽·메시지 타입을 VRR 소유로 일원화"),
                     ko("P·R·N·D 기어 게이트로 cmd_vel 20Hz 발행 제어, 정지 후 600ms만 0 twist 발행해 명령 충돌 방지"),
                 ],

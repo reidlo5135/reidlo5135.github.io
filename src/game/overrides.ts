@@ -20,10 +20,6 @@ export const GAME_DECK_OVERRIDE: DeckOverride = {
                     en: "",
                 },
                 { ko: "NestJS·PostgreSQL 관리 서버와 SLAM 지도를 3D 월드로 바꾸는 빌더 개발", en: "" },
-                {
-                    ko: "로봇 측 C++17 런타임 VRR(Virtual Robot Runtime)까지 직접 개발: ROS 2 로봇을 REST·WebSocket·MQTT로 노출하고 제어·주행 기록과 스트리밍 프로세스를 분리해 시뮬레이션 로봇 구동",
-                    en: "",
-                },
             ],
         },
     },
