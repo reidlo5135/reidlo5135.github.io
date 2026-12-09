@@ -29,8 +29,6 @@ hero:
   caption: "엔지니어링 PC의 RES(GUI · 관리 서버)가 REST · WebSocket으로 런타임 서버 PC의 Robot Runtime API에 붙고, 런타임은 같은 PC의 ROS 2 Jazzy(navigation2 · slam_toolbox)로 로봇을 움직인다. 로봇은 로봇마다 따로 띄운 Gazebo 월드의 시뮬레이션 몸체이거나 실물 로봇 H/W다."
 ---
 
-[//]: # "채울 것: 시연 영상 — RES 화면에서 Robot Runtime API로 시뮬레이션 로봇을 조종하는 장면 (녹화 뒤)"
-
 (주)엠엑스온에서 맡은 로봇 런타임 패키지다. 로봇 한 대마다 런타임 하나가 붙어, ROS 2 로봇을 REST·WebSocket·MQTT API로 제공한다. 런타임은 런타임 서버 PC에서 ROS 2 Jazzy(navigation2·slam_toolbox)와 함께 돌고, 엔지니어링 PC의 [RES](/projects/res/)가 이 API로 로봇을 다룬다.
 
 구현은 둘이다. VRR(Virtual Robot Runtime)은 Gazebo 시뮬레이션 로봇을, PRR(Physical Robot Runtime)은 실물 로봇을 맡는다. 화면은 어느 쪽이든 하나의 API로 다룬다.
@@ -247,4 +245,3 @@ PRR은 Robot Runtime API의 실물 로봇 구현이다. 런타임 서버 PC에�
 
 동작 검증은 VRR은 Gazebo 시뮬레이션 로봇으로 했고, PRR은 계약 시험 103건으로 응답 모양을 확인했다.
 
-[//]: # "채울 것: 내가 직접 한 일과 AI 에게 맡긴 일의 경계, 가장 중요했던 설계 판단 한두 개"

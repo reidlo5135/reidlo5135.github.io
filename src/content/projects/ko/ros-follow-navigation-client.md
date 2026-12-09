@@ -19,8 +19,6 @@ tab: 화면 정의
 
 [//]: # "그림: Follow Viz 창 와이어프레임 — 왼쪽 3/4 LiDAR 평면도(거리 링, 하늘색 스캔 점, 초록 · 노랑 · 빨강 물체 원과 라벨, 가운데 아래 로봇 표식), 오른쪽 1/4 패널(Detected Objects 목록, Clear Selection, Follow Goal 폼, Start Follow, 빨간 Stop Follow, 상태 라벨 · 지표 라벨)"
 
-[//]: # "채울 것: 실제 실행 화면 캡처 — 물체 선택 · 추종 중 · TEMPORARILY_LOST 세 장면"
-
 ## 한눈에
 
 | 항목 | 값 |

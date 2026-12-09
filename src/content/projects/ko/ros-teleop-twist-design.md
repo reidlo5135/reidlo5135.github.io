@@ -133,8 +133,6 @@ OS 스레드는 셋이고 rclc executor는 하나다. executor는 단일 스레�
 
 `rclc_executor_spin`은 컨텍스트가 무효가 될 때까지 돌아오지 않는다. 그래서 spin은 T2가 맡는다. T0는 `running`만 지켜보다가 `rclc_stop`으로 컨텍스트를 내려 spin을 끝낸다. 키 읽기(T1)와 발행(T2)은 서로를 기다리지 않는다. 둘이 만나는 지점은 뮤텍스로 감싼 명령 값뿐이다.
 
-[//]: # "채울 것: 메인 · 키보드 · executor 를 세 스레드로 나눈 이유"
-
 ```mermaid
 flowchart TB
     subgraph S0["T0 메인"]
