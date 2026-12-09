@@ -8,7 +8,7 @@
 //
 // The pages flow - two or three - and break only between rows: each row (a section's first entry with its
 // name, a company's heading with its first job, any later entry) stays whole. The foot of every page carries
-// the name, the track and the page number. Every line is text, so it can be selected and searched.
+// the name, the title and the page number. Every line is text, so it can be selected and searched.
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
 import type { Lang } from "../i18n";
@@ -18,9 +18,8 @@ import { CAREER, LINKS, PROFILE, careerMonths, careerYear } from "../profile";
 import { slugOf } from "../projects";
 import ResumeCompany from "./ResumeCompany.astro";
 import type { Job } from "./ResumeCompany.astro";
-import { RESUME, sideFor } from "./data";
-import type { ResumeProject, SideEntry, SkillArea, SkillRow, Track, TrackConfig } from "./schema";
-import { TRACKS, forTrack } from "./schema";
+import { RESUME } from "./data";
+import type { ResumeProject, SideEntry, SkillArea, SkillRow } from "./schema";
 import type { Piece } from "./text";
 import { marked } from "./text";
 import "./resume.css";
@@ -28,14 +27,10 @@ import "./resume.css";
 export async function getStaticPaths() {
     // Set by scripts/resume-pdf.mjs; Vite hands the build's environment to the page as import.meta.env.
     const langs: string[] = String(import.meta.env.RESUME_LANGS ?? "ko").split(",").map((lang: string): string => lang.trim());
-    // The game résumé only in its own print (scripts/resume-pdf.mjs --game).
-    const tracks: Track[] = TRACKS.filter((track: Track): boolean => track !== "game" || import.meta.env.BUILD_GAME_PDF === "true");
-    return langs.flatMap((lang: string) => tracks.map((track: Track) => ({ params: { lang, track } })));
+    return langs.map((lang: string) => ({ params: { lang } }));
 }
 
 const lang: Lang = Astro.params.lang as Lang;
-const track: Track = Astro.params.track as Track;
-const config: TrackConfig = RESUME.tracks[track];
 const t = STRINGS[lang];
 const SITE: string = "https://reidlo5135.github.io";
 
@@ -89,11 +84,11 @@ const bare = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, "").re
 
 const thisMonth: string = monthInSeoul(new Date());
 const fillIn = (text: string): string => text.replaceAll("{name}", PROFILE.name[lang]).replaceAll("{years}", careerYear(lang, thisMonth));
-const emphasis: string[] = config.emphasis.map(fillIn);
+const emphasis: string[] = RESUME.emphasis.map(fillIn);
 const strongOf = (text: string): Piece[] => marked(text, emphasis);
 
 const byArea: Map<SkillArea, SkillRow> = new Map(RESUME.skills.map((row: SkillRow): [SkillArea, SkillRow] => [row.area, row]));
-const skills: SkillRow[] = config.skillOrder.map((area: SkillArea): SkillRow => {
+const skills: SkillRow[] = RESUME.skillOrder.map((area: SkillArea): SkillRow => {
     const row: SkillRow | undefined = byArea.get(area);
     if (row === undefined) throw new Error(`resume: no skills row "${area}"`);
     return row;
@@ -105,20 +100,16 @@ interface Company {
     readonly jobs: readonly Job[];
 }
 const entryOf: Map<string, ResumeProject> = new Map(RESUME.projects.map((entry: ResumeProject): [string, ResumeProject] => [entry.slug, entry]));
-const jobsOf = (career: Career, order: readonly string[] | undefined): Job[] => {
-    const jobs: Job[] = career.projects.flatMap((project: CareerProject): Job[] => {
+const jobsOf = (career: Career): Job[] =>
+    career.projects.flatMap((project: CareerProject): Job[] => {
         const entry: ResumeProject | undefined = project.slug === undefined ? undefined : entryOf.get(project.slug);
-        return entry === undefined || project.slug === undefined ? [] : [{ project, lines: forTrack(entry.bullets, track), url: urlOf(project.slug) }];
+        return entry === undefined || project.slug === undefined ? [] : [{ project, lines: entry.bullets, url: urlOf(project.slug) }];
     });
-    if (order === undefined) return jobs;
-    const rank = (job: Job): number => order.indexOf(job.project.slug ?? "");
-    return [...jobs].sort((a: Job, b: Job): number => rank(a) - rank(b));
-};
 const companies: Company[] = CAREER.map(
-    (career: Career, index: number): Company => ({
+    (career: Career): Company => ({
         career,
         when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)} · ${tenure(lang, monthsBetween(career.start, career.end ?? thisMonth))}`,
-        jobs: jobsOf(career, index === 0 ? config.currentOrder : undefined),
+        jobs: jobsOf(career),
     }),
 ).filter((company: Company): boolean => company.jobs.length > 0);
 
@@ -130,7 +121,7 @@ interface Side {
     readonly url: string | undefined;
     readonly repo: string | undefined;
 }
-const side: Side[] = sideFor(track).map((entry: SideEntry): Side => {
+const side: Side[] = RESUME.side.map((entry: SideEntry): Side => {
     const page: CollectionEntry<"projects"> | undefined = pageOf(entry.slug);
     if (page === undefined) throw new Error(`resume: no project page "${entry.slug}"`);
     // "개인 프로젝트 · ROS 2 Humble · C++17": the kind, then the first tools of its card.
@@ -147,7 +138,7 @@ const side: Side[] = sideFor(track).map((entry: SideEntry): Side => {
 
 // The foot of every page (an @page margin box can only hold text given in CSS).
 const quoted = (text: string): string => `"${text.replace(/["\\]/g, "\\$&")}"`;
-const footer: string = `@page { @bottom-left { content: ${quoted(`${PROFILE.name[lang]} · ${config.title[lang]}`)}; } }`;
+const footer: string = `@page { @bottom-left { content: ${quoted(`${PROFILE.name[lang]} · ${RESUME.title[lang]}`)}; } }`;
 
 /** The private sections, in the order they print; scripts/resume-pdf.mjs fills or removes each. */
 const optional: readonly { key: "education" | "awards" | "languages" | "certificates"; title: string }[] = [
@@ -159,12 +150,12 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
 ---
 
 <!doctype html>
-<html lang={lang} data-resume={track}>
+<html lang={lang} data-resume>
     <head>
         <meta charset="utf-8" />
         <meta name="robots" content="noindex, nofollow" />
         <meta name="viewport" content="width=device-width" />
-        <title>{`${PROFILE.name[lang]} — ${config.title[lang]}`}</title>
+        <title>{`${PROFILE.name[lang]} — ${RESUME.title[lang]}`}</title>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
         <style set:html={footer}></style>
     </head>
@@ -173,7 +164,7 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
             <header class="head">
                 <div class="who">
                     <h1>{PROFILE.name[lang]}</h1>
-                    <p class="title">{config.title[lang]}</p>
+                    <p class="title">{RESUME.title[lang]}</p>
                     <p class="info" data-private-line="about">
                         <span data-private="birth"></span>
                         <span data-private="location"></span>
@@ -211,8 +202,8 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
             </header>
 
             <section class="intro">
-                <p class="headline">{fillIn(config.headline[lang])}</p>
-                <p class="summary">{fillIn(config.summary[lang])}</p>
+                <p class="headline">{fillIn(RESUME.headline[lang])}</p>
+                <p class="summary">{fillIn(RESUME.summary[lang])}</p>
             </section>
 
             <section class="part skills">

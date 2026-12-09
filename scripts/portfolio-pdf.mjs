@@ -139,13 +139,11 @@ export function findSpills() {
 
 /**
  * Prints one language's deck, served at `origin`, to a PDF. Returns the PDF's bytes, and also writes them
- * to `file` when one is given. Throws a SpillError, printing nothing, when a slide does not fit. `path`
- * prints another deck page than the language's own (the game print's /deck/game/).
+ * to `file` when one is given. Throws a SpillError, printing nothing, when a slide does not fit.
  */
-export async function printPortfolio(browser, origin, lang, file, path) {
-    const found = PAGES.find((page) => page.lang === lang);
-    if (found === undefined) throw new Error(`no deck page for "${lang}"`);
-    const entry = { ...found, path: path ?? found.path };
+export async function printPortfolio(browser, origin, lang, file) {
+    const entry = PAGES.find((page) => page.lang === lang);
+    if (entry === undefined) throw new Error(`no deck page for "${lang}"`);
     const page = await browser.newPage({ viewport: SLIDE });
     try {
         const sharp = await loadSharp();

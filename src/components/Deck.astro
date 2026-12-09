@@ -21,31 +21,11 @@ import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, INTRO, LINKS, NDA_NOTE, PR
 import type { WorkPage } from "../projects";
 import { isNumbered, pagesIn, sectionTitle, sideProjectsIn, slugOf, workPagesIn } from "../projects";
 
-/**
- * Another print of the same deck (src/game/): a mark on <html> that the public build's check looks for, the
- * skill areas in another order, and some cards' summary or points in other words. Everything else is the deck's.
- */
-export interface DeckOverride {
-    /** The print it is, on <html>: scripts/check-public-build.mjs fails a public build that has it. */
-    readonly mark: "data-game-pdf";
-    readonly skillOrder?: readonly string[];
-    readonly projects?: Readonly<Record<string, { readonly summary?: Localized; readonly points?: readonly Localized[] }>>;
-}
-
 interface Props {
     readonly lang: Lang;
-    readonly override?: DeckOverride;
 }
 
-const { lang, override }: Props = Astro.props;
-const rank = (group: SkillGroup): number => {
-    const at: number = override?.skillOrder?.indexOf(group.id) ?? -1;
-    return at === -1 ? Number.MAX_SAFE_INTEGER : at;
-};
-const skillGroups: readonly SkillGroup[] = override?.skillOrder === undefined ? SKILL_GROUPS : [...SKILL_GROUPS].sort((a: SkillGroup, b: SkillGroup): number => rank(a) - rank(b));
-const cardOf = (job: CareerProject) => (job.slug === undefined ? undefined : override?.projects?.[job.slug]);
-const summaryOf = (job: CareerProject): Localized => cardOf(job)?.summary ?? job.summary;
-const pointsOf = (job: CareerProject): readonly Localized[] => cardOf(job)?.points ?? job.points;
+const { lang }: Props = Astro.props;
 const t = STRINGS[lang];
 const site: URL = Astro.site ?? new URL("https://reidlo5135.github.io");
 /** Links in a PDF must be whole URLs: a path would resolve against wherever the PDF was opened. */
@@ -126,7 +106,7 @@ type Slide =
     | { readonly kind: "skills"; readonly groups: readonly SkillGroup[]; readonly part: number; readonly parts: number };
 
 const sideParts: CollectionEntry<"projects">[][] = chunks(sideProjects, SIDE_PER_SLIDE);
-const skillParts: SkillGroup[][] = chunks(skillGroups, AREAS_PER_SLIDE);
+const skillParts: SkillGroup[][] = chunks(SKILL_GROUPS, AREAS_PER_SLIDE);
 const caseParts: Case[][] = chunks(TROUBLESHOOTING, CASES_PER_SLIDE);
 const slides: Slide[] = [
     { kind: "cover" },
@@ -214,7 +194,7 @@ const stillCaption = (shot: Shot): string =>
 ---
 
 <!doctype html>
-<html lang={lang} data-site={site.href} data-game-pdf={override?.mark === "data-game-pdf" ? "" : undefined}>
+<html lang={lang} data-site={site.href}>
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=1920" />
@@ -388,7 +368,7 @@ const stillCaption = (shot: Shot): string =>
                                                     <span class="toc-page" data-to={anchor(skillsAt)}>{two(skillsAt)}</span>
                                                 </a>
                                                 <ol>
-                                                    {skillGroups.map((group: SkillGroup) => {
+                                                    {SKILL_GROUPS.map((group: SkillGroup) => {
                                                         const at: number = numberOf((s: Slide) => s.kind === "skills" && s.groups.includes(group));
                                                         return (
                                                             <li>
@@ -442,7 +422,7 @@ const stillCaption = (shot: Shot): string =>
                                                                 <span class="label" data-to={anchor(at)}>{two(at)}</span>
                                                             </span>
                                                             {job.period !== undefined && <span class="label">{job.period}</span>}
-                                                            <span class="mini-summary">{summaryOf(job)[lang]}</span>
+                                                            <span class="mini-summary">{job.summary[lang]}</span>
                                                         </span>
                                                     </a>
                                                 </li>
@@ -493,9 +473,9 @@ const stillCaption = (shot: Shot): string =>
                                                     {job.period !== undefined && ` · ${job.period}`}
                                                 </p>
                                                 <h3 class="job-title">{job.title[lang]}</h3>
-                                                <p class="job-summary">{summaryOf(job)[lang]}</p>
+                                                <p class="job-summary">{job.summary[lang]}</p>
                                                 <ul class="points">
-                                                    {pointsOf(job).map((point: Localized) => (
+                                                    {job.points.map((point: Localized) => (
                                                         <li>{point[lang]}</li>
                                                     ))}
                                                 </ul>

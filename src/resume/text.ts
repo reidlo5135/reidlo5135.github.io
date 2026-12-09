@@ -1,4 +1,4 @@
-// A line of the résumé with the track's words in bold.
+// A line of the résumé with its stressed words (RESUME.emphasis) in bold.
 
 /** A run of a line: plain, or one of the stressed words. */
 export interface Piece {

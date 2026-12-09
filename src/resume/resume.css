@@ -1,7 +1,7 @@
 /* The résumé on paper: greys with the portfolio's deep cyan as a sparing accent (the title, the section
    marks, the bullets and links), one type scale, thin rules - light for a black-and-white printer and a pen
    in the margin. The pages flow (two or three, scripts/resume-pdf.mjs checks); a row never breaks across a
-   page. The foot of every page holds the name and track (set per page in ResumePage.astro) and the number. */
+   page. The foot of every page holds the name and title (set per page in ResumePage.astro) and the number. */
 
 @page {
     size: A4;
@@ -271,7 +271,7 @@ h2 {
     font-size: 8.4pt;
 }
 
-/* The track's leading area (its first group) carries the accent. */
+/* The leading skill area (its first group) carries the accent. */
 .skills .row:first-child .skill-group h3 {
     color: var(--accent);
 }
@@ -396,39 +396,4 @@ h4 {
 
 .entry.plain .detail {
     color: var(--muted);
-}
-
-/* The game résumé (`npm run pdf:game`) is two pages exactly: the same layout, set tighter. */
-html[data-resume="game"] {
-    font-size: 8.9pt;
-    line-height: 1.42;
-}
-
-html[data-resume="game"] .head {
-    padding-bottom: 4.5mm;
-}
-
-html[data-resume="game"] .intro {
-    gap: 1.8mm;
-    padding: 4mm 0 4.5mm;
-}
-
-html[data-resume="game"] .summary {
-    line-height: 1.6;
-}
-
-html[data-resume="game"] .part {
-    padding: 4.2mm 0 1.6mm;
-}
-
-html[data-resume="game"] .row {
-    padding-bottom: 2.6mm;
-}
-
-html[data-resume="game"] .row + .row .company-head {
-    margin-top: 3.5mm;
-}
-
-html[data-resume="game"] .lines {
-    gap: 0.8mm;
 }

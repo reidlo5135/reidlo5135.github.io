@@ -1,15 +1,12 @@
 #!/usr/bin/env node
-// The résumé as A4 PDFs, one per job track - never part of the public site:
+// The résumé as an A4 PDF, one per language - never part of the public site:
 //
-//   npm run pdf:resume                          both tracks, Korean, into output/resume/
-//   npm run pdf:resume -- --track embedded      one track
+//   npm run pdf:resume                          Korean, into output/resume/junmo-kang-resume-ko.pdf
 //   npm run pdf:resume -- --lang ko,en          languages (default RESUME_LANGS, else ko)
 //   npm run pdf:resume -- --placeholders        ignore .env.resume (what CI checks the layout with)
-//   npm run pdf:game                            --game: the game résumé and its deck
-//                                               (/deck/game/, src/game/), Korean, into output/game/
 //
 // It builds the site with BUILD_RESUME=true into output/resume/.site (the only build that has the résumé's
-// route), serves it, and for each track: puts the private fields into the page - contact details, the photo
+// route), serves it, and for each language: puts the private fields into the page - contact details, the photo
 // and the personal sections, from .env.resume or the environment (CI secrets); placeholders for the contact
 // details and education where empty, and an empty optional section is removed - checks that nothing reaches
 // past the page's width and no row is taller than a page (it could not be kept whole), prints, and checks
@@ -22,31 +19,29 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { SpillError, launchBrowser, printPortfolio } from "./portfolio-pdf.mjs";
+import { launchBrowser } from "./portfolio-pdf.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const TRACKS = ["product", "embedded"];
-/** The game print: its own folder, and the deck with the mark of its route. */
-const GAME = { out: join(ROOT, "output", "game"), deck: "/deck/game/", deckFile: "portfolio-game.pdf", mark: "data-game-pdf" };
+const OUT = join(ROOT, "output", "resume");
+const SITE = join(OUT, ".site");
+const PORT = 4331;
+/** The PDF's file name, beside the portfolio's junmo-kang-portfolio-<lang>.pdf. */
+const pdfName = (lang) => `junmo-kang-resume-${lang}.pdf`;
 /** A4 less the margins of src/resume/resume.css (@page 12.5mm 15mm 13.5mm), in CSS pixels. */
 const SHEET = { width: (180 * 96) / 25.4, height: (271 * 96) / 25.4 };
 
-const HELP = `resume-pdf - the résumé, one A4 PDF per track, into output/resume/
+const HELP = `resume-pdf - the résumé, one A4 PDF per language, into output/resume/junmo-kang-resume-<lang>.pdf
 
-  --track <product|embedded|all>   (default all)
-  --lang <ko|en|ko,en>             (default RESUME_LANGS, else ko)
-  --placeholders                   leave .env.resume out: placeholders instead of the private fields
-  --game                           the game résumé and its deck, Korean, into output/game/
+  --lang <ko|en|ko,en>   (default RESUME_LANGS, else ko)
+  --placeholders         leave .env.resume out: placeholders instead of the private fields
   --help`;
 
 let values;
 try {
     ({ values } = parseArgs({
         options: {
-            track: { type: "string", default: "all" },
             lang: { type: "string" },
             placeholders: { type: "boolean", default: false },
-            game: { type: "boolean", default: false },
             help: { type: "boolean", short: "h", default: false },
         },
     }));
@@ -59,20 +54,11 @@ if (values.help) {
     process.exit(0);
 }
 
-const OUT = values.game ? GAME.out : join(ROOT, "output", "resume");
-const SITE = join(OUT, ".site");
-const PORT = values.game ? 4333 : 4331;
-const tracks = values.game ? ["game"] : values.track === "all" ? TRACKS : [values.track];
-if (!values.game && tracks.some((track) => !TRACKS.includes(track))) {
-    console.error(`[resume] unknown track "${values.track}"\n\n${HELP}`);
-    process.exit(1);
-}
-
 // The private fields: .env.resume (never committed), else the environment as it is (CI secrets).
 const envFile = join(ROOT, ".env.resume");
 if (!values.placeholders && existsSync(envFile)) process.loadEnvFile(envFile);
 const env = (name) => (values.placeholders ? "" : (process.env[name] ?? "").trim());
-const langs = values.game ? ["ko"] : (values.lang ?? process.env.RESUME_LANGS ?? "ko").split(",").map((lang) => lang.trim()).filter(Boolean);
+const langs = (values.lang ?? process.env.RESUME_LANGS ?? "ko").split(",").map((lang) => lang.trim()).filter(Boolean);
 
 /**
  * The personal sections, each a JSON list in its variable: the keys an entry must have, the ones it may have,
@@ -252,7 +238,6 @@ try {
     // The résumé's own build: BUILD_RESUME injects its route (astro.config.mjs); RESUME_LANGS its languages.
     process.env.BUILD_RESUME = "true";
     process.env.RESUME_LANGS = langs.join(",");
-    if (values.game) process.env.BUILD_GAME_PDF = "true";
     const { build, preview } = await import("astro");
     await rm(SITE, { recursive: true, force: true });
     await build({ root: ROOT, outDir: SITE, logLevel: "warn" });
@@ -262,48 +247,26 @@ try {
     const printed = [];
     const failures = [];
     for (const lang of langs) {
-        for (const track of tracks) {
-            const name = `resume-${track}${lang === "ko" ? "" : `-${lang}`}.pdf`;
-            const page = await browser.newPage({ viewport: { width: 1000, height: 1400 } });
-            try {
-                const address = `${origin}/resume/${lang}/${track}/`;
-                const response = await page.goto(address, { waitUntil: "networkidle" });
-                if (response === null || !response.ok()) throw new Error(`${address} answered ${response?.status() ?? "nothing"}`);
-                await page.emulateMedia({ media: "print" });
-                await page.evaluate(fill, fields);
-                await page.evaluate(() => document.fonts.ready);
-                const spills = await page.evaluate(measure, SHEET);
-                if (spills.length > 0) {
-                    failures.push(`${name}: ${spills.join("; ")}`);
-                    continue;
-                }
-                const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
-                const { pages, type3 } = inspect(pdf);
-                if (type3 > 0) failures.push(`${name}: ${type3} Type 3 font(s) - a glyph fell back to a font that prints as pictures`);
-                if (type3 === 0) printed.push({ name, pdf, pages });
-            } finally {
-                await page.close();
+        const name = pdfName(lang);
+        const page = await browser.newPage({ viewport: { width: 1000, height: 1400 } });
+        try {
+            const address = `${origin}/resume/${lang}/`;
+            const response = await page.goto(address, { waitUntil: "networkidle" });
+            if (response === null || !response.ok()) throw new Error(`${address} answered ${response?.status() ?? "nothing"}`);
+            await page.emulateMedia({ media: "print" });
+            await page.evaluate(fill, fields);
+            await page.evaluate(() => document.fonts.ready);
+            const spills = await page.evaluate(measure, SHEET);
+            if (spills.length > 0) {
+                failures.push(`${name}: ${spills.join("; ")}`);
+                continue;
             }
-        }
-    }
-    if (values.game) {
-        // The game deck: its page must carry the mark (else the public deck would be printed in its place).
-        const probe = await browser.newPage();
-        try {
-            await probe.goto(`${origin}${GAME.deck}`, { waitUntil: "domcontentloaded" });
-            const marked = await probe.evaluate((mark) => document.documentElement.hasAttribute(mark), GAME.mark);
-            if (!marked) throw new Error(`${GAME.deck} has no ${GAME.mark} - not the game deck`);
-        } finally {
-            await probe.close();
-        }
-        try {
-            const pdf = await printPortfolio(browser, origin, "ko", undefined, GAME.deck);
+            const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
             const { pages, type3 } = inspect(pdf);
-            if (type3 > 0) failures.push(`${GAME.deckFile}: ${type3} Type 3 font(s)`);
-            else printed.push({ name: GAME.deckFile, pdf, pages });
-        } catch (error) {
-            if (!(error instanceof SpillError)) throw error;
-            failures.push(`${GAME.deckFile}: ${error.message}`);
+            if (type3 > 0) failures.push(`${name}: ${type3} Type 3 font(s) - a glyph fell back to a font that prints as pictures`);
+            if (type3 === 0) printed.push({ name, pdf, pages });
+        } finally {
+            await page.close();
         }
     }
     if (failures.length > 0) throw new CheckError(failures.join("\n"));
@@ -315,7 +278,7 @@ try {
 } catch (error) {
     if (error instanceof CheckError) {
         console.error(`[resume] not printed - shorten the lines or move a block:\n${error.message}`);
-        console.error("[resume] BUILD_RESUME=true npm run dev, then /resume/ko/<track>/, shows the pages.");
+        console.error("[resume] BUILD_RESUME=true npm run dev, then /resume/ko/, shows the pages.");
         process.exitCode = 2;
     } else {
         console.error(`[resume] ${error instanceof Error ? error.message : String(error)}`);

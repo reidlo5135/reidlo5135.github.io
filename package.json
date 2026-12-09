@@ -13,7 +13,6 @@
     "build": "astro build && node scripts/pdf.mjs && node scripts/check-public-build.mjs",
     "pdf": "node scripts/portfolio-pdf-cli.mjs",
     "pdf:resume": "node scripts/resume-pdf.mjs",
-    "pdf:game": "node scripts/resume-pdf.mjs --game",
     "pdf:all": "node scripts/portfolio-pdf-cli.mjs && node scripts/resume-pdf.mjs",
     "preview": "astro preview",
     "astro": "astro",
