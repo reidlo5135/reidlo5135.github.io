@@ -4,7 +4,7 @@ summary: 여러 대의 ROS 2·navigation2 로봇을 한 곳에서 관제·시운
 period: 2026-08 ~ 2026-10
 role: 단독 기획·설계, Claude Code와 협업 구현 (GUI·관리 서버·3D 월드 빌더)
 kind: personal
-stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor, ROS 2 Jazzy]
+stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor]
 order: 1
 links:
   - label: GitHub

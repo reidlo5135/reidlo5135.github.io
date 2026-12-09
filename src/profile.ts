@@ -489,9 +489,8 @@ export const CAREER: readonly Career[] = [
                         en: "A NestJS and PostgreSQL management server, and a package that turns a SLAM map into a 3D world",
                     },
                 ],
-                stack: ["React 19", "Node.js", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor", "ROS 2"],
+                stack: ["React 19", "Node.js", "Three.js", "NestJS", "PostgreSQL", "Electron", "Capacitor"],
                 layers: [
-                    { name: { ko: "로봇", en: "Robot" }, items: ["ROS 2 Jazzy"] },
                     { name: { ko: "Backend", en: "Backend" }, items: ["Node.js", "NestJS"] },
                     { name: { ko: "Frontend", en: "Frontend" }, items: ["React 19", "TypeScript", "Three.js", "Electron", "Capacitor"] },
                     { name: { ko: "Database", en: "Database" }, items: ["PostgreSQL"] },
@@ -758,9 +757,9 @@ export const CAREER: readonly Career[] = [
                         en: "A driving-validation node that compares GPS distance, the CAN odometer and RPM-integrated distance per segment, filtered with a two-state Kalman filter",
                     },
                 ],
-                stack: ["ROS 2 Humble", "C++17", "Python", "CAN", "UART", "MQTT"],
+                stack: ["ROS 2 Humble", "C++17", "CAN", "UART"],
                 layers: [
-                    { name: { ko: "로봇", en: "Robot" }, items: ["ROS 2 Humble", "C++17", "Python", "SocketCAN", "CAN", "UART", "MQTT"] },
+                    { name: { ko: "로봇", en: "Robot" }, items: ["ROS 2 Humble", "C++17", "SocketCAN", "CAN", "UART"] },
                 ],
                 meta: [
                     { ko: "팀 개발 · CAN 매니저 작성", en: "Team project · wrote the CAN manager" },
