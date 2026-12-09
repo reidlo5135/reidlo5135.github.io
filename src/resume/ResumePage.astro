@@ -18,7 +18,7 @@ import { CAREER, LINKS, PROFILE } from "../profile";
 import { slugOf } from "../projects";
 import ResumeCompany from "./ResumeCompany.astro";
 import type { Job } from "./ResumeCompany.astro";
-import { RESUME } from "./data";
+import { RESUME, sideFor } from "./data";
 import type { ResumeProject, SideEntry, SkillArea, SkillRow, Track, TrackConfig } from "./schema";
 import { TRACKS, forTrack } from "./schema";
 import type { Piece } from "./text";
@@ -28,7 +28,9 @@ import "./resume.css";
 export async function getStaticPaths() {
     // Set by scripts/resume-pdf.mjs; Vite hands the build's environment to the page as import.meta.env.
     const langs: string[] = String(import.meta.env.RESUME_LANGS ?? "ko").split(",").map((lang: string): string => lang.trim());
-    return langs.flatMap((lang: string) => TRACKS.map((track: Track) => ({ params: { lang, track } })));
+    // The game résumé only in its own print (scripts/resume-pdf.mjs --game).
+    const tracks: Track[] = TRACKS.filter((track: Track): boolean => track !== "game" || import.meta.env.BUILD_GAME_PDF === "true");
+    return langs.flatMap((lang: string) => tracks.map((track: Track) => ({ params: { lang, track } })));
 }
 
 const lang: Lang = Astro.params.lang as Lang;
@@ -141,7 +143,7 @@ interface Side {
     readonly url: string | undefined;
     readonly repo: string | undefined;
 }
-const side: Side[] = RESUME.side.map((entry: SideEntry): Side => {
+const side: Side[] = sideFor(track).map((entry: SideEntry): Side => {
     const page: CollectionEntry<"projects"> | undefined = pageOf(entry.slug);
     if (page === undefined) throw new Error(`resume: no project page "${entry.slug}"`);
     // "개인 프로젝트 · ROS 2 Humble · C++17": the kind, then the first tools of its card.

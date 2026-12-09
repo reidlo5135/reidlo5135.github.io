@@ -4,11 +4,26 @@
 // (an empty English line fails the build only once English is printed, RESUME_LANGS).
 import type { Career, CareerProject, Localized } from "../profile";
 import { CAREER } from "../profile";
-import type { ResumeData, ResumeProject } from "./schema";
+import type { ResumeData, ResumeProject, SideEntry, Track } from "./schema";
 import { TRACKS, forTrack } from "./schema";
 
 /** A line in Korean, its English still to come. */
 const ko = (text: string): Localized => ({ ko: text, en: "" });
+
+/** Lines shared by product and embedded; game takes the first of them (two for the dispatch link). */
+const FMS: readonly Localized[] = [
+    ko("K사 운행 데이터를 C사 AI 배차·경로 최적화 엔진에 연결하는 3사 데이터 연동 구조 설계"),
+    ko("C사 엔진 입력 규격 JSON으로 운행 기록 엑셀을 변환하는 Python ETL 개발(1차 연동)"),
+    ko("엑셀 변환·전달 단계를 없애기 위한 K사 운행 DB ↔ C사 엔진 API 직접 연동 설계(설계 단계까지 수행)"),
+];
+const FIVE_G: readonly Localized[] = [
+    ko("주행 시작·정지·일시정지·재개 명령 실시간 전달·차량 상태 회신 MQTT ↔ ROS 2 브리지 노드 구현"),
+    ko("관리 노드·단일 launch container 구성으로 노드·프로세스 상태 확인·재시작·종료 일원화"),
+];
+const GPS_SLAM: readonly Localized[] = [
+    ko("지도 파일 없이 기준점 2개·지도 하단 양 끝점 경위도로 GPS ↔ SLAM 상호 변환, 보정 노드 설계·구현"),
+    ko("현장 파라미터 16개를 YAML로 분리하고 C++에서 Python으로 재작성해 신규 현장 추가 시 YAML·launch 한 쌍만으로 대응"),
+];
 
 export const RESUME: ResumeData = {
     tracks: {
@@ -34,6 +49,17 @@ export const RESUME: ResumeData = {
             // By when each ended, newest first: RES (2026.10), the navigation stack (2026.07), RCS (2026.04).
             currentOrder: ["res", "ros-amr-navigation", "ros-rcs"],
         },
+        game: {
+            title: { ko: "Product Engineer (Full-Stack · Real-Time 2D/3D)", en: "" },
+            headline: ko("실시간 2D·3D 관제 화면부터 관리 서버, 데이터 ETL까지 맡은 제품을 끝까지 설계·구현하는 엔지니어 {name}입니다."),
+            summary: ko("로봇·모빌리티 소프트웨어 경력 {years}입니다. 단일 React 소스로 웹·Electron·Android를 지원하는 다수 로봇 관제·2D/3D 시각화 도구 RES를 단독 기획·설계하고 Claude Code와 협업해 구현했습니다. REST 응답은 TanStack Query 캐시에, 로봇별 WebSocket 실시간 스트림은 Zustand store에 나눠 관리하고, NestJS·PostgreSQL 관리 서버도 개발했습니다. 실무에서는 K사 MSSQL 운행 DB 데이터를 Python ETL로 정제해 OEE·CTE·FEE 지표와 리포트를 자동 산출했고, 학생 때는 Spring Boot·AWS 웹 서비스의 백엔드를 전담했습니다."),
+            skillOrder: ["frontend", "backend", "robotics", "ai"],
+            emphasis: [
+                "Three.js", "TanStack Query", "Zustand", "WebSocket", "NestJS", "PostgreSQL", "궤적 재생", "MQTT.js", "메시 재생성",
+                "3사 데이터 연동", "Python ETL", "OEE·CTE·FEE", "MSSQL", "React 관제 웹", "CAN 매니저", "Spring Boot", "AWS", "{years}",
+            ],
+            sideSlugs: ["pictomaker"],
+        },
     },
     skills: [
         { area: "robotics", label: { ko: "Robotics & Embedded", en: "Robotics & Embedded" }, items: ["ROS 2 (rclcpp · rclpy)", "rclc", "Nav2", "slam_toolbox", "BehaviorTree.CPP", "C++17", "C", "CMake", "SocketCAN", "UART", "epoll", "Gazebo", "GoogleTest"] },
@@ -55,6 +81,11 @@ export const RESUME: ResumeData = {
                     ko("rosbridge 제거 후 VRR stream WebSocket 전환, QoS·토픽·메시지 타입을 VRR 소유로 일원화"),
                     ko("P·R·N·D 기어 게이트로 cmd_vel 20Hz 발행 제어, 정지 후 600ms만 0 twist 발행해 명령 충돌 방지"),
                 ],
+                game: [
+                    ko("2D 지도·3D 월드(Three.js) 실시간 관제: REST는 TanStack Query, 로봇별 WebSocket 스트림은 Zustand로 분리"),
+                    ko("주행 이력 화면: 궤적 재생(Replay) 슬라이더·지도 위 복구 위치 표시·여러 건 지표 비교·CSV 내보내기"),
+                    ko("NestJS 관리 서버: 5초 폴링·2회 연속 실패 OFFLINE 판정, unknown은 통과로 치지 않는 출발 전 점검"),
+                ],
             },
         },
         {
@@ -68,6 +99,10 @@ export const RESUME: ResumeData = {
                 embedded: [
                     ko("로봇 측 MQTT 서버 v2 규격 정합: 명령·결과 토픽 /amr/{robot_id} 통일, 명령별 수락·거부 수신"),
                     ko("가상 조이스틱 motion/command 발행: 상한 0.18m/s·1.2rad/s, 미세 조작용 1.35제곱 곡선 적용"),
+                ],
+                game: [
+                    ko("지도·코스트맵·경로·LiDAR·TF 3D 운영 콘솔: 브라우저 MQTT.js로 브로커 직접 연동, 웹·Electron 공용"),
+                    ko("3D 지도 책상 이중 표시 규명: 실제 벽면과 겹쳐 비교해 원인 파악, 격자 원점·해상도 변경 시 메시 재생성"),
                 ],
             },
         },
@@ -84,15 +119,19 @@ export const RESUME: ResumeData = {
                     ko("Gazebo 실시간 매핑 중 7개 경유점 순환 주행 확인: Lifecycle 순차 기동·코스트맵 재구성"),
                     ko("주행 경로 막힘 시 보고 주체별 단계적 복구 전략(최대 4회)·전방 0.22m 스캔 안전 게이트 구현"),
                 ],
+                game: [
+                    ko("Nav2 의존 없이 코스트맵·A*·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현(17개 패키지)"),
+                    ko("Qt 6 운영 앱과 MQTT 로봇 API(텔레메트리 21개·명령 9종) 개발, 원격 콘솔 RCS와 연동"),
+                ],
             },
         },
         {
             slug: "mn-fms-dispatch",
-            bullets: [
-                ko("K사 운행 데이터를 C사 AI 배차·경로 최적화 엔진에 연결하는 3사 데이터 연동 구조 설계"),
-                ko("C사 엔진 입력 규격 JSON으로 운행 기록 엑셀을 변환하는 Python ETL 개발(1차 연동)"),
-                ko("엑셀 변환·전달 단계를 없애기 위한 K사 운행 DB ↔ C사 엔진 API 직접 연동 설계(설계 단계까지 수행)"),
-            ],
+            bullets: {
+                product: FMS,
+                embedded: FMS,
+                game: FMS.slice(0, 2),
+            },
         },
         {
             slug: "mn-transport-analysis",
@@ -114,6 +153,7 @@ export const RESUME: ResumeData = {
                     ko("커널 ID 필터 수신·장치 오류 시 2초 뒤 재연결, 노드 3개 공용 SocketCAN 라이브러리 재작성"),
                     ko("/cmd_vel → PID 속도·Ackermann 조향각 모션 컨트롤러 리팩터링, 조향각 변환 클래스 작성"),
                 ],
+                game: [ko("M사 골프 카트 팀 개발: SocketCAN CAN 매니저 작성, 50ms 재전송·1초 명령 끊김 시 송신 중단")],
             },
         },
         {
@@ -129,21 +169,19 @@ export const RESUME: ResumeData = {
                     ko("MQTT 관제 인터페이스·메시지 포맷 정의로 실내 시험에서 실외와 같은 작업 흐름 재현"),
                     ko("명령 처리·전송·결과 보고 단계별 예외 처리·로깅 구조 수립, Docker 통합 실행 환경 설계"),
                 ],
+                game: [
+                    ko("차량 GPS 위치와 작업 진행 상태를 실시간 시각화하는 React 관제 웹 개발"),
+                    ko("TCP/IP 관제 명령을 ROS 2 작업으로 변환해 지시부터 완료 보고까지 연결하는 통합 컨트롤러 개발"),
+                ],
             },
         },
         {
             slug: "wavem-5g-vehicle",
-            bullets: [
-                ko("주행 시작·정지·일시정지·재개 명령 실시간 전달·차량 상태 회신 MQTT ↔ ROS 2 브리지 노드 구현"),
-                ko("관리 노드·단일 launch container 구성으로 노드·프로세스 상태 확인·재시작·종료 일원화"),
-            ],
+            bullets: { product: FIVE_G, embedded: FIVE_G, game: FIVE_G.slice(0, 1) },
         },
         {
             slug: "ros-gps-slam-conversion",
-            bullets: [
-                ko("지도 파일 없이 기준점 2개·지도 하단 양 끝점 경위도로 GPS ↔ SLAM 상호 변환, 보정 노드 설계·구현"),
-                ko("현장 파라미터 16개를 YAML로 분리하고 C++에서 Python으로 재작성해 신규 현장 추가 시 YAML·launch 한 쌍만으로 대응"),
-            ],
+            bullets: { product: GPS_SLAM, embedded: GPS_SLAM, game: GPS_SLAM.slice(0, 1) },
         },
         {
             slug: "wavem-ugv",
@@ -156,6 +194,7 @@ export const RESUME: ResumeData = {
                     ko("Android 태블릿 관제와 ROS 2 Foxy 차량 간 양방향 제어용 MQTT 브리징 노드 설계·구현"),
                     ko("goal·피드백·결과 흐름으로 완료뿐 아니라 중단·예외도 관제에 보고하는 자율주행 제어 노드 구성"),
                 ],
+                game: [ko("Android 태블릿 관제와 ROS 2 Foxy 차량 간 양방향 제어용 MQTT 브리징 노드 설계·구현")],
             },
         },
     ],
@@ -170,6 +209,14 @@ export const RESUME: ResumeData = {
             lines: [ko("ROS 그래프를 2초마다 스캔해 토픽·서비스를 MQTT와 자동 연결"), ko("토픽은 CDR 바이트 그대로, 서비스는 request_id를 붙인 JSON 봉투로 전달")],
         },
         { slug: "ros-teleop-twist", lines: [ko("키보드 원격 조종 노드: rclcpp 대신 micro-ROS용 rclc 위에 순수 C·pthread로 구현")] },
+        {
+            slug: "pictomaker",
+            lines: [
+                ko("2022 한이음 ICT 멘토링 3인 팀(공모전 입선): Spring Boot·Java 11 백엔드 2,803줄 단독 개발"),
+                ko("Spring Security·JWT·OAuth2 소셜 로그인, REST API 15개, AWS EC2·RDS·S3 배포"),
+            ],
+            tracks: ["game"],
+        },
     ],
 };
 
@@ -186,10 +233,25 @@ for (const entry of RESUME.projects) {
     if (!careerSlugs.includes(entry.slug)) throw new Error(`resume: "${entry.slug}" is not a work project in CAREER`);
     for (const track of TRACKS) {
         const lines: readonly Localized[] = forTrack(entry.bullets, track);
-        if (lines.length < 2 || lines.length > 3) throw new Error(`resume: "${entry.slug}" (${track}) has ${lines.length} lines - two or three`);
+        const min: number = track === "game" ? 1 : 2;
+        if (lines.length < min || lines.length > 3) throw new Error(`resume: "${entry.slug}" (${track}) has ${lines.length} lines - ${min === 1 ? "one" : "two"} to three`);
     }
 }
-if (RESUME.side.length !== 4) throw new Error(`resume: ${RESUME.side.length} side projects - four`);
+/** The side projects one track shows: its own pick (sideSlugs) in that order, else every one meant for it. */
+export function sideFor(track: Track): readonly SideEntry[] {
+    const picked: readonly string[] | undefined = RESUME.tracks[track].sideSlugs;
+    if (picked === undefined) return RESUME.side.filter((entry: SideEntry): boolean => (entry.tracks ?? ["product", "embedded"]).includes(track));
+    return picked.map((slug: string): SideEntry => {
+        const entry: SideEntry | undefined = RESUME.side.find((side: SideEntry): boolean => side.slug === slug);
+        if (entry === undefined) throw new Error(`resume: ${track}'s sideSlugs names "${slug}", which has no side lines`);
+        return entry;
+    });
+}
+for (const track of TRACKS) {
+    const count: number = sideFor(track).length;
+    const [min, max]: readonly [number, number] = track === "game" ? [1, 4] : [4, 4];
+    if (count < min || count > max) throw new Error(`resume: ${track} shows ${count} side projects - ${min === max ? String(min) : `${min} to ${max}`}`);
+}
 for (const entry of RESUME.side) {
     if (entry.lines.length < 1 || entry.lines.length > 2) throw new Error(`resume: side project "${entry.slug}" has ${entry.lines.length} lines - one or two`);
 }

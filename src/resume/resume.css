@@ -397,3 +397,34 @@ h4 {
 .entry.plain .detail {
     color: var(--muted);
 }
+
+/* The game résumé (`npm run pdf:game`) is two pages exactly: the same layout, set tighter. */
+html[data-resume="game"] {
+    font-size: 9pt;
+    line-height: 1.45;
+}
+
+html[data-resume="game"] .intro {
+    gap: 2mm;
+    padding: 4.5mm 0 5mm;
+}
+
+html[data-resume="game"] .summary {
+    line-height: 1.6;
+}
+
+html[data-resume="game"] .part {
+    padding: 5mm 0 2mm;
+}
+
+html[data-resume="game"] .row {
+    padding-bottom: 3mm;
+}
+
+html[data-resume="game"] .row + .row .company-head {
+    margin-top: 4mm;
+}
+
+html[data-resume="game"] .lines {
+    gap: 1mm;
+}

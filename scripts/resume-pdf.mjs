@@ -5,6 +5,8 @@
 //   npm run pdf:resume -- --track embedded      one track
 //   npm run pdf:resume -- --lang ko,en          languages (default RESUME_LANGS, else ko)
 //   npm run pdf:resume -- --placeholders        ignore .env.resume (what CI checks the layout with)
+//   npm run pdf:game                            --game: the game résumé (two pages exactly) and its deck
+//                                               (/deck/game/, src/game/), Korean, into output/game/
 //
 // It builds the site with BUILD_RESUME=true into output/resume/.site (the only build that has the résumé's
 // route), serves it, and for each track: puts the private fields into the page - contact details, the photo
@@ -19,15 +21,14 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { launchBrowser } from "./portfolio-pdf.mjs";
+import { SpillError, launchBrowser, printPortfolio } from "./portfolio-pdf.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const OUT = join(ROOT, "output", "resume");
-const SITE = join(OUT, ".site");
-const PORT = 4331;
 const TRACKS = ["product", "embedded"];
 /** The pages a résumé may take. */
-const PAGES = { min: 2, max: 3 };
+const RESUME_PAGES = { min: 2, max: 3 };
+/** The game print: its own folder, two pages exactly, and the deck with the mark of its route. */
+const GAME = { out: join(ROOT, "output", "game"), pages: { min: 2, max: 2 }, deck: "/deck/game/", deckFile: "portfolio-game.pdf", mark: "data-game-pdf" };
 /** A4 less the margins of src/resume/resume.css (@page 14mm 15mm 16mm), in CSS pixels. */
 const SHEET = { width: (180 * 96) / 25.4, height: (267 * 96) / 25.4 };
 
@@ -36,6 +37,7 @@ const HELP = `resume-pdf - the résumé, one A4 PDF per track, into output/resum
   --track <product|embedded|all>   (default all)
   --lang <ko|en|ko,en>             (default RESUME_LANGS, else ko)
   --placeholders                   leave .env.resume out: placeholders instead of the private fields
+  --game                           the game résumé (two pages) and its deck, Korean, into output/game/
   --help`;
 
 let values;
@@ -45,6 +47,7 @@ try {
             track: { type: "string", default: "all" },
             lang: { type: "string" },
             placeholders: { type: "boolean", default: false },
+            game: { type: "boolean", default: false },
             help: { type: "boolean", short: "h", default: false },
         },
     }));
@@ -57,8 +60,12 @@ if (values.help) {
     process.exit(0);
 }
 
-const tracks = values.track === "all" ? TRACKS : [values.track];
-if (tracks.some((track) => !TRACKS.includes(track))) {
+const OUT = values.game ? GAME.out : join(ROOT, "output", "resume");
+const SITE = join(OUT, ".site");
+const PORT = values.game ? 4333 : 4331;
+const PAGES = values.game ? GAME.pages : RESUME_PAGES;
+const tracks = values.game ? ["game"] : values.track === "all" ? TRACKS : [values.track];
+if (!values.game && tracks.some((track) => !TRACKS.includes(track))) {
     console.error(`[resume] unknown track "${values.track}"\n\n${HELP}`);
     process.exit(1);
 }
@@ -67,7 +74,7 @@ if (tracks.some((track) => !TRACKS.includes(track))) {
 const envFile = join(ROOT, ".env.resume");
 if (!values.placeholders && existsSync(envFile)) process.loadEnvFile(envFile);
 const env = (name) => (values.placeholders ? "" : (process.env[name] ?? "").trim());
-const langs = (values.lang ?? process.env.RESUME_LANGS ?? "ko").split(",").map((lang) => lang.trim()).filter(Boolean);
+const langs = values.game ? ["ko"] : (values.lang ?? process.env.RESUME_LANGS ?? "ko").split(",").map((lang) => lang.trim()).filter(Boolean);
 
 /**
  * The personal sections, each a JSON list in its variable: the keys an entry must have, the ones it may have,
@@ -247,6 +254,7 @@ try {
     // The résumé's own build: BUILD_RESUME injects its route (astro.config.mjs); RESUME_LANGS its languages.
     process.env.BUILD_RESUME = "true";
     process.env.RESUME_LANGS = langs.join(",");
+    if (values.game) process.env.BUILD_GAME_PDF = "true";
     const { build, preview } = await import("astro");
     await rm(SITE, { recursive: true, force: true });
     await build({ root: ROOT, outDir: SITE, logLevel: "warn" });
@@ -280,6 +288,26 @@ try {
             } finally {
                 await page.close();
             }
+        }
+    }
+    if (values.game) {
+        // The game deck: its page must carry the mark (else the public deck would be printed in its place).
+        const probe = await browser.newPage();
+        try {
+            await probe.goto(`${origin}${GAME.deck}`, { waitUntil: "domcontentloaded" });
+            const marked = await probe.evaluate((mark) => document.documentElement.hasAttribute(mark), GAME.mark);
+            if (!marked) throw new Error(`${GAME.deck} has no ${GAME.mark} - not the game deck`);
+        } finally {
+            await probe.close();
+        }
+        try {
+            const pdf = await printPortfolio(browser, origin, "ko", undefined, GAME.deck);
+            const { pages, type3 } = inspect(pdf);
+            if (type3 > 0) failures.push(`${GAME.deckFile}: ${type3} Type 3 font(s)`);
+            else printed.push({ name: GAME.deckFile, pdf, pages });
+        } catch (error) {
+            if (!(error instanceof SpillError)) throw error;
+            failures.push(`${GAME.deckFile}: ${error.message}`);
         }
     }
     if (failures.length > 0) throw new CheckError(failures.join("\n"));

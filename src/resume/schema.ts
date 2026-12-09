@@ -5,12 +5,16 @@
 // CI secrets).
 import type { Localized } from "../profile";
 
-export const TRACKS = ["product", "embedded"] as const;
+/**
+ * "game" is a résumé for one kind of application only (a web platform for games): it is printed by
+ * `npm run pdf:game` into output/game/ and never built otherwise (scripts/resume-route.mjs).
+ */
+export const TRACKS = ["product", "embedded", "game"] as const;
 /** The kind of job a résumé is sent for: the same career, told for that reader. */
 export type Track = (typeof TRACKS)[number];
 
-/** One value for both tracks, or one per track. */
-export type PerTrack<T> = T | { readonly product: T; readonly embedded: T };
+/** One value for every track, or one per track - "game" takes product's when it has none of its own. */
+export type PerTrack<T> = T | { readonly product: T; readonly embedded: T; readonly game?: T };
 
 export type SkillArea = "robotics" | "backend" | "frontend" | "ai";
 
@@ -37,6 +41,8 @@ export interface TrackConfig {
     readonly emphasis: readonly string[];
     /** The slugs of the current company's jobs in the order this track tells them; left out, CAREER's order. */
     readonly currentOrder?: readonly string[];
+    /** The side projects this track shows, in this order; left out, every one meant for it (SideEntry.tracks). */
+    readonly sideSlugs?: readonly string[];
 }
 
 /** A job's lines on the résumé; its company, dates, title and page are its CAREER entry's (by slug). */
@@ -50,6 +56,8 @@ export interface ResumeProject {
 export interface SideEntry {
     readonly slug: string;
     readonly lines: readonly Localized[];
+    /** The only tracks it is on; left out, product and embedded (game picks its own with sideSlugs). */
+    readonly tracks?: readonly Track[];
 }
 
 export interface ResumeData {
@@ -63,7 +71,8 @@ export interface ResumeData {
 /** The value of a PerTrack for one track. */
 export function forTrack<T>(value: PerTrack<T>, track: Track): T {
     if (typeof value === "object" && value !== null && "product" in value && "embedded" in value) {
-        return value[track];
+        const per = value as { readonly product: T; readonly embedded: T; readonly game?: T };
+        return per[track] ?? per.product;
     }
     return value as T;
 }

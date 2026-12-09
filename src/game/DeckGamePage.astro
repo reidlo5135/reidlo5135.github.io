@@ -1,0 +1,8 @@
+---
+// The game print's deck at /deck/game/ - injected only when BUILD_GAME_PDF=true (scripts/resume-route.mjs),
+// so it never reaches the public site (scripts/check-public-build.mjs checks the path and the mark).
+import Deck from "../components/Deck.astro";
+import { GAME_DECK_OVERRIDE } from "./overrides";
+---
+
+<Deck lang="ko" override={GAME_DECK_OVERRIDE} />
