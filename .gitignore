@@ -30,3 +30,5 @@ output/
 
 # the résumé photo (RESUME_PHOTO in .env.resume) - private, never committed
 entry_photo.jpg
+
+/private/
