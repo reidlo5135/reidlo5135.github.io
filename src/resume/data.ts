@@ -62,7 +62,7 @@ export const RESUME: ResumeData = {
         },
     },
     skills: [
-        { area: "robotics", label: { ko: "Robotics & Embedded", en: "Robotics & Embedded" }, items: ["ROS 2 (rclcpp · rclpy)", "rclc", "Nav2", "slam_toolbox", "BehaviorTree.CPP", "C++17", "C", "CMake", "SocketCAN", "UART", "epoll", "Gazebo", "GoogleTest"] },
+        { area: "robotics", label: { ko: "Robotics & Embedded", en: "Robotics & Embedded" }, items: ["ROS 2 (rclcpp · rclpy)", "rclc", "navigation2", "slam_toolbox", "BehaviorTree.CPP", "C++17", "C", "CMake", "SocketCAN", "UART", "epoll", "Gazebo", "GoogleTest"] },
         { area: "backend", label: { ko: "Backend & Data", en: "Backend & Data" }, items: ["NestJS", "Node.js", "PostgreSQL", "Vitest", "Python", "Pandas", "MSSQL", "MQTT", "WebSocket", "TCP/IP"] },
         { area: "frontend", label: { ko: "Frontend & 3D", en: "Frontend & 3D" }, items: ["TypeScript", "React", "Three.js", "React Three Fiber", "Zustand", "TanStack Query", "Electron", "Capacitor", "Qt 6", "MQTT.js"] },
         { area: "ai", label: { ko: "AI & Infra", en: "AI & Infra" }, items: ["Claude Code", "MCP", "Ollama", "Docker", "Linux (Ubuntu)", "Git"] },

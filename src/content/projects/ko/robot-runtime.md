@@ -4,7 +4,7 @@ summary: 로봇 한 대마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·
 period: 2026-08 ~
 role: 실무 프로젝트 — (주)엠엑스온 (기획·설계, Claude Code와 협업 구현)
 kind: work
-stack: [C++17, C#, ROS 2 Jazzy, Nav2, slam_toolbox, Gazebo, Boost.Beast, .NET 9, ASP.NET Core, PostgreSQL, MSSQL, Redis, Kafka, MQTT, Docker]
+stack: [C++17, C#, ROS 2 Jazzy, navigation2, slam_toolbox, Gazebo, Boost.Beast, .NET 9, ASP.NET Core, PostgreSQL, MSSQL, Redis, Kafka, MQTT, Docker]
 order: 13
 links: []
 tagline: ROS 2 로봇 한 대를 REST·WebSocket·MQTT API로 여는 로봇 런타임
@@ -26,7 +26,7 @@ hero:
   kind: image
   src: /projects/robot-runtime/runtime-deploy.webp
   alt: "Robot Runtime API 구성도 — 엔지니어링 PC, 런타임 서버 PC, 로봇"
-  caption: "엔지니어링 PC의 RES(GUI · 관리 서버)가 REST · WebSocket으로 런타임 서버 PC의 Robot Runtime API에 붙고, 런타임은 같은 PC의 ROS 2 Jazzy(Nav2 · slam_toolbox)로 로봇을 움직인다. 로봇은 로봇마다 따로 띄운 Gazebo 월드의 시뮬레이션 몸체이거나 실물 로봇 H/W다. 점선인 실물 로봇 경로는 아직 만들지 않았다."
+  caption: "엔지니어링 PC의 RES(GUI · 관리 서버)가 REST · WebSocket으로 런타임 서버 PC의 Robot Runtime API에 붙고, 런타임은 같은 PC의 ROS 2 Jazzy(navigation2 · slam_toolbox)로 로봇을 움직인다. 로봇은 로봇마다 따로 띄운 Gazebo 월드의 시뮬레이션 몸체이거나 실물 로봇 H/W다. 점선인 실물 로봇 경로는 아직 만들지 않았다."
 ---
 
 [//]: # "채울 것: 시연 영상 — RES 화면에서 Robot Runtime API로 시뮬레이션 로봇을 조종하는 장면 (녹화 뒤)"
@@ -190,7 +190,7 @@ macvlan 컨테이너는 자기 호스트와 직접 통신할 수 없다. 그래�
 
 <figure>
 <img src="/projects/robot-runtime/k3s-pods.webp" alt="Multi-Robot Pods on k3s — 로봇마다 Pod 하나, 런타임 서버 한 대에 시뮬레이션 로봇 6대" width="2160" height="1350" loading="lazy">
-<figcaption>목표 구성 — 런타임 서버 1대·GPU 1장(time-slicing) 위 k3s 클러스터에 시뮬레이션 로봇 6대를 Pod 하나씩 올린다. Pod 하나에 Runtime API · ROS 2 · Nav2 · Gazebo가 든다. RES는 클러스터 밖 호스트 프로세스로 로봇마다 고정 주소에 붙고, 주행 기록과 메시지는 공용 인프라(DB · 메시지 브로커)로 간다.</figcaption>
+<figcaption>목표 구성 — 런타임 서버 1대·GPU 1장(time-slicing) 위 k3s 클러스터에 시뮬레이션 로봇 6대를 Pod 하나씩 올린다. Pod 하나에 Runtime API · ROS 2 · navigation2 · Gazebo가 든다. RES는 클러스터 밖 호스트 프로세스로 로봇마다 고정 주소에 붙고, 주행 기록과 메시지는 공용 인프라(DB · 메시지 브로커)로 간다.</figcaption>
 </figure>
 
 초기 운영 문서는 이 규모에는 오케스트레이터를 붙이지 않고, 배포 대상이 수십 대가 되면 다시 판단한다고 적었다. 그 뒤 로봇 컨테이너가 7개까지 늘면서, 로봇별 값·재기동·GPU·주소를 스크립트로 맞추는 일이 커졌다. 7대는 그 기준보다 작다. 그래도 k3s를 시험하려는 이유는 대수가 아니라, 이 일을 선언형으로 옮기려는 데 있다.

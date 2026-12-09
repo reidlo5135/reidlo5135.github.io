@@ -1,8 +1,8 @@
 ---
-// A work card's system layer by layer, under its points: one quiet panel of rows - the layer's name (a thin
-// bar in the card's hue where this project built it), what it is made of as small pills, and the protocol it
-// is reached by at the row's end - then two or three facts about the work. The architecture with its arrows
-// is the project page's; the card only lists. Toned to sit beside a screen or the withheld work's blueprint.
+// A work card's stack by area, under its points: one quiet panel of rows - the general area (로봇, Backend,
+// Frontend, Database, Data, Infra, AI) and the technologies the project used in it as small pills - then two
+// or three facts about the work. The architecture with its arrows is the project page's; the card only lists.
+// Toned to sit beside a screen or the withheld work's blueprint.
 import type { Lang } from "../i18n";
 import type { Localized, SkillIcon, StackItem, StackLayer } from "../profile";
 import { stackIcon } from "../profile";
@@ -36,7 +36,7 @@ function pill(item: StackItem): Pill {
         <ul class="rows">
             {
                 layers.map((layer: StackLayer) => (
-                    <li class:list={["row", { key: layer.key === true }]}>
+                    <li class="row">
                         <span class="name">{layer.name[lang]}</span>
                         <ul class="pills">
                             {layer.items.map((item: StackItem) => {
@@ -56,7 +56,6 @@ function pill(item: StackItem): Pill {
                                 );
                             })}
                         </ul>
-                        {layer.via !== undefined && <span class="via">{layer.via}</span>}
                     </li>
                 ))
             }
@@ -102,10 +101,10 @@ function pill(item: StackItem): Pill {
         list-style: none;
     }
 
-    /* The layer's name in a fixed column, its pills, its protocol at the end. */
+    /* The area's name in a fixed column, then its pills. */
     .row {
         display: grid;
-        grid-template-columns: calc(104px * var(--k, 1)) minmax(0, 1fr) auto;
+        grid-template-columns: calc(104px * var(--k, 1)) minmax(0, 1fr);
         align-items: center;
         gap: calc(10px * var(--k, 1));
         padding: calc(5px * var(--k, 1) + var(--stretch, 0px)) 0;
@@ -116,30 +115,11 @@ function pill(item: StackItem): Pill {
     }
 
     .name {
-        position: relative;
-        padding-left: 10px;
         color: var(--muted);
         font-family: var(--mono);
         font-size: calc(12px * var(--k, 1));
         line-height: 1.3;
         word-break: keep-all;
-    }
-
-    /* A layer this project built: its name in full colour and a thin bar in the card's hue. */
-    .key .name {
-        color: var(--text);
-    }
-
-    .key .name::before {
-        content: "";
-        position: absolute;
-        top: 50%;
-        left: 0;
-        width: 2px;
-        height: calc(14px * var(--k, 1));
-        border-radius: 1px;
-        background: var(--hue, var(--brand));
-        transform: translateY(-50%);
     }
 
     .pills {
@@ -188,14 +168,6 @@ function pill(item: StackItem): Pill {
         height: calc(9px * var(--k, 1));
     }
 
-    .via {
-        color: var(--muted);
-        font-family: var(--mono);
-        font-size: calc(10.5px * var(--k, 1));
-        white-space: nowrap;
-        opacity: 0.85;
-    }
-
     /* The work's role, scale and proof, in the panel's quiet tone. */
     .meta {
         display: flex;
@@ -217,21 +189,12 @@ function pill(item: StackItem): Pill {
         line-height: 1.4;
     }
 
-    /* A narrow card (a phone): the name and the protocol on one line, the pills across the width under them. */
+    /* A narrow card (a phone): the name on its own line, the pills across the width under it. */
     @container (max-width: 520px) {
         .row {
-            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-columns: minmax(0, 1fr);
             gap: 6px 10px;
             padding: 7px 0;
-        }
-
-        .via {
-            grid-row: 1;
-            grid-column: 2;
-        }
-
-        .pills {
-            grid-column: 1 / -1;
         }
     }
 </style>

@@ -93,15 +93,12 @@ flowchart LR
 
 ### 기술 스택
 
-| 층 | 내용 |
+| 분야 | 내용 |
 | --- | --- |
-| 서버 | Java 11, Spring Boot 2.6.4, Gradle 7.4.1, Lombok |
-| 인증 | Spring Security, JWT(jjwt 0.11.2), OAuth2(Google·Kakao·Naver) |
-| 데이터 | Spring Data JPA(엔티티 5개, JPA Auditing), MySQL(AWS RDS) |
-| 파일 | AWS S3(spring-cloud-starter-aws 2.2.6) |
-| 문서 | Swagger(springfox 3.0.0, OpenAPI 3.0) |
-| 인프라 | AWS EC2, RDS, S3, Route 53 |
-| 화면 | React 18, MediaPipe Pose |
+| Backend | Java 11, Spring Boot 2.6.4, Gradle 7.4.1, Lombok, Spring Security, JWT(jjwt 0.11.2), OAuth2(Google·Kakao·Naver), Swagger(springfox 3.0.0, OpenAPI 3.0) |
+| Frontend | React 18, MediaPipe Pose |
+| Database | Spring Data JPA(엔티티 5개, JPA Auditing), MySQL(AWS RDS) |
+| Infra | AWS EC2, RDS, S3(spring-cloud-starter-aws 2.2.6), Route 53 |
 
 ### API
 

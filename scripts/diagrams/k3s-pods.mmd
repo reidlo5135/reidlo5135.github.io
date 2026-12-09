@@ -7,11 +7,11 @@ flowchart TB
         TK["<b>k3s 클러스터</b><br/>런타임 서버 1대 · GPU 1장 time-slicing"]:::title
         subgraph ROW1[" "]
             direction LR
-            P1["Pod sim-tb3-01<br/>Runtime API · ROS 2<br/>Nav2 · Gazebo"] ~~~ P2["Pod sim-tb3-02<br/>Runtime API · ROS 2<br/>Nav2 · Gazebo"] ~~~ P3["Pod sim-tb3-03<br/>Runtime API · ROS 2<br/>Nav2 · Gazebo"]
+            P1["Pod sim-tb3-01<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"] ~~~ P2["Pod sim-tb3-02<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"] ~~~ P3["Pod sim-tb3-03<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"]
         end
         subgraph ROW2[" "]
             direction LR
-            P4["Pod sim-tb3-04<br/>Runtime API · ROS 2<br/>Nav2 · Gazebo"] ~~~ P5["Pod sim-tb3-05<br/>Runtime API · ROS 2<br/>Nav2 · Gazebo"] ~~~ P6["Pod sim-tb3-06<br/>Runtime API · ROS 2<br/>Nav2 · Gazebo"]
+            P4["Pod sim-tb3-04<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"] ~~~ P5["Pod sim-tb3-05<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"] ~~~ P6["Pod sim-tb3-06<br/>Runtime API · ROS 2<br/>navigation2 · Gazebo"]
         end
     end
 
