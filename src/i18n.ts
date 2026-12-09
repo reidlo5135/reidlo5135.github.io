@@ -17,7 +17,6 @@ interface Strings {
     readonly flow: string;
     /** The heading of a work card's stack panel, whose rows are general areas (로봇, Backend, Frontend, ...). */
     readonly layers: string;
-    readonly pdf: string;
     readonly education: string;
     readonly projects: string;
     readonly skills: string;
@@ -89,7 +88,6 @@ export const STRINGS: Record<Lang, Strings> = {
         screens: "화면 선택",
         flow: "데이터 흐름",
         layers: "Stack",
-        pdf: "포트폴리오 PDF 다운로드",
         education: "학력",
         projects: "연구 / 사이드",
         skills: "Skills",
@@ -152,7 +150,6 @@ export const STRINGS: Record<Lang, Strings> = {
         screens: "choose a screen",
         flow: "data flow",
         layers: "Stack",
-        pdf: "Download the portfolio (PDF)",
         education: "Education",
         projects: "Research / side",
         skills: "Skills",
@@ -237,7 +234,3 @@ export function projectPath(lang: Lang, slug: string): string {
     return `${homePath(lang)}projects/${slug}/`;
 }
 
-/** The portfolio deck as a PDF, made at build time from the deck page (scripts/pdf.mjs, Deck.astro). */
-export function pdfPath(lang: Lang): string {
-    return `/junmo-kang-portfolio-${lang}.pdf`;
-}

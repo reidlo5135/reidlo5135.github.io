@@ -2,7 +2,7 @@
 import Icon from "./Icon.astro";
 import type { IconName } from "./Icon.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath, monthInSeoul, pdfPath } from "../i18n";
+import { STRINGS, homePath, monthInSeoul } from "../i18n";
 import type { Link } from "../profile";
 import type { SkillGroup } from "../profile";
 import { AI_PRACTICE, CAREER, EMAIL, FAILURES, LINKS, bornAndYear, PRINCIPLES, PROFILE, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING } from "../profile";
@@ -146,12 +146,6 @@ const nav: readonly NavItem[] = [
                     </li>
                 )
             }
-            {/* The whole portfolio as a deck of wide slides (PDF), made at build time from the deck page. */}
-            <li>
-                <a href={pdfPath(lang)} download aria-label={t.pdf} title={t.pdf}>
-                    <Icon name="pdf" size={18} />
-                </a>
-            </li>
         </ul>
         {EMAIL !== undefined && <span class="visually-hidden" role="status" aria-live="polite" data-copy-status />}
         <a class="lang" href={otherPath} hreflang={lang === "ko" ? "en" : "ko"}>

@@ -20,7 +20,7 @@ export const PAGES = [
     { lang: "en", path: "/en/deck/" },
 ];
 
-/** The PDF's file name, the same one the sidebar links to (pdfPath in src/i18n.ts). */
+/** The PDF's file name, kept in dist/ and output/portfolio/ (the site no longer links to it, jmkang 12-09). */
 export const pdfName = (lang) => `junmo-kang-portfolio-${lang}.pdf`;
 
 /**
