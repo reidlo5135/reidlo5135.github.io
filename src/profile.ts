@@ -937,6 +937,7 @@ export interface SpecChain {
 const SKILL: string = "https://skillicons.dev/icons?i=";
 const TECH_ICON: string = "https://raw.githubusercontent.com/marwin1991/profile-technology-icons/refs/heads/main/icons/";
 const BRAND: string = "https://cdn.simpleicons.org/";
+const DEVICON: string = "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/";
 
 const skill = (label: string, id: string): Skill => ({ label, icon: { tile: `${SKILL}${id}` } });
 
@@ -957,17 +958,21 @@ const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
     [/^Node\.js$/, { tile: `${SKILL}nodejs` }],
     [/^C\+\+/, { tile: `${TECH_ICON}c++.png` }],
     [/^C$/, { tile: `${TECH_ICON}c.png` }],
+    [/^C#$/, { tile: `${SKILL}cs` }],
     [/^Python/, { tile: `${SKILL}py` }],
     // graphics
     [/^Three\.js$/, { tile: `${SKILL}threejs` }],
     // server
     [/^NestJS$/, { tile: `${SKILL}nest` }],
+    [/^ASP\.NET/, { tile: `${TECH_ICON}_net_core.png` }],
+    [/^\.NET/, { tile: `${SKILL}dotnet` }],
     // ORM
     [/^TypeORM$/, { logo: `${BRAND}typeorm` }],
     [/^Prisma$/, { tile: `${SKILL}prisma` }],
     // database
     [/^PostgreSQL$/, { tile: `${SKILL}postgres` }],
     [/^MariaDB$/, { logo: `${BRAND}mariadb/ffffff` }],
+    [/^(MSSQL|SQL Server)/, { logo: `${DEVICON}microsoftsqlserver/microsoftsqlserver-plain.svg` }],
     // app shell
     [/^Electron$/, { tile: `${SKILL}electron` }],
     [/^Capacitor$/, { logo: `${BRAND}capacitor` }],
@@ -1100,7 +1105,10 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             skill("NestJS", "nest"),
             { label: "TypeORM", icon: { logo: `${BRAND}typeorm` } },
             skill("PostgreSQL", "postgres"),
-            { label: "MSSQL", icon: { word: "MSSQL" } },
+            { label: "MSSQL", icon: { logo: `${DEVICON}microsoftsqlserver/microsoftsqlserver-plain.svg` } },
+            skill("C#", "cs"),
+            skill(".NET", "dotnet"),
+            { label: "ASP.NET Core", icon: { tile: `${TECH_ICON}_net_core.png` } },
             skill("Spring Boot", "spring"),
             skill("Java", "java"),
             skill("Kotlin", "kotlin"),
