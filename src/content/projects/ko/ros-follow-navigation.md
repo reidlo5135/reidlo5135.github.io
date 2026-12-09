@@ -173,7 +173,7 @@ flowchart LR
 
 `follow_visualization`은 Qt6 Widgets로 만든 단독 앱이다. 왼쪽은 로봇을 가운데 둔 LiDAR 탑뷰, 오른쪽은 검출 목록과 goal 설정이다. 물체 원이나 목록 줄을 눌러 고르고, 목표 거리·허용 오차·최대 속도·후진 허용을 정한 뒤 `Start Follow`를 누른다. `Stop Follow`는 액션 취소와 `/follow/stop` 요청을 함께 보낸다.
 
-ROS executor는 별도 스레드에서 돌고, 콜백은 받은 데이터를 스냅숏에 저장하기만 한다. 그리기는 Qt 스레드가 66ms마다 스냅숏을 복사해서 한다.
+ROS executor는 별도 스레드에서 돌고, 콜백은 받은 데이터를 스냅샷에 저장하기만 한다. 그리기는 Qt 스레드가 66ms마다 스냅샷을 복사해서 한다.
 
 [//]: # "그림: follow_visualization 창 — 왼쪽 LiDAR 탑뷰(선택한 물체 노랑, 추종 중인 대상 빨강), 오른쪽 Detected Objects 목록 · Follow Goal 폼 · Start/Stop 버튼"
 
