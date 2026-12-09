@@ -504,6 +504,55 @@ function fillOf({ flow }) {
 /** A layout's cost: its slides, and each one under half full again in part. */
 const scoreOf = (pages) => pages.length + HALF_COST * pages.filter((page) => fillOf(page) < HALF).length;
 
+/** How much larger than drawn a diagram may grow to fill its slide (its words would otherwise loom). */
+const DIAGRAM_GROWTH = 1.45;
+/** Room under a slide's content smaller than this is left alone. */
+const ROOM_LEFT = 24;
+
+/**
+ * Pictures and diagrams grown into the room left at the foot of their slide (jmkang 12-09: a screen shot
+ * alone on a slide sat small over a wide empty band). Once the layout is chosen - so the count of slides
+ * never changes - each figure on a slide, top to bottom, takes as much of what is left as its width
+ * allows: a picture up to the slide's width, a diagram up to DIAGRAM_GROWTH of its size. Never so that
+ * the slide spills.
+ */
+function grow(pages) {
+    for (const page of pages) {
+        const { flow } = page;
+        const spills = () => flow.scrollHeight > flow.clientHeight + 1;
+        const graphics = [...flow.querySelectorAll(".detail-wide figure img, .detail-wide figure svg, .detail-wide > img, .detail-wide > svg")].filter(
+            (graphic) => graphic.closest("table") === null && graphic.parentElement.closest("svg") === null,
+        );
+        for (const graphic of graphics) {
+            const room = (1 - fillOf(page)) * flow.clientHeight;
+            if (room < ROOM_LEFT || spills()) break;
+            const box = graphic.getBoundingClientRect();
+            if (box.height < 1 || box.width < 1) continue;
+            const aspect = graphic.matches("img") && graphic.naturalHeight > 0 ? graphic.naturalWidth / graphic.naturalHeight : box.width / box.height;
+            const across = graphic.closest(".detail-wide").getBoundingClientRect().width;
+            let most = across / aspect;
+            if (graphic.matches("svg")) most = Math.min(most, box.height * DIAGRAM_GROWTH);
+            let height = Math.floor(Math.min(most, box.height + room));
+            if (height <= box.height + 2) continue;
+            const drawn = graphic.style.cssText;
+            const draw = (tall) => {
+                graphic.style.height = `${tall}px`;
+                graphic.style.width = `${Math.floor(tall * aspect)}px`;
+                graphic.style.maxHeight = "none";
+                graphic.style.maxWidth = "100%";
+            };
+            draw(height);
+            // A caption that now wraps differently, or a row that grew past the room: back off by what spills.
+            for (let tries = 0; spills() && tries < 6; tries += 1) {
+                height = Math.floor(height - (flow.scrollHeight - flow.clientHeight) - 2);
+                if (height <= box.height) break;
+                draw(height);
+            }
+            if (spills() || height <= box.height) graphic.style.cssText = drawn;
+        }
+    }
+}
+
 /** Each picture loaded (or given up on after 20 s - it is then measured at the size it has). */
 const settled = (image) =>
     image.complete ? null : Promise.race([image.decode().catch(() => null), new Promise((done) => setTimeout(done, 20_000))]);
@@ -741,6 +790,7 @@ try {
             const project = document.getElementById(template.dataset.detail);
             if (project === null) continue;
             const pages = await layOutBest(project, stages[index]);
+            grow(pages);
             pages.forEach((page, at) => {
                 page.eyebrow.textContent = `${template.dataset.title} · ${korean ? "프로젝트 상세" : "Project page"} ${at + 1} / ${pages.length}`;
             });

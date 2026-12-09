@@ -260,12 +260,16 @@ const stillCaption = (shot: Shot): string =>
                                         </div>
                                     </div>
                                     <aside class="card who">
-                                        <img class="avatar" src={PROFILE.avatar} alt="" width="120" height="120" />
-                                        <h2>{PROFILE.name[lang]}</h2>
-                                        <p class="role">{PROFILE.role[lang]}</p>
-                                        <p class="label">
-                                            {PROFILE.company[lang]} · {PROFILE.location[lang]}
-                                        </p>
+                                        <div class="who-head">
+                                            <div class="who-name">
+                                                <h2>{PROFILE.name[lang]}</h2>
+                                                <p class="role">{PROFILE.role[lang]}</p>
+                                                <p class="label">
+                                                    {PROFILE.company[lang]} · {PROFILE.location[lang]}
+                                                </p>
+                                            </div>
+                                            <img class="avatar" src={PROFILE.avatar} alt="" width="150" height="150" />
+                                        </div>
                                         <ul class="links">
                                             <li>
                                                 <span class="label">{words.web}</span>
@@ -1322,10 +1326,26 @@ const stillCaption = (shot: Shot): string =>
         padding: 40px;
     }
 
+    /* The name on the left, the photo on the card's right (jmkang 12-09). */
+    .who-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        width: 100%;
+    }
+
+    .who-name {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
     .avatar {
-        width: 120px;
-        height: 120px;
-        margin-bottom: 14px;
+        flex: none;
+        width: 150px;
+        height: 150px;
         border: 2px solid var(--brand);
         border-radius: 50%;
         box-shadow: 0 0 24px rgba(4, 184, 225, 0.45);
