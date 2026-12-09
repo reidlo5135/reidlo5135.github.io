@@ -478,7 +478,7 @@ const stillCaption = (shot: Shot): string =>
                                                                             <img src={icon.logo} alt="" width="22" height="22" />
                                                                         </span>
                                                                     ) : (
-                                                                        <span class="tile drawn word">{icon.word}</span>
+                                                                        <span class="tile drawn word" aria-hidden="true">{icon.word}</span>
                                                                     )}
                                                                     <span class="name">{item}</span>
                                                                 </li>
@@ -563,7 +563,7 @@ const stillCaption = (shot: Shot): string =>
                                                                     <img src={item.icon.logo} alt="" width="28" height="28" />
                                                                 </span>
                                                             ) : (
-                                                                <span class="tile drawn word">{item.icon.word}</span>
+                                                                <span class="tile drawn word" aria-hidden="true">{item.icon.word}</span>
                                                             )}
                                                             <span class="name">{item.label}</span>
                                                         </li>
@@ -793,6 +793,53 @@ const stillCaption = (shot: Shot): string =>
             }
             };
             window.deckJoin(document.body);
+
+            // A tool's word tile ("NAV" over navigation2, "CAN" beside CAN) is a picture of the word: as text
+            // it went into the PDF's text layer, so a reader or an ATS read every tool twice ("NAV navigation2",
+            // "CAN CAN"). Chrome's PDF keeps the words of an SVG - inline or as an <img> - as text too, so the
+            // word is drawn on a canvas in the tile's own font and colour, at eight times its size, and the
+            // tile shows that picture where the word was: the same look, nothing to read. The print waits for
+            // the deck to be laid out (deck-details.js), long after this is done.
+            window.deckTiles = (async () => {
+                const SCALE = 8;
+                const tiles = [...document.querySelectorAll(".tile.word")].filter((tile) => tile.textContent.trim() !== "");
+                const fontOf = (style) => `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+                await Promise.all(tiles.map((tile) => document.fonts.load(fontOf(getComputedStyle(tile)), tile.textContent.trim()).catch(() => [])));
+                for (const tile of tiles) {
+                    const word = tile.textContent.trim();
+                    const style = getComputedStyle(tile);
+                    const range = document.createRange();
+                    range.selectNodeContents(tile);
+                    const box = range.getBoundingClientRect();
+                    if (box.width < 1 || box.height < 1) continue;
+                    const canvas = document.createElement("canvas");
+                    canvas.width = Math.ceil(box.width * SCALE);
+                    canvas.height = Math.ceil(box.height * SCALE);
+                    const pen = canvas.getContext("2d");
+                    if (pen === null) continue;
+                    pen.scale(SCALE, SCALE);
+                    pen.font = fontOf(style);
+                    pen.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
+                    pen.fillStyle = style.color;
+                    pen.textBaseline = "alphabetic";
+                    const metrics = pen.measureText(word);
+                    // The text's box is the font's ascent over its descent: the baseline sits the ascent down,
+                    // and the half-leading either side is the tile's centring, as before.
+                    const ascent = metrics.fontBoundingBoxAscent;
+                    const descent = metrics.fontBoundingBoxDescent;
+                    pen.fillText(word, 0, ascent + (box.height - ascent - descent) / 2);
+                    const picture = document.createElement("img");
+                    picture.alt = "";
+                    picture.src = canvas.toDataURL("image/png");
+                    picture.width = canvas.width;
+                    picture.height = canvas.height;
+                    picture.style.width = `${box.width}px`;
+                    picture.style.height = `${box.height}px`;
+                    picture.className = "word-picture";
+                    tile.replaceChildren(picture);
+                    await picture.decode().catch(() => null);
+                }
+            })();
         </script>
         <script is:inline src="/deck-details.js" type="module"></script>
     </body>
@@ -873,9 +920,9 @@ const stillCaption = (shot: Shot): string =>
         margin: 6px 0 22px;
     }
 
-    /* A whole-width part under its own headings (deck-details.js moves them out of the column): the
-       headings across the top, the part centred under them. */
-    .detail-wide:has(> :is(h4, h5, h6)) {
+    /* A whole-width part under its own headings (deck-details.js moves them out of the column, with a
+       short lead paragraph; or a cut table's "(계속)"): those across the top, the part centred under them. */
+    .detail-wide:has(> :is(h4, h5, h6, p)) {
         flex-direction: column;
         align-items: center;
     }
@@ -1021,29 +1068,6 @@ const stillCaption = (shot: Shot): string =>
         font-size: 16px;
     }
 
-    .detail-prose ul.adr {
-        padding: 14px 20px;
-        border: 1px solid rgba(4, 184, 225, 0.35);
-        border-radius: 10px;
-        background: rgba(255, 255, 255, 0.03);
-        list-style: none;
-    }
-
-    .detail-prose ul.adr > li {
-        position: relative;
-        padding-left: 8.5em;
-    }
-
-    .detail-prose ul.adr > li > strong:first-child {
-        position: absolute;
-        left: 0;
-        width: 8em;
-        color: var(--muted);
-        font-size: 16px;
-        /* "감수한 트레이드오프" is as wide as the box: wrapped, its second line fell under the card's border. */
-        white-space: nowrap;
-    }
-
     .detail-prose figure {
         margin: 0;
     }
@@ -1112,6 +1136,215 @@ const stillCaption = (shot: Shot): string =>
         font-size: 15px;
         line-height: 1.6;
         text-align: center;
+    }
+
+    /* A table moves whole to the next slide rather than print cut in two (deck-details.js paginates so;
+       this keeps Chrome's own page break from cutting one too). */
+    .detail-prose table {
+        break-inside: avoid;
+    }
+
+    /* The detail slides' words start at the panel's top without their heading's top cut off by the
+       column's clip: a little less room over them, and no margin on whatever comes first. */
+    .slide.detail .body {
+        padding-top: 24px;
+    }
+
+    .slide.detail .detail-flow > :first-child,
+    .slide.detail .detail-flow > :first-child > :first-child,
+    .slide.detail .detail-col > :first-child {
+        margin-top: 0;
+    }
+
+    /*
+     * Two themes in one deck (jmkang 12-09, Phase 1-A): the cover, the contents, a company and a project
+     * stay on the dark sky; the reading slides - a project's detail pages, and the executive summary, the
+     * summary and the UI showcase still to come - are light paper, easier to read and to print. The
+     * palette is set as the same custom properties the dark rules read, scoped to those slides, so every
+     * rule written with var(--text), var(--brand), var(--border)... follows on its own; what was written
+     * as a fixed dark colour is overridden below.
+     */
+    .slide {
+        /* Callouts (UiShowcase): a warning and a result, in each theme. */
+        --warn-bg: rgba(242, 101, 92, 0.12);
+        --warn-text: #f8a39c;
+        --result-bg: rgba(4, 184, 225, 0.12);
+        --result-text: #7dd8ef;
+        --panel: rgba(12, 16, 23, 0.9);
+        --label-bg: rgba(8, 11, 18, 0.85);
+    }
+
+    .slide:is(.detail, .exec, .summary, .showcase) {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #475569;
+        --brand: #037b96;
+        --brand-soft: rgba(3, 123, 150, 0.08);
+        --warn-bg: #fef2f2;
+        --warn-text: #b91c1c;
+        --result-bg: #f0f9ff;
+        --result-text: #0369a1;
+        --panel: #ffffff;
+        --label-bg: transparent;
+        --flow-box: #ffffff;
+        color-scheme: light;
+        color: var(--text);
+    }
+
+    /* Paper, not sky: the slide's ground is plain, the content panel a white sheet on it. */
+    .slide:is(.detail, .exec, .summary, .showcase) .sky {
+        background: var(--bg);
+    }
+
+    /* A hairline, not a shadow: Chrome prints a blurred shadow as a picture of its own - two full-slide
+       greyscale images on every light slide, the PDF two and a half times its size (12-09). */
+    .slide:is(.detail, .exec, .summary, .showcase) .body {
+        border-color: #cbd5e1;
+    }
+
+    /* Held low (:where) so a part's own label colour - a decision card's, say - still wins over it. */
+    :where(.slide:is(.detail, .exec, .summary, .showcase)) .detail-prose strong {
+        color: var(--text);
+    }
+
+    .slide:is(.detail, .exec, .summary, .showcase) .detail-prose :not(pre) > code {
+        background: #f1f5f9;
+        color: #0f172a;
+    }
+
+    /* Highlighted code keeps its own dark block (Shiki writes its colours on it); plain code goes light. */
+    .slide:is(.detail, .exec, .summary, .showcase) .detail-prose pre:not([style]) {
+        background: var(--surface-2);
+    }
+
+    .slide:is(.detail, .exec, .summary, .showcase) .detail-prose th {
+        background: #f1f5f9;
+        color: var(--text);
+    }
+
+    .slide:is(.detail, .exec, .summary, .showcase) .detail-prose td {
+        background: var(--surface);
+    }
+
+    .slide:is(.detail, .exec, .summary, .showcase) .detail-prose ul.brief > li {
+        background: var(--surface-2);
+    }
+
+    /* A screenshot (most are dark) sits on the paper in a hairline frame (no shadow: see .body above). */
+    .slide:is(.detail, .exec, .summary, .showcase) .detail-picture img {
+        border: 1px solid var(--border);
+    }
+
+    /*
+     * A decision record (deck-details.js turns each "결정 기록" list into one): a light card of three
+     * stacked parts - the question, the basis, the trade-off accepted - each under its small label (the
+     * page's own lead word, or the part's name where the page gives none). Never cut across slides.
+     */
+    .adr-card {
+        display: flex;
+        flex-direction: column;
+        margin: 0 0 16px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        break-inside: avoid;
+    }
+
+    .adr-card > div {
+        padding: 12px 20px 14px;
+        font-size: 0.95em;
+        line-height: 1.65;
+    }
+
+    .adr-card > div + div {
+        border-top: 1px solid var(--border);
+    }
+
+    .adr-card .adr-line,
+    .adr-card .adr-line > p {
+        margin: 0;
+    }
+
+    .adr-card .adr-line + .adr-line,
+    .adr-card .adr-line > p + p {
+        margin-top: 6px;
+    }
+
+    /* The question leads: the text's own colour and weight, on the brand's faint tint. */
+    .adr-card .adr-q {
+        background: var(--brand-soft);
+        color: var(--text);
+        font-weight: 600;
+    }
+
+    .adr-card .adr-why {
+        color: var(--text);
+    }
+
+    .adr-card .adr-trade {
+        color: var(--muted);
+    }
+
+    /* The part's small label: the page's lead word in bold, set on a line of its own. */
+    .adr-card .adr-label {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--brand);
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+    }
+
+    /* A section that pointed to another tab of the web page: one line to the page instead, as a badge. */
+    .web-ref {
+        display: flex;
+        width: fit-content;
+        max-width: 100%;
+        margin: 4px 0 14px;
+        padding: 3px 12px;
+        border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--border));
+        border-radius: 999px;
+        background: var(--brand-soft);
+        color: var(--brand);
+        font-family: var(--mono);
+        font-size: 14px;
+        line-height: 1.6;
+        letter-spacing: 0.02em;
+        overflow-wrap: anywhere;
+    }
+
+    .web-ref a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    /* What a table cut over two slides is the rest of, over its second part. */
+    .detail-wide > .detail-continued {
+        align-self: stretch;
+        margin: 0 0 10px;
+        color: var(--muted);
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    /* A section's short opening over its whole-width block (deck-details.js) keeps a column's measure. */
+    .detail-wide > p:not(.detail-continued) {
+        align-self: flex-start;
+        max-width: calc((100% - 64px) / 2);
+    }
+
+    /* A code chip just inside a bracket: no padding on that side, or the bracket stands apart ("( js-yaml )"). */
+    .detail-prose code.by-open {
+        padding-left: 2px;
+    }
+
+    .detail-prose code.by-close {
+        padding-right: 2px;
     }
 </style>
 
@@ -1236,7 +1469,7 @@ const stillCaption = (shot: Shot): string =>
     .bar .label {
         padding: 2px 8px;
         border-radius: 6px;
-        background: rgba(8, 11, 18, 0.85);
+        background: var(--label-bg);
     }
 
     .bar .label {
@@ -1262,7 +1495,7 @@ const stillCaption = (shot: Shot): string =>
         padding: 32px 40px;
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
-        background: rgba(12, 16, 23, 0.9);
+        background: var(--panel);
     }
 
     .eyebrow {

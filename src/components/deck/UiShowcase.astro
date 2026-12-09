@@ -1,0 +1,308 @@
+---
+// A screen of the product at a slide's size (the deck's .slide.showcase, light): the screenshot takes about
+// two thirds of the slide - 68% of the width with the callouts on its right, or 68% of the height with
+// them under it - and up to three callouts say what to look at. A callout may pin itself to a spot on the
+// screen (`at`, in percent), drawn as its number over the picture. Work that is under NDA carries the
+// "Confidential · 채용 심사 전용" badge over the picture, at its top or its bottom.
+//
+// Phase 1-A: the component and its look only; Phase 1-B places it on slides.
+import type { Lang } from "../../i18n";
+
+/** How a callout reads: a plain note, a warning (what went wrong, what to watch), or a result. */
+export type CalloutTone = "note" | "warn" | "result";
+
+export interface ShowcaseCallout {
+    readonly title: string;
+    readonly body?: string;
+    readonly tone?: CalloutTone;
+    /** Where on the screenshot the callout points, in percent from its top left; drawn as the callout's number. */
+    readonly at?: { readonly x: number; readonly y: number };
+}
+
+interface Props {
+    readonly src: string;
+    readonly alt: string;
+    /** Up to three; any past the third are left out (a slide reads three at most). */
+    readonly callouts?: readonly ShowcaseCallout[];
+    /** The callouts beside the picture (default) or under it. */
+    readonly calloutsAt?: "right" | "bottom";
+    /** The "Confidential · 채용 심사 전용" badge over the picture, at its top or bottom; none when left out. */
+    readonly confidential?: "top" | "bottom";
+    readonly caption?: string;
+    readonly lang?: Lang;
+    /** The screenshot's own size (default the site's 2160 × 1350): the frame takes its proportions, and a pin's percent is of it. */
+    readonly width?: number;
+    readonly height?: number;
+}
+
+const MOST_CALLOUTS: number = 3;
+const { src, alt, callouts = [], calloutsAt = "right", confidential, caption, lang = "ko", width = 2160, height = 1350 }: Props = Astro.props;
+const shown: readonly ShowcaseCallout[] = callouts.slice(0, MOST_CALLOUTS);
+const badge: string = lang === "ko" ? "Confidential · 채용 심사 전용" : "Confidential · for hiring review only";
+const toneLabel: Record<CalloutTone, string> =
+    lang === "ko" ? { note: "포인트", warn: "주의", result: "결과" } : { note: "Note", warn: "Watch", result: "Result" };
+---
+
+<figure class:list={["ui-showcase", calloutsAt, { bare: shown.length === 0 }]}>
+    <div class="ui-shot">
+        {/* The picture at its own proportions, as large as the frame allows: a pin's percent is the picture's. */}
+        <div class="ui-canvas" style={`--ratio: ${width / height}`}>
+            <img src={src} alt={alt} width={width} height={height} loading="eager" decoding="sync" />
+            {
+                shown.map((callout: ShowcaseCallout, index: number) =>
+                    callout.at === undefined ? null : (
+                        <span class:list={["ui-pin", callout.tone ?? "note"]} style={`left: ${callout.at.x}%; top: ${callout.at.y}%`} aria-hidden="true">
+                            {index + 1}
+                        </span>
+                    ),
+                )
+            }
+            {
+                confidential !== undefined && (
+                    <span class:list={["ui-badge", confidential]}>
+                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                            <path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.6" />
+                            <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" />
+                        </svg>
+                        {badge}
+                    </span>
+                )
+            }
+        </div>
+    </div>
+    {
+        shown.length > 0 && (
+            <ol class="ui-callouts">
+                {shown.map((callout: ShowcaseCallout, index: number) => (
+                    <li class:list={["ui-callout", callout.tone ?? "note"]}>
+                        <span class="ui-num" aria-hidden="true">
+                            {index + 1}
+                        </span>
+                        <div class="ui-words">
+                            <span class="ui-tone">{toneLabel[callout.tone ?? "note"]}</span>
+                            <strong>{callout.title}</strong>
+                            {callout.body !== undefined && <p>{callout.body}</p>}
+                        </div>
+                    </li>
+                ))}
+            </ol>
+        )
+    }
+    {caption !== undefined && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+    .ui-showcase {
+        display: grid;
+        gap: 18px 32px;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        margin: 0;
+    }
+
+    /* Beside: the picture 68% of the width and the whole height; the caption under both. */
+    .ui-showcase.right {
+        grid-template-columns: minmax(0, 68fr) minmax(0, 32fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    /* Under: the picture the whole width and 68% of the height, the callouts side by side below it. */
+    .ui-showcase.bottom {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 68fr) minmax(0, 32fr) auto;
+    }
+
+    .ui-showcase.bare {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    /* The picture's area; the picture itself sits in its middle, framed (.ui-canvas). */
+    .ui-shot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        min-height: 0;
+    }
+
+    .ui-shot {
+        container-type: size;
+    }
+
+    .ui-canvas {
+        position: relative;
+        width: min(100cqw, 100cqh * var(--ratio));
+        aspect-ratio: var(--ratio);
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface-2);
+    }
+
+    .ui-canvas img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    /* A callout's number on the spot it points to. */
+    .ui-pin {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        transform: translate(-50%, -50%);
+        border: 2px solid #ffffff;
+        border-radius: 50%;
+        background: var(--brand);
+        /* A ring, not a blurred shadow: Chrome prints a blur as a picture of its own (PDF size). */
+        box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.35);
+        color: #ffffff;
+        font-family: var(--mono);
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .ui-pin.warn {
+        background: var(--warn-text);
+    }
+
+    .ui-pin.result {
+        background: var(--result-text);
+    }
+
+    .ui-badge {
+        position: absolute;
+        right: 16px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 14px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.88);
+        color: #f8fafc;
+        font-family: var(--mono);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+    }
+
+    .ui-badge.top {
+        top: 16px;
+    }
+
+    .ui-badge.bottom {
+        bottom: 16px;
+    }
+
+    .ui-callouts {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+        min-width: 0;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .bottom .ui-callouts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-content: start;
+        align-items: stretch;
+    }
+
+    .ui-callout {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 14px;
+        padding: 16px 20px;
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--brand);
+        border-radius: 10px;
+        background: var(--surface);
+    }
+
+    .ui-callout.warn {
+        border-left-color: var(--warn-text);
+        background: var(--warn-bg);
+    }
+
+    .ui-callout.result {
+        border-left-color: var(--result-text);
+        background: var(--result-bg);
+    }
+
+    .ui-num {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--brand);
+        color: #ffffff;
+        font-family: var(--mono);
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .warn .ui-num {
+        background: var(--warn-text);
+    }
+
+    .result .ui-num {
+        background: var(--result-text);
+    }
+
+    .ui-words {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .ui-tone {
+        color: var(--brand);
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+    }
+
+    .warn .ui-tone {
+        color: var(--warn-text);
+    }
+
+    .result .ui-tone {
+        color: var(--result-text);
+    }
+
+    .ui-words strong {
+        color: var(--text);
+        font-size: 20px;
+        line-height: 1.4;
+    }
+
+    .ui-words p {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.6;
+    }
+
+    figcaption {
+        grid-column: 1 / -1;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.6;
+        text-align: center;
+    }
+</style>

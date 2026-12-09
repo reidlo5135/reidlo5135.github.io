@@ -17,6 +17,38 @@ const two = (number) => String(number).padStart(2, "0");
 const HEADING = "h4, h5, h6";
 
 /**
+ * The slides drawn light (Deck.astro: page #f8fafc, cards #ffffff, words #0f172a, brand #037b96); every
+ * other kind - the cover, the contents, a company, a project - stays dark. A diagram is drawn in the colors
+ * of the slide it is on.
+ */
+const LIGHT_SLIDES = ".slide.detail, .slide.exec, .slide.summary, .slide.showcase";
+
+/**
+ * A decision card's labels (src/sections.mjs, CARD_LABELS.adr), Korean and English, and which of the
+ * card's three parts each goes in: the question; the basis (what else was on the table and why this);
+ * the trade-off accepted.
+ */
+const ADR_PARTS = {
+    "결정 질문": "adr-q",
+    Question: "adr-q",
+    "검토 대안": "adr-why",
+    Alternatives: "adr-why",
+    "선택 근거": "adr-why",
+    "Why this": "adr-why",
+    "감수한 트레이드오프": "adr-trade",
+    "Trade-off": "adr-trade",
+};
+
+/**
+ * A sentence that only sends the reader to another tab of the project's web page ("…는 [설계](…) 탭에
+ * 정리했다.", "… 다른 탭에서 다룬다.", "…는 [개요](…) 탭에 있다."): there are no tabs on paper. Its ending
+ * alone is not enough - an app's own screen has tabs too ("… Map 탭에 있다.") - so it must also link to
+ * another page of the site, or name the tab as one of the page's (다른 · 해당 · 알고리즘 탭).
+ */
+const TAB_REFERENCE = [/탭(?:에|에서)\s*(?:정리했다|정리한다|다룬다|있다)\.$/, /\b(?:in|on|under) (?:the|its|this project's) [^.]*\btabs?\.$/i];
+const PAGE_TAB = /(?:다른|해당|알고리즘)\s*탭|\bother tabs?\b/i;
+
+/**
  * A body's page parts that take the slide's whole width rather than a column: figures, parts that ask for
  * it ([data-deck-wide]: the header's figures, kept whole on one row; 01's problem · goal · constraint cards), and tables but a short two-column one
  * (a page's closing 기술 table), which reads well in a column and fills one.
@@ -81,11 +113,146 @@ function leadOf(node) {
     return lead;
 }
 
+/** How many paragraphs, and how tall, a section's opening may be and still stand over its whole-width block. */
+const OPENING_PARAGRAPHS = 2;
+const OPENING_HEIGHT = 200;
+
+/**
+ * A row of words under a whole-width block, with no heading in it and shorter than this share of the
+ * slide, is the rest of the block's section ("2026-10-26에 … 확인했다." under the platform table): it is
+ * left in the left column, read straight on from the block, rather than shared out into two short
+ * columns that read as two separate things.
+ */
+const TAIL_ROW = 0.3;
+
 /** A table of this many rows or fewer is kept whole: cut, it reads as two small tables. */
 const SHORT_TABLE = 5;
 
 /** No page needs this many slides: past it the layout is going round in circles, so it stops loudly. */
 const MOST_SLIDES = 60;
+
+/**
+ * A decision written as a list (ul.adr: "**결정 질문** …", "**검토 대안** …", "**선택 근거** …", "**감수한
+ * 트레이드오프** …") as one card of three stacked parts (ADR_PARTS): div.adr-q, div.adr-why, div.adr-trade, each
+ * item a line of its part, its bold label kept (strong.adr-label). A part with no item (a decision with
+ * nothing traded off) is left out. The card is never cut: splitter() has no way to cut a div.
+ */
+function adrCard(list) {
+    const card = document.createElement("div");
+    card.className = "adr-card";
+    const parts = new Map();
+    for (const item of [...list.children]) {
+        const label = item.querySelector("strong");
+        const name = label?.textContent.trim().replace(/[:：]$/, "").trim() ?? "";
+        const kind = ADR_PARTS[name] ?? "adr-why";
+        if (!parts.has(kind)) {
+            const part = document.createElement("div");
+            part.className = kind;
+            parts.set(kind, part);
+        }
+        label?.classList.add("adr-label");
+        // A loose list's item holds paragraphs already: a div then, a paragraph cannot hold one.
+        const line = document.createElement(item.querySelector("p, ul, ol, table, pre, div") === null ? "p" : "div");
+        line.className = "adr-line";
+        line.append(...item.childNodes);
+        parts.get(kind).append(line);
+    }
+    for (const kind of ["adr-q", "adr-why", "adr-trade"]) if (parts.has(kind)) card.append(parts.get(kind));
+    return card;
+}
+
+/** Where every text node of `root` starts in its textContent, to find an offset's node. */
+function textNodesOf(root) {
+    const nodes = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let at = 0;
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        nodes.push({ node, start: at });
+        at += node.data.length;
+    }
+    return nodes;
+}
+
+/** The point at `offset` in `root`'s text, as a Range wants it. */
+function pointAt(nodes, offset) {
+    for (let index = nodes.length - 1; index >= 0; index -= 1) {
+        if (nodes[index].start <= offset) return { node: nodes[index].node, offset: Math.min(offset - nodes[index].start, nodes[index].node.data.length) };
+    }
+    return { node: nodes[0].node, offset: 0 };
+}
+
+/** A page of the site as the PDF shows it: host and path, no scheme, no closing slash (as Deck.astro's shown()). */
+const shownUrl = (url) => `${url.host}${url.pathname.replace(/\/$/, "")}`;
+
+/**
+ * Sentences that point at another tab of the page (TAB_REFERENCE) are taken out of the body - the PDF has
+ * no tabs - and each section that had one gets a single line in their place: p.web-ref, "웹 상세:" and one
+ * page as a link - the first tab page they named (/projects/res-planning/ for "[기획](…) 탭"; the others
+ * are a tab away from it), or the project's web page where they named none. One line, one link: two long
+ * addresses wrap the badge onto a second line and push the slide's last part on to a slide of its own.
+ * A page already given higher up in the project is not given again; a section left with nothing new gets
+ * no line. A paragraph left empty goes; the line takes the first one's place.
+ */
+function pointToWeb(stage, project) {
+    const home = project?.querySelector('a[href*="/projects/"]')?.href;
+    const slug = home === undefined ? undefined : /\/projects\/([^/]+)\/?/.exec(new URL(home).pathname)?.[1];
+    const fallback = slug === undefined ? undefined : new URL(`/projects/${slug}/`, site).href;
+    /** The section a body part is in: the ## heading (an h4 by now) last above it, or the body's top. */
+    const sectionOf = (block) => {
+        for (let at = block.previousElementSibling; at !== null; at = at.previousElementSibling) if (at.matches("h4")) return at;
+        return stage;
+    };
+    const given = new Set();
+    const lines = new Map();
+    for (const paragraph of [...stage.querySelectorAll("p")]) {
+        const text = paragraph.textContent;
+        // Where each sentence ends: a full stop (or ! ?) before a space or the end - not the dots in "0.1.8".
+        const ends = [...text.matchAll(/[.!?](?=\s|$)/g)].map((match) => match.index + 1);
+        const nodes = textNodesOf(paragraph);
+        if (nodes.length === 0) continue;
+        const dead = [];
+        ends.forEach((end, index) => {
+            const start = index === 0 ? 0 : ends[index - 1];
+            const sentence = text.slice(start, end).trim();
+            if (!TAB_REFERENCE.some((pattern) => pattern.test(sentence))) return;
+            const range = document.createRange();
+            const from = pointAt(nodes, start);
+            const to = pointAt(nodes, end);
+            range.setStart(from.node, from.offset);
+            range.setEnd(to.node, to.offset);
+            const pages = [...paragraph.querySelectorAll('a[href*="/projects/"]')]
+                .filter((link) => range.intersectsNode(link))
+                .map((link) => new URL(link.getAttribute("href").replace(/\/?(#.*)?$/, "/"), site).href);
+            if (pages.length === 0 && !PAGE_TAB.test(sentence)) return;
+            dead.push({ range, pages });
+        });
+        if (dead.length === 0) continue;
+        const pages = dead.flatMap((one) => one.pages);
+        // Taken out from the last, so the ranges before it still point where they did.
+        for (const { range } of [...dead].reverse()) range.deleteContents();
+        const block = paragraph.closest(".detail-stage > *") ?? paragraph;
+        const section = sectionOf(block);
+        const target = pages.find((page) => !given.has(page)) ?? (pages.length === 0 && fallback !== undefined && !given.has(fallback) ? fallback : undefined);
+        if (target !== undefined && !lines.has(section)) {
+            given.add(target);
+            const line = document.createElement("p");
+            line.className = "web-ref";
+            const link = document.createElement("a");
+            link.href = target;
+            link.textContent = shownUrl(new URL(target));
+            line.append(korean ? "웹 상세:\u00a0" : "Web page:\u00a0", link);
+            lines.set(section, line);
+            block.after(line);
+        }
+        if (paragraph.textContent.trim() === "") {
+            paragraph.remove();
+        } else {
+            const left = textNodesOf(paragraph);
+            left[0].node.data = left[0].node.data.trimStart();
+            left.at(-1).node.data = left.at(-1).node.data.trimEnd();
+        }
+    }
+}
 
 /** The page body taken out of its template, made ready to measure: off screen at a column's width. */
 async function stageOf(template) {
@@ -151,6 +318,13 @@ async function stageOf(template) {
         code.parentElement.replaceWith(figure);
     }
     for (const rule of stage.querySelectorAll(":scope > hr")) rule.remove();
+    for (const list of [...stage.querySelectorAll("ul.adr")]) list.replaceWith(adrCard(list));
+    pointToWeb(stage, document.getElementById(template.dataset.detail));
+    // A code chip's padding opens a gap inside the bracket it sits in ("( js-yaml )"): on that side it goes.
+    for (const code of stage.querySelectorAll(":not(pre) > code")) {
+        if (/[(\[（]$/.test(code.previousSibling?.textContent ?? "")) code.classList.add("by-open");
+        if (/^[)\]）]/.test(code.nextSibling?.textContent ?? "")) code.classList.add("by-close");
+    }
     // A section the page has not written yet (only its heading) is left out of the deck.
     for (const heading of [...stage.querySelectorAll(":scope > h4, :scope > h5")]) {
         const after = heading.nextElementSibling;
@@ -169,16 +343,10 @@ async function stageOf(template) {
     return stage;
 }
 
-/** Draws the diagrams of every stage at once, in the deck's dark colors. */
-async function drawDiagrams() {
-    if (document.querySelector(".detail-stage figure.mermaid") === null) return;
-    const { default: mermaid } = await import(MERMAID_URL);
-    mermaid.initialize({
-        startOnLoad: false,
-        theme: "base",
-        fontFamily: "Pretendard, \"DejaVu Sans\", system-ui, sans-serif",
-        flowchart: { htmlLabels: true },
-        themeCSS: ".edgeLabel, .edgeLabel p, .edgeLabel span { color: #e6ecf0; } .cluster-label span, .cluster-label p { color: #c9d3da; } .nodeLabel, .node .label, .node foreignObject div { color: #f3f6f8; } .flowchart-link { stroke-width: 1.6px; } .node rect, .node polygon, .node circle, .node path { stroke-width: 1.4px; } .labelBkg:has(p) { background-color: #2a3640 !important; padding: 1px 8px; border-radius: 4px; }",
+/** The diagrams' colors on a dark slide and on a light one (LIGHT_SLIDES), for mermaid's "base" theme. */
+const DIAGRAM_THEMES = {
+    dark: {
+        themeCSS: ".edgeLabel, .edgeLabel p, .edgeLabel span { color: #e6ecf0; } .cluster-label span, .cluster-label p { color: #c9d3da; } .nodeLabel, .node .label, .node foreignObject div { color: #f3f6f8; } .flowchart-link { stroke-width: 1.6px; } .node rect, .node polygon, .node circle, .node path { stroke-width: 1.4px; } .labelBkg:has(p) { background-color: #2a3640 !important; padding: 1px 8px; border-radius: 4px; } .cluster-label foreignObject div { max-width: none !important; white-space: nowrap !important; }",
         themeVariables: {
             fontSize: "15px",
             background: "#0b0e10",
@@ -198,8 +366,74 @@ async function drawDiagrams() {
             noteBorderColor: "#f0b429",
             noteTextColor: "#f3f6f8",
         },
-    });
-    await mermaid.run({ querySelector: ".detail-stage figure.mermaid", suppressErrors: true });
+    },
+    light: {
+        themeCSS: ".edgeLabel, .edgeLabel p, .edgeLabel span { color: #334155; } .cluster-label span, .cluster-label p { color: #475569; } .nodeLabel, .node .label, .node foreignObject div { color: #0f172a; } .flowchart-link { stroke-width: 1.6px; } .node rect, .node polygon, .node circle, .node path { stroke-width: 1.4px; } .labelBkg:has(p) { background-color: #f1f5f9 !important; padding: 1px 8px; border-radius: 4px; } .cluster-label foreignObject div { max-width: none !important; white-space: nowrap !important; }",
+        themeVariables: {
+            fontSize: "15px",
+            background: "#ffffff",
+            primaryColor: "#f0f9ff",
+            primaryBorderColor: "#037b96",
+            primaryTextColor: "#0f172a",
+            textColor: "#0f172a",
+            lineColor: "#475569",
+            secondaryColor: "#f1f5f9",
+            tertiaryColor: "#f8fafc",
+            clusterBkg: "#f8fafc",
+            clusterBorder: "#cbd5e1",
+            titleColor: "#0f172a",
+            edgeLabelBackground: "#f1f5f9",
+            attributeBackgroundColorOdd: "#ffffff",
+            attributeBackgroundColorEven: "#f8fafc",
+            actorBkg: "#f0f9ff",
+            actorBorder: "#037b96",
+            actorTextColor: "#0f172a",
+            actorLineColor: "#94a3b8",
+            signalColor: "#475569",
+            signalTextColor: "#0f172a",
+            labelBoxBkgColor: "#f0f9ff",
+            labelBoxBorderColor: "#037b96",
+            labelTextColor: "#0f172a",
+            loopTextColor: "#0f172a",
+            activationBkgColor: "#e0f2fe",
+            activationBorderColor: "#037b96",
+            noteBkgColor: "#fffbeb",
+            noteBorderColor: "#d97706",
+            noteTextColor: "#0f172a",
+        },
+    },
+};
+
+/**
+ * Whether a diagram is drawn in the light colors: on a light slide, or - a page body's diagram, drawn off
+ * screen before it is laid out - bound for one, since a project page's slides are light (.slide.detail).
+ */
+const onLight = (figure) => {
+    const slide = figure.closest(".slide");
+    return slide === null ? figure.closest(".detail-stage") !== null : slide.matches(LIGHT_SLIDES);
+};
+
+/** Draws the diagrams of every stage at once, each in the colors of the slide it goes on (DIAGRAM_THEMES). */
+async function drawDiagrams() {
+    const figures = [...document.querySelectorAll(".detail-stage figure.mermaid")];
+    if (figures.length === 0) return;
+    const { default: mermaid } = await import(MERMAID_URL);
+    for (const [shade, theme] of Object.entries(DIAGRAM_THEMES)) {
+        const nodes = figures.filter((figure) => onLight(figure) === (shade === "light"));
+        if (nodes.length === 0) continue;
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: "base",
+            fontFamily: "Pretendard, \"DejaVu Sans\", system-ui, sans-serif",
+            // Room inside each box and under a group's title, so a label never touches its border or the
+            // first box of the group (the clipped and overlapping diagrams of the 12-08 print). A box's words
+            // wrap only past 360px, and a group's title never (themeCSS): a title wrapped to two lines ran
+            // into the group nested under it.
+            flowchart: { htmlLabels: true, padding: 18, subGraphTitleMargin: { top: 8, bottom: 12 }, wrappingWidth: 360 },
+            ...theme,
+        });
+        await mermaid.run({ nodes, suppressErrors: true });
+    }
     // A diagram is drawn at most at its own size and scaled down to the slide's width.
     for (const svg of document.querySelectorAll(".detail-stage figure.mermaid svg")) {
         const natural = parseFloat(svg.style.maxWidth) || svg.getBoundingClientRect().width;
@@ -306,7 +540,7 @@ function layOut(project, stage, density, cap) {
             column().append(node);
             if (fits() || alone()) return;
             node.remove();
-            next(node.matches("ul, ol, table, pre"));
+            next(node.matches("ul, ol, table, pre, .adr-card"));
         }
     };
 
@@ -332,8 +566,15 @@ function layOut(project, stage, density, cap) {
     const placeInColumn = (block) => {
         column().append(block);
         if (fits()) return;
+        // The paragraph that goes on from a whole-width block, still in its section (nothing between them:
+        // "버전마다 별도 브랜치…" under the timeline it explains), is not parted from it by layOutBest's hold
+        // on this slide - only by the slide's own foot.
+        const flowing = page.flow.scrollHeight <= page.flow.clientHeight + 1;
+        if (flowing && capped() && block.matches("p") && columns.at === 0 && column().firstElementChild === block && columns.row.previousElementSibling?.matches(".detail-wide")) return;
+        // A table goes on whole, unless it is taller than a whole column (then it is cut, as it must be).
+        const whole = block.matches("table") && block.getBoundingClientRect().height <= page.flow.clientHeight;
         block.remove();
-        const parts = splitter(block);
+        const parts = whole ? undefined : splitter(block);
         if (parts === undefined) {
             put(block);
             return;
@@ -387,18 +628,81 @@ function layOut(project, stage, density, cap) {
         page.flow.append(row);
     };
 
+    /**
+     * The opening of the section a whole-width block belongs to, where it ends `col`: its headings and the
+     * short paragraphs between them and the block ("흐름" · "작업이 지시되어 … 흐름이다." over the diagram).
+     * Left in a column they would read as the column's, with the block cutting across both under them
+     * (jmkang 12-09: the platform table under the right column's "단일 코드베이스" ran under the left one's
+     * list too). Only a short opening: a long one stays in the columns, and the block follows the words.
+     */
+    const openingOf = (col) => {
+        const headings = trailingHeadings(col);
+        if (headings.length > 0) return headings;
+        const words = [];
+        let at = col.lastElementChild;
+        while (at?.matches("p:not(.web-ref)") && words.length < OPENING_PARAGRAPHS) {
+            words.unshift(at);
+            at = at.previousElementSibling;
+        }
+        const run = [];
+        for (; at?.matches(HEADING); at = at.previousElementSibling) run.unshift(at);
+        if (run.length === 0 || words.length === 0) return [];
+        const tall = words.at(-1).getBoundingClientRect().bottom - words[0].getBoundingClientRect().top;
+        return tall <= OPENING_HEIGHT ? [...run, ...words] : [];
+    };
+
+    /**
+     * Whether a whole-width block, with the opening of its section over it, fits under the columns above
+     * as they stand without it (not yet shared out over both columns - a little taller, so a yes is sure),
+     * a picture or diagram allowed to shrink as much as placeWide lets it.
+     * Leaves the columns as they were; the block is left out of the stage, as placeWide takes it next.
+     */
+    const opensHere = (above, col, opening, block) => {
+        for (const part of opening) part.remove();
+        const emptied = above.querySelector(".detail-col > *") === null;
+        if (emptied) above.remove();
+        const trial = document.createElement("div");
+        trial.className = "detail-wide";
+        trial.append(...opening, block);
+        page.flow.append(trial);
+        // As placeWide would have it: a picture or diagram may give up a little of its height to stay.
+        const graphic = block.matches("table") ? null : block.matches("img, svg") ? block : block.querySelector("svg, img");
+        const over = page.flow.scrollHeight - page.flow.clientHeight;
+        const most = graphic === null ? 0 : graphic.matches("svg") ? DIAGRAM_SHRINK : 0.25;
+        const fitting = fits() || (graphic !== null && !capped() && over <= graphic.getBoundingClientRect().height * most);
+        trial.remove();
+        if (emptied) page.flow.append(above);
+        col.append(...opening);
+        return fitting;
+    };
+
+    /** The section's heading a block of it is under: the last heading laid out before it. */
+    let heading;
+
+    /** "… (계속)" over the part of a table that goes on to the next slide: what it is the rest of. */
+    const continued = () => {
+        const caption = document.createElement("p");
+        caption.className = "detail-continued";
+        const title = heading?.textContent.trim();
+        caption.textContent = title === undefined || title === "" ? (korean ? "(계속)" : "(continued)") : `${title} ${korean ? "(계속)" : "(continued)"}`;
+        return caption;
+    };
+
     /** A whole-width block under what is on the slide, or atop a new one; a picture shrinks to the room. */
     const placeWide = (block) => {
-        // The headings that end the words above it are its own (a "구성" over its diagram): they come out of
-        // the column and stand over it, across the same width (a lead line under them stays in the column:
-        // moved too, it makes the part taller and sends more of them on to a slide of their own). The words
-        // above are then done: shared out over both columns now, as they will print, so the room under them
-        // is measured right.
+        // The opening of its section that ends the words above it is its own (a "구성" over its diagram, or
+        // a heading and its short lead paragraph): it comes out of the column and stands over the block,
+        // across the same width, its words at a column's measure. The words above are then done: shared out
+        // over both columns now, as they will print, so the room under them is measured right.
         const above = page.flow.lastElementChild;
         let titles = [];
         if (above?.matches(".detail-cols")) {
             const last = [...above.querySelectorAll(":scope > .detail-col")].reverse().find((col) => col.childElementCount > 0);
-            titles = last === undefined ? [] : trailingHeadings(last);
+            const opening = last === undefined ? [] : openingOf(last);
+            // Words of the opening go over the block only where the lot fits under what is on the slide:
+            // otherwise they stay at the foot of the columns and the block goes on to the next slide on its
+            // own, as before (moved along, they would leave this slide short by a whole section).
+            titles = opening.some((part) => !part.matches(HEADING)) && !opensHere(above, last, opening, block) ? trailingHeadings(last) : opening;
             for (const title of titles) title.remove();
             if (above.querySelector(".detail-col > *") === null) above.remove();
             else balance(above);
@@ -428,24 +732,36 @@ function layOut(project, stage, density, cap) {
             graphic.style.maxWidth = natural > 0 ? `min(100%, ${natural}px)` : "100%";
             return fits();
         };
-        // Room for most of it under the words: a little smaller rather than a new slide. Where moving it on
-        // would leave this slide half empty, a diagram (drawn in lines, it reads smaller) may lose up to half
-        // its height and a picture two fifths.
-        if (shrink(0.25)) return;
+        // Room for most of it under the words: a little smaller rather than a new slide. A diagram's words
+        // shrink with it, so it gives up at most DIAGRAM_SHRINK of its height (measured as drawn, at the
+        // slide's width) and otherwise goes on to the next slide whole - never drawn small enough to be
+        // unreadable, nor left to clip. Where moving a picture on would leave this slide half empty, it may
+        // lose up to two fifths.
+        const diagram = graphic?.matches("svg") === true;
+        if (shrink(diagram ? DIAGRAM_SHRINK : 0.25)) return;
         if (graphic !== null) graphic.style.cssText = drawn;
-        if (graphic !== null && before < HALF && shrink(graphic.matches("svg") ? 0.5 : 0.4)) return;
+        if (graphic !== null && !diagram && before < HALF && shrink(0.4)) return;
         if (graphic !== null) graphic.style.cssText = drawn;
-        // A long table starts here when a good part of the slide is left, and goes on over the next.
+        // A table goes on whole to the next slide; only one taller than a whole slide is cut, starting here
+        // when a good part of the slide is left.
         const room = page.flow.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
-        const splitHere = block.matches("table") && room > page.flow.clientHeight * 0.3;
+        const mustCut = block.matches("table") && row.getBoundingClientRect().height > page.flow.clientHeight;
+        const splitHere = mustCut && room > page.flow.clientHeight * 0.3;
         if (row !== page.flow.firstElementChild && !splitHere) {
             carryOn(row);
             if (fits()) return;
         }
+        // Alone atop a slide of its own and still too tall - a diagram or picture taller than a whole
+        // slide - it is drawn to the slide's height, however small that makes it: the one place the
+        // DIAGRAM_SHRINK floor gives way, since the only other way is to clip it.
         if (graphic !== null) {
             shrink(1);
             return;
         }
+        // A table that fits a slide stays whole where the slide is only held short (layOutBest's share):
+        // past the hold, not past the slide. Where it does spill - carried on with its lead line and headings,
+        // the lot is taller than the slide - it is cut after all.
+        if (block.matches("table") && !mustCut && (fits() || capped())) return;
         const parts = splitter(block);
         if (parts === undefined) return;
         block.remove();
@@ -470,7 +786,7 @@ function layOut(project, stage, density, cap) {
                 again.className = "detail-wide";
                 page.flow.append(again);
                 part = parts.make();
-                again.append(part);
+                again.append(...(block.matches("table") ? [continued()] : []), part);
             }
             for (const one of moving) parts.add(part, one);
             placed = moving.length;
@@ -479,6 +795,7 @@ function layOut(project, stage, density, cap) {
 
     turn();
     for (const block of [...stage.children]) {
+        if (block.matches(HEADING)) heading = block;
         if (isWide(block)) placeWide(block);
         else placeInColumn(block);
     }
@@ -504,6 +821,12 @@ function fillOf({ flow }) {
 /** A layout's cost: its slides, and each one under half full again in part. */
 const scoreOf = (pages) => pages.length + HALF_COST * pages.filter((page) => fillOf(page) < HALF).length;
 
+/**
+ * How much of its height a diagram may lose to stay under the words above it, measured from its size as
+ * set at the slide's width (already smaller than drawn where it is wider than the slide). Past that it
+ * starts the next slide; only there, alone and taller than a whole slide, is it drawn smaller still.
+ */
+const DIAGRAM_SHRINK = 0.2;
 /** How much larger than drawn a diagram may grow to fill its slide (its words would otherwise loom). */
 const DIAGRAM_GROWTH = 1.45;
 /** Room under a slide's content smaller than this is left alone. */
@@ -616,6 +939,16 @@ function balance(row) {
     const [left, right] = row.querySelectorAll(":scope > .detail-col");
     const flow = row.closest(".detail-flow");
     const spills = () => flow !== null && flow.scrollHeight > flow.clientHeight + 1;
+    // The short rest of a whole-width block's section (TAIL_ROW) stays one column, read on from the block.
+    if (
+        row.previousElementSibling?.matches(".detail-wide") &&
+        right.childElementCount === 0 &&
+        row.querySelector(HEADING) === null &&
+        flow !== null &&
+        left.getBoundingClientRect().height < flow.clientHeight * TAIL_ROW
+    ) {
+        return;
+    }
     // Headings alone on the right (they head what comes next) count as an empty column: they go back to the
     // end of the left one, and over again with the words below.
     if (right.childElementCount > 0 && [...right.children].every((kid) => kid.matches(HEADING))) left.append(...right.children);
@@ -680,9 +1013,9 @@ function splitter(block) {
         const start = Number(block.getAttribute("start") ?? 1);
         let count = 0;
         return {
-            // No item left alone at the foot of a column, nor carried alone to the next; a decision card
-            // (ul.adr: question, alternatives, reason, trade-off) is never cut at all.
-            keep: block.matches("ul.adr") ? block.childElementCount : 2,
+            // No item left alone at the foot of a column, nor carried alone to the next. (A decision card is
+            // a div.adr-card by now - adrCard() - and is never cut.)
+            keep: 2,
             units: [...block.children],
             make: () => {
                 const list = block.cloneNode(false);
@@ -800,6 +1133,11 @@ try {
         // Only the slides stay: what the diagram library leaves in the page would print as a blank last page.
         for (const stray of [...document.body.children]) if (!stray.matches("section, script, template, style, link")) stray.remove();
     }
+    // The tools' word tiles drawn as pictures (Deck.astro, window.deckTiles): the print must not catch a
+    // tile still holding its word as text - "NAV navigation2" again in the PDF's text layer.
+    await window.deckTiles;
+    const worded = [...document.querySelectorAll(".tile.word")].filter((tile) => tile.querySelector("img.word-picture") === null && tile.textContent.trim() !== "");
+    if (worded.length > 0) throw new Error(`${worded.length} tool word tile(s) still text, not a picture: ${worded.map((tile) => tile.textContent.trim()).join(", ")}`);
     root.dataset.deck = "ready";
 } catch (error) {
     // Said on the page, so the print stops rather than ship a deck without its project pages.

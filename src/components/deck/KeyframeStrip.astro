@@ -1,0 +1,211 @@
+---
+// A clip, as paper can show it: three stills from it in a row - before, the work in progress, the result -
+// each 16:9 under its step's name with one line of caption, an arrow between them. Where the clip is online,
+// a badge under the row links to it (with its QR code, when there is one), since the PDF cannot play it.
+//
+// Phase 1-A: the component and its look only; Phase 1-B places it on slides.
+import type { Lang } from "../../i18n";
+
+export interface Keyframe {
+    readonly src: string;
+    readonly alt: string;
+    /** One line: what the still shows. */
+    readonly caption: string;
+}
+
+/** The clip online: its address, the badge's words, and a QR code picture of the address if there is one. */
+export interface KeyframeVideo {
+    readonly href: string;
+    readonly label?: string;
+    readonly qr?: string;
+}
+
+interface Props {
+    readonly frames: readonly [Keyframe, Keyframe, Keyframe];
+    /** The three steps' names; by default 이전 · 과정 · 결과 (Before · Process · Result). */
+    readonly labels?: readonly [string, string, string];
+    readonly video?: KeyframeVideo;
+    readonly lang?: Lang;
+}
+
+const { frames, labels, video, lang = "ko" }: Props = Astro.props;
+const steps: readonly [string, string, string] = labels ?? (lang === "ko" ? ["이전", "과정", "결과"] : ["Before", "Process", "Result"]);
+const watch: string = video?.label ?? (lang === "ko" ? "영상 보기" : "Watch the clip");
+const shown = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+---
+
+<figure class="keyframe-strip">
+    <ol class="kf-row">
+        {
+            frames.map((frame: Keyframe, index: number) => (
+                <li class:list={["kf", { last: index === frames.length - 1 }]}>
+                    <span class="kf-step">
+                        <span class="kf-index">{String(index + 1).padStart(2, "0")}</span>
+                        {steps[index]}
+                    </span>
+                    <span class="kf-media">
+                        <span class="kf-frame">
+                            <img src={frame.src} alt={frame.alt} width="1920" height="1080" loading="eager" decoding="sync" />
+                        </span>
+                        {index < frames.length - 1 && (
+                            <svg class="kf-arrow" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                                <path d="M4 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        )}
+                    </span>
+                    <span class="kf-caption">{frame.caption}</span>
+                </li>
+            ))
+        }
+    </ol>
+    {
+        video !== undefined && (
+            <a class="kf-video" href={video.href}>
+                {video.qr !== undefined && <img class="kf-qr" src={video.qr} alt="" width="72" height="72" loading="eager" decoding="sync" />}
+                <span class="kf-video-words">
+                    <span class="kf-watch">
+                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                            <path d="M5 3.5v9l7-4.5z" fill="currentColor" />
+                        </svg>
+                        {watch}
+                    </span>
+                    <span class="kf-url">{shown(video.href)}</span>
+                </span>
+            </a>
+        )
+    }
+</figure>
+
+<style>
+    .keyframe-strip {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 22px;
+        width: 100%;
+        margin: 0;
+    }
+
+    .kf-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 48px;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .kf {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .kf-step {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        color: var(--text);
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .kf-index {
+        color: var(--brand);
+        font-family: var(--mono);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+    }
+
+    .kf.last .kf-step {
+        color: var(--brand);
+    }
+
+    .kf-frame {
+        display: block;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface-2);
+    }
+
+    .kf.last .kf-frame {
+        border-color: color-mix(in srgb, var(--brand) 55%, var(--border));
+    }
+
+    .kf-frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .kf-caption {
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.55;
+    }
+
+    .kf-media {
+        position: relative;
+        display: block;
+    }
+
+    /* The arrow to the next still, in the middle of the gap, level with the frames' middle. */
+    .kf-arrow {
+        position: absolute;
+        top: 50%;
+        right: -38px;
+        transform: translateY(-50%);
+        color: var(--brand);
+    }
+
+    .kf-video {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 8px 18px 8px 8px;
+        border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--border));
+        border-radius: 12px;
+        background: var(--brand-soft, rgba(4, 184, 225, 0.14));
+        color: var(--brand);
+        text-decoration: none;
+    }
+
+    .kf-video:not(:has(.kf-qr)) {
+        padding: 6px 16px;
+        border-radius: 999px;
+    }
+
+    .kf-qr {
+        width: 72px;
+        height: 72px;
+        border-radius: 6px;
+        background: #ffffff;
+    }
+
+    .kf-video-words {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .kf-watch {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .kf-url {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 14px;
+    }
+</style>
