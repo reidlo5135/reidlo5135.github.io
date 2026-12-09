@@ -1,0 +1,310 @@
+// The executive summary, pages p03-p05 (src/data/pdf-deck.ts PAGE_MAP): how I work - the spec chain, the
+// design principles and the AI workflow (p03); what failed, what it taught, and the skills (p04); the products
+// in order and the system they make up (p05). Every fact below is from the source named above its slide.
+import type { GroupSlides } from "../pdf-deck";
+
+export const slides: GroupSlides = {
+    // p03. Sources: src/profile.ts SPEC_CHAIN (intro, links), PRINCIPLES (title, where), AI_TEAM_INTRO,
+    // AI_PRACTICE (문서 기반 의사결정, 외부 영향 작업의 단계별 승인, 근거 기반 검증);
+    // src/content/projects/ko/res-planning.md "기획 산출물" (정본 6종, 8종 ID; the counts table: 기능 ID 72,
+    // 예외 ID 74), "결정 기록" (82건), "화면 설계 — Claude Design 브리프에서 구현까지" (불변 조건);
+    // res.md frontmatter kpis (GUI 테스트 코드 27,353줄); ros-amr-navigation.md frontmatter (단독 설계·구현,
+    // C++ 32,639줄, 테스트 제외); ros-vehicle-control.md frontmatter (can_manager 작성, 1,707줄).
+    "exec-method": {
+        layout: "two",
+        title: { ko: "명세에서 코드까지 — 일하는 방식", en: "From spec to code — how I work" },
+        top: [
+            {
+                kind: "lead",
+                text: {
+                    ko: "화면·기능·인터페이스·상태·예외를 8종 ID로 잇는 명세, 모든 결정과 근거는 문서와 커밋에 기록",
+                    en: "Specs that tie screens, features, interfaces, states and exceptions with eight kinds of ID; every decision and its reason kept in documents and commits",
+                },
+            },
+            {
+                kind: "flow",
+                steps: [
+                    { label: { ko: "화면", en: "Screen" }, sub: "02 Dashboard" },
+                    { label: { ko: "기능", en: "Feature" }, sub: "FNC-DASH-024" },
+                    { label: { ko: "인터페이스", en: "Interface" }, sub: "POST …/command" },
+                    { label: { ko: "상태", en: "State" }, sub: "STA ESTOP" },
+                    { label: { ko: "예외", en: "Exception" }, sub: "EXC-COMM-003" },
+                    { label: { ko: "코드", en: "Code" }, sub: "docs/06 → code", key: true },
+                ],
+            },
+            {
+                kind: "kpis",
+                items: [
+                    { value: { ko: "6종", en: "6" }, label: { ko: "정본 명세서 (화면·기능·REST·ROS·상태·예외)", en: "Canonical specs (screen to exception)" } },
+                    { value: "72", label: { ko: "기능 ID (FNC)", en: "Feature IDs (FNC)" } },
+                    { value: "74", label: { ko: "예외 ID (EXC)", en: "Exception IDs (EXC)" } },
+                    { value: { ko: "82건", en: "82" }, label: { ko: "결정 기록 (RES)", en: "Decisions on record (RES)" } },
+                ],
+            },
+        ],
+        left: [
+            {
+                kind: "cards",
+                columns: 2,
+                items: [
+                    {
+                        tag: { ko: "설계 원칙 · RES 관리 서버", en: "Principle · RES server" },
+                        title: { ko: "관리 서버는 로봇을 직접 제어하지 않음", en: "The management server never drives the robot" },
+                        body: {
+                            ko: "주행 명령·원격 운전 cmd_vel은 화면에서 각 로봇 런타임으로 직접 전송, 서버는 명령·스트림 중계 없음",
+                            en: "Drive commands and teleop cmd_vel go from the screen straight to each robot's runtime; the server relays neither",
+                        },
+                    },
+                    {
+                        tag: { ko: "설계 원칙 · RES 대시보드", en: "Principle · RES dashboard" },
+                        title: { ko: "확인되지 않은 것은 통과로 치지 않음", en: "Unverified never counts as a pass" },
+                        body: {
+                            ko: "출발 전 점검은 ok·fail·unknown 세 값, 위치 추정이 unknown이면 Start 잠금",
+                            en: "Each preflight check is ok, fail or unknown; an unknown localization keeps Start disabled",
+                        },
+                    },
+                    {
+                        tag: { ko: "설계 원칙 · RES 원격 운전", en: "Principle · RES teleop" },
+                        title: { ko: "기어가 곧 안전 잠금", en: "The gear is the safety gate" },
+                        body: {
+                            ko: "P에서 속도 명령 발행 없음, 후진 중 D·전진 중 R 거절, 인터록은 CSS가 아닌 상태 모델에",
+                            en: "Nothing is sent in P, D is refused while rolling back and R while rolling forward; the interlock lives in a state model",
+                        },
+                    },
+                    {
+                        tag: { ko: "설계 원칙 · RES 화면", en: "Principle · RES screens" },
+                        title: { ko: "틀린 정보를 확실한 것처럼 그리지 않음", en: "Never draw something wrong with confidence" },
+                        body: {
+                            ko: "위치를 모르면 로봇을 그리지 않음, 신원 충돌 경고를 정상(초록) 헬스보다 우선 표시",
+                            en: "A robot with no pose is not drawn; an identity conflict shows before a green health",
+                        },
+                    },
+                ],
+            },
+        ],
+        right: [
+            {
+                kind: "bullets",
+                title: { ko: "AI 협업 — 명세·테스트·검증으로 통제하는 워크플로", en: "AI teamwork — held to specs, tests and proof" },
+                items: [
+                    {
+                        ko: "작업 기준은 명세 ID(SCR~EXC)와 결정 기록, 세션은 문서를 근거로 작업하고 바뀐 결정과 근거는 문서·커밋에 반영",
+                        en: "Work is held to the spec IDs (SCR to EXC) and the decision records; sessions work from the documents, and what changed goes back into them and the commits",
+                    },
+                    {
+                        ko: "화면은 실데이터·판정 규칙·불변 조건을 담은 브리프로 Claude Design 시안부터, 규율을 어긴 시안은 미채택",
+                        en: "Screens start as Claude Design mockups from a brief with real data, verdict rules and invariants; a mockup that breaks them is not taken",
+                    },
+                    {
+                        ko: "역할별 세션(FE·BE·비전) 분담, 실물 로봇 전송·공개 저장소 push는 매번 직접 승인, 방향과 최종 판단은 직접",
+                        en: "One session per role (FE, BE, vision); sending to a real robot or pushing to a public repo waits for my approval each time; the direction and the final call are mine",
+                    },
+                    {
+                        ko: "완료 기준은 테스트와 시각 교차 검증, 스크린샷·실측·오버레이로 확인한 결과만 인정 — RES GUI 테스트 코드 27,353줄",
+                        en: "Done means tested and seen: only what a screenshot, a measurement or an overlay shows counts (27,353 lines of RES GUI tests)",
+                    },
+                ],
+            },
+            {
+                kind: "callout",
+                tone: "note",
+                title: { ko: "바탕은 직접 짠 로우레벨 코드", en: "On top of low-level code written by hand" },
+                body: {
+                    ko: "ros-amr-navigation C++ 32,639줄(테스트 제외) 단독 설계·구현 · SocketCAN can_manager 1,707줄 작성",
+                    en: "ros-amr-navigation: 32,639 lines of C++ (tests excluded), designed and built alone · SocketCAN can_manager: 1,707 lines written",
+                },
+            },
+        ],
+    },
+
+    // p04. Sources: src/profile.ts FAILURES (stage, period, slug, whatFailed, lesson, improvement), SKILL_GROUPS
+    // (the skills block, its AI level line) and INTRO.ko[0] (the lead over the skills). Numbers: 다섯 가지 문제, 2026-10-23 6대 (FAILURES[0]); odom 389프레임 · map→odom 0프레임,
+    // GUI 0.3.0, 3.63 MB·54.1 ms → 0.16 MB·4.4 ms (FAILURES[1]); 20 Hz, 600 ms, 500 ms (FAILURES[2]).
+    "exec-proof": {
+        layout: "one",
+        title: { ko: "실패와 개선 · 핵심 역량", en: "Failures, fixes and skills" },
+        blocks: [
+            {
+                kind: "lead",
+                text: {
+                    ko: "설계·구현에서 실패한 것, 그 일이 남긴 교훈, 그 뒤에 바꾼 것",
+                    en: "What failed in design and build, what it taught, and what changed after",
+                },
+            },
+            {
+                kind: "cards",
+                columns: 3,
+                items: [
+                    {
+                        tag: { ko: "설계 · 2026.09.16 · Robot Runtime API", en: "Design · 2026.09.16 · Robot Runtime API" },
+                        title: { ko: "공유 Gazebo 월드를 반나절 만에 폐기", en: "A shared Gazebo world, dropped in half a day" },
+                        body: {
+                            ko: "월드 컨테이너 하나를 함께 쓰자 하루에 문제 다섯 가지 — 참값 브리지의 월드 복제, 유령 몸체, 한 로봇의 플러그인 실패가 다른 로봇 navigation2까지 정지. 같은 날 오후 \"로봇 1대 = 컨테이너 1개 = 월드 1개\"로 전환해 다섯 문제 해소, 2026-10-23 시뮬레이션 로봇 6대 동시 주행",
+                            en: "One shared world container brought five problems in a day: each ground-truth bridge copied the world, ghost bodies stayed, one robot's plugin failure took another's navigation2 down. That afternoon: one robot, one container, one world - all five gone, and six simulated robots drove at once on 2026-10-23",
+                        },
+                        tone: "fail",
+                    },
+                    {
+                        tag: { ko: "설계 · 2026.08.18 · RES", en: "Design · 2026.08.18 · RES" },
+                        title: { ko: "rosbridge가 대신 하던 일의 발견", en: "What rosbridge had been doing" },
+                        body: {
+                            ko: "새 stream이 늦게 붙은 화면에 지도·고정 TF를 주지 못해 odom 389프레임 동안 map→odom 0프레임. 런타임이 latched 보관·재전송과 간선별 TF 스로틀을 맡은 뒤 rosbridge 제거(GUI 0.3.0), 격자 deflate 전송으로 한 장 3.63 MB·54.1 ms → 0.16 MB·4.4 ms",
+                            en: "The new stream gave a late screen no map and no static transforms: 389 odom frames, zero map→odom. Once the runtime kept and resent latched streams and throttled transforms per edge, rosbridge was removed (GUI 0.3.0); deflated grids took one map from 3.63 MB and 54.1 ms to 0.16 MB and 4.4 ms",
+                        },
+                        tone: "fail",
+                    },
+                    {
+                        tag: { ko: "구현 · 2026.09.15 · RES 원격 운전", en: "Build · 2026.09.15 · RES teleop" },
+                        title: { ko: "원격 운전 탭 두 개의 0 명령 충돌", en: "Two teleop tabs fighting over zero" },
+                        body: {
+                            ko: "ARM 상태 탭이 20 Hz로 보낸 0 twist가 운전 탭 명령과 섞여 로봇이 울컥·정지. 0이 아닐 때만 발행, 정지 후 600 ms만 0 twist, 이후는 런타임의 500 ms 데드맨 몫. 다음 날 ARM 토글·비상정지 버튼을 P·R·N·D 셀렉터 하나로 대체, P에서는 발행 없음",
+                            en: "An armed, idle tab's zero twist at 20 Hz mixed with the driving tab's commands and the robot lurched and stopped. Now: publish only a nonzero command, a zero twist for 600 ms after a stop, then the runtime's 500 ms deadman. Next day one P·R·N·D selector replaced the ARM toggle and e-stop button; P sends nothing",
+                        },
+                        tone: "fail",
+                    },
+                ],
+            },
+            {
+                kind: "cards",
+                columns: 3,
+                items: [
+                    {
+                        tag: { ko: "교훈", en: "Lesson" },
+                        title: { ko: "고장 단위와 수명이 같은 것은 한 상자에", en: "What fails and lives together goes in one box" },
+                        tone: "result",
+                    },
+                    {
+                        tag: { ko: "교훈", en: "Lesson" },
+                        title: { ko: "경로 교체 전, 옛 경로가 말없이 하던 일부터 목록화", en: "Before a transport changes, list what the old one did quietly" },
+                        tone: "result",
+                    },
+                    {
+                        tag: { ko: "교훈", en: "Lesson" },
+                        title: { ko: "명령은 실제 조작 중에만, 멈춤은 짧게 알린 뒤 조용히", en: "Send only while driving; say stop briefly, then go quiet" },
+                        tone: "result",
+                    },
+                ],
+            },
+            {
+                kind: "lead",
+                text: {
+                    ko: "ROS 2(rclcpp·rclpy) 로봇 소프트웨어부터 백엔드 서버, 엔지니어링 도구·관제·원격 제어 화면, AI 협업까지",
+                    en: "From ROS 2 robot software (rclcpp, rclpy) to back-end servers, engineering, control and teleoperation screens, and AI teamwork",
+                },
+            },
+            { kind: "skills" },
+        ],
+    },
+
+    // p05. Sources: periods and scope from the frontmatter of src/content/projects/ko/ros-amr-navigation.md
+    // (2026-03 ~ 07, C++17), ros-rcs.md (2026-04, MQTT.js), res.md (2026-08 ~ 10, React · NestJS),
+    // robot-runtime.md (2026-08 ~, VRR · PRR); the diagram from
+    // robot-runtime.md "02 설계 의도" (engineering PC / runtime server PC, one runtime per robot, Gazebo bridge,
+    // bridge node · TCP, H/W Abstraction C++ SDK) and its PRR section (ASP.NET Core). The git-ignored group file
+    // of the PDF-only build swaps in its own flow and adds a callout before the diagram (src/data/pdf-deck.ts).
+    "exec-evolution": {
+        layout: "one",
+        title: { ko: "제품 흐름과 전체 구조", en: "The products and the whole system" },
+        blocks: [
+            {
+                kind: "lead",
+                text: {
+                    ko: "자체 내비게이션 스택에서 운영 콘솔, 여러 로봇의 엔지니어링·운영 도구와 로봇 런타임까지 — 로봇 소프트웨어부터 화면까지",
+                    en: "From an own navigation stack to an operations console, a multi-robot engineering tool and the robot runtime: from robot software to the screen",
+                },
+            },
+            {
+                kind: "flow",
+                steps: [
+                    { label: { ko: "AMR 내비게이션 스택", en: "AMR navigation stack" }, sub: "2026.03 – 07 · C++17" },
+                    { label: { ko: "Robot Control System (RCS)", en: "Robot Control System (RCS)" }, sub: "2026.04 · MQTT.js" },
+                    { label: { ko: "Robot Engineering Studio (RES)", en: "Robot Engineering Studio (RES)" }, sub: "2026.08 – 10 · React · NestJS", key: true },
+                    { label: { ko: "Robot Runtime API", en: "Robot Runtime API" }, sub: "2026.08~ · VRR · PRR", key: true },
+                ],
+            },
+            // What each product is: the summary and role lines of ros-amr-navigation.md, ros-rcs.md, res.md and
+            // robot-runtime.md (frontmatter, lines 3 and 5 of each).
+            {
+                kind: "cards",
+                columns: 4,
+                items: [
+                    {
+                        tag: { ko: "단독 설계·구현", en: "Designed and built alone" },
+                        title: { ko: "AMR 내비게이션 스택", en: "AMR navigation stack" },
+                        body: {
+                            ko: "코스트맵·전역/지역 플래너·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현",
+                            en: "Costmaps, global and local planning, a BT navigator, recovery and motion control in C++17",
+                        },
+                    },
+                    {
+                        tag: { ko: "단독 설계·구현 · 일부 Claude Code 협업", en: "Designed and built alone · partly with Claude Code" },
+                        title: { ko: "RCS 운영 콘솔", en: "RCS operations console" },
+                        body: {
+                            ko: "MQTT 브로커에 WebSocket 직결, 지도·경로·LiDAR·TF 3D 시각화와 주행 명령",
+                            en: "Straight to the MQTT broker over WebSocket: map, path, LiDAR and TF in 3D, and drive commands",
+                        },
+                    },
+                    {
+                        tag: { ko: "단독 기획·설계 · Claude Code 협업 구현", en: "Planned and designed alone · built with Claude Code" },
+                        title: { ko: "RES 엔지니어링·운영 도구", en: "RES engineering and operations tool" },
+                        body: {
+                            ko: "여러 로봇의 관제·시운전·원격 운전, GUI 코드베이스 하나로 웹·데스크톱·모바일",
+                            en: "Supervising, commissioning and driving many robots; one GUI for web, desktop and mobile",
+                        },
+                    },
+                    {
+                        tag: { ko: "기획·설계 · Claude Code 협업 구현", en: "Planned and designed · built with Claude Code" },
+                        title: { ko: "Robot Runtime API", en: "Robot Runtime API" },
+                        body: {
+                            ko: "로봇마다 하나, ROS 2 로봇을 REST·WebSocket·MQTT API로 제공 — 시뮬레이션 VRR, 실물 PRR",
+                            en: "One per robot, a ROS 2 robot over REST, WebSocket and MQTT: VRR simulated, PRR real",
+                        },
+                    },
+                ],
+            },
+            {
+                kind: "mermaid",
+                source: {
+                    ko: `flowchart LR
+    subgraph eng["엔지니어링 PC"]
+        res["RES<br/>GUI · 관리 서버"]
+    end
+    subgraph rt["런타임 서버 PC · 로봇마다 런타임 하나"]
+        vrr["VRR · C++17<br/>시뮬레이션 로봇"]
+        prr["PRR · ASP.NET Core<br/>실물 로봇"]
+        ros["ROS 2 Jazzy<br/>navigation2 · slam_toolbox"]
+    end
+    subgraph robot["로봇"]
+        sim["Gazebo 월드<br/>로봇마다 하나"]
+        hw["로봇 제어기 PC<br/>H/W Abstraction C++ SDK"]
+    end
+    res -->|"REST · WebSocket"| vrr
+    res -->|"REST · WebSocket"| prr
+    vrr --> ros
+    prr --> ros
+    ros -->|"Gazebo 브리지"| sim
+    ros -->|"브리지 노드 · TCP"| hw`,
+                    en: `flowchart LR
+    subgraph eng["Engineering PC"]
+        res["RES<br/>GUI · management server"]
+    end
+    subgraph rt["Runtime server PC · one runtime per robot"]
+        vrr["VRR · C++17<br/>simulated robots"]
+        prr["PRR · ASP.NET Core<br/>real robots"]
+        ros["ROS 2 Jazzy<br/>navigation2 · slam_toolbox"]
+    end
+    subgraph robot["Robot"]
+        sim["Gazebo world<br/>one per robot"]
+        hw["Robot controller PC<br/>H/W Abstraction C++ SDK"]
+    end
+    res -->|"REST · WebSocket"| vrr
+    res -->|"REST · WebSocket"| prr
+    vrr --> ros
+    prr --> ros
+    ros -->|"Gazebo bridge"| sim
+    ros -->|"bridge node · TCP"| hw`,
+                },
+            },
+        ],
+    },
+};

@@ -1,5 +1,5 @@
 ---
-// A screen of the product at a slide's size (the deck's .slide.showcase, light): the screenshot takes about
+// A screen of the product at a slide's size (the deck's .slide.showcase, dark): the screenshot takes about
 // two thirds of the slide - 68% of the width with the callouts on its right, or 68% of the height with
 // them under it - and up to three callouts say what to look at. A callout may pin itself to a spot on the
 // screen (`at`, in percent), drawn as its number over the picture. Work that is under NDA carries the
@@ -160,8 +160,9 @@ const toneLabel: Record<CalloutTone, string> =
         border-radius: 50%;
         background: var(--brand);
         /* A ring, not a blurred shadow: Chrome prints a blur as a picture of its own (PDF size). */
-        box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.35);
-        color: #ffffff;
+        box-shadow: 0 0 0 1px rgba(3, 5, 10, 0.55);
+        /* Dark words on the bright brand and tone colours of the dark theme. */
+        color: #061018;
         font-family: var(--mono);
         font-size: 16px;
         font-weight: 700;
@@ -232,11 +233,13 @@ const toneLabel: Record<CalloutTone, string> =
     }
 
     .ui-callout.warn {
+        border-color: var(--warn-border);
         border-left-color: var(--warn-text);
         background: var(--warn-bg);
     }
 
     .ui-callout.result {
+        border-color: var(--result-border);
         border-left-color: var(--result-text);
         background: var(--result-bg);
     }
@@ -248,7 +251,7 @@ const toneLabel: Record<CalloutTone, string> =
         height: 30px;
         border-radius: 50%;
         background: var(--brand);
-        color: #ffffff;
+        color: #061018;
         font-family: var(--mono);
         font-size: 15px;
         font-weight: 700;

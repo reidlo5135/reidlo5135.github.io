@@ -1,0 +1,312 @@
+// Robot Runtime API, pages p13-p15 (p12 is its card): VRR's core and stream with the per-robot isolation and a
+// "실패와 개선" pair of callouts (p13), PRR on .NET 9 with MSSQL (p14), the k3s layout with its decision (p15).
+//
+// Every fact is from src/content/projects/ko/robot-runtime.md (cited per slide as md:<lines>) or src/profile.ts
+// (RUNTIME_PROJECT, and the robot-runtime entry of FAILURES). There is no en page: the English is a plain
+// rendering of the same Korean lines.
+import type { GroupSlides } from "../pdf-deck";
+
+export const slides: GroupSlides = {
+    // p13 - VRR.
+    // lead: md:144 (C++17 ament package, one static library, two processes, Boost.Beast router).
+    // core / stream cards: md:136-137 (module table), md:146 (93 endpoints, 15 controllers), md:147 (23 streams,
+    //   deflate 3.63 MB · 54.1 ms -> 0.16 MB · 4.4 ms, 64 frames / 8 MiB queue, `gap`), md:110-111 (/cmd_vel_nav,
+    //   500 ms deadman).
+    // split bullets: md:117-120 (decision record "core와 stream을 두 프로세스로").
+    // wrong_robot bullet: md:103.
+    // isolation table: md:156 (1 robot = 1 container = 1 world), md:166-173 (what must not overlap); bullets
+    //   under it: md:160 (one image, robot chosen by env at start), md:162 (container = unit of failure, restart).
+    // fail / result callouts: profile.ts FAILURES robot-runtime (whatFailed, improvement), md:158, md:185
+    //   (2026-10-23: per-container median 2.6 cores, 1.25 GB; RTF median 1.009).
+    "runtime-vrr": {
+        layout: "two",
+        title: { ko: "VRR — core · stream 두 프로세스와 로봇별 격리", en: "VRR — core and stream apart, every robot isolated" },
+        top: [
+            {
+                kind: "lead",
+                text: {
+                    ko: "C++17 ament 패키지 하나에서 공통 정적 라이브러리 하나와 프로세스 둘(core, stream) · HTTP는 Boost.Beast 위 자체 라우터",
+                    en: "One C++17 ament package: a shared static library and two processes (core, stream); HTTP on a router of its own over Boost.Beast",
+                },
+            },
+        ],
+        left: [
+            {
+                kind: "cards",
+                columns: 2,
+                items: [
+                    {
+                        tag: { ko: "ROS와 DB를 가진 쪽", en: "Owns ROS and the database" },
+                        title: { ko: "core", en: "core" },
+                        body: {
+                            ko: "REST 엔드포인트 93개(컨트롤러 15개) · 주행 기록 DB · navigation2 지휘 · 원격 조종 최종 검사와 500 ms 데드맨",
+                            en: "93 REST endpoints (15 controllers), the run-log database, navigation2 command, the last teleop check and a 500 ms deadman",
+                        },
+                    },
+                    {
+                        tag: { ko: "클라이언트를 마주하는 쪽", en: "Faces the clients" },
+                        title: { ko: "stream", en: "stream" },
+                        body: {
+                            ko: "WebSocket · MQTT 공통 스트림 23종 · rosbag2 캡처 · DB 연결 없음, navigation2 명령 기능 끈 채 기동",
+                            en: "23 streams shared by WebSocket and MQTT, rosbag2 capture; starts with no database and navigation2 commands off",
+                        },
+                    },
+                ],
+            },
+            {
+                kind: "bullets",
+                items: [
+                    {
+                        ko: "분리 기준은 프로토콜이 아닌 역할 · 클라이언트가 stream을 폭주시켜도 주행 명령 경로와 무관",
+                        en: "Split by role, not by protocol: a client flooding stream never reaches the drive command path",
+                    },
+                    {
+                        ko: "지도 격자 deflate 전송 · 1006×1674 격자 3.63 MB · 54.1 ms에서 0.16 MB · 4.4 ms로 감소",
+                        en: "Grids sent deflated: one 1006×1674 grid from 3.63 MB and 54.1 ms to 0.16 MB and 4.4 ms",
+                    },
+                    {
+                        ko: "송신 큐 64프레임 또는 8 MiB 초과 시 오래된 프레임부터 버리고 버린 수를 gap으로 통지",
+                        en: "Past 64 frames or 8 MiB in a send queue, the oldest frames drop and the count goes out as a gap",
+                    },
+                    {
+                        ko: "다른 로봇 앞 요청은 wrong_robot으로 거절 · WebSocket 업그레이드보다 먼저 검사",
+                        en: "A request for another robot is refused as wrong_robot, checked before the WebSocket upgrade",
+                    },
+                    {
+                        ko: "감수한 대가 · 두 프로세스 사이는 ROS 2 중계 토픽과 녹화 서비스로 통신, 인스턴스 id도 따로 생성",
+                        en: "The cost: the two talk over relayed ROS 2 topics and a recording service, each with its own instance id",
+                    },
+                ],
+            },
+        ],
+        right: [
+            {
+                kind: "table",
+                title: { ko: "로봇 1대 = 컨테이너 1개 = Gazebo 월드 1개 · 겹치지 않게 하는 장치", en: "One robot, one container, one Gazebo world: what keeps robots apart" },
+                header: [
+                    { ko: "겹치면 안 되는 것", en: "Must not overlap" },
+                    { ko: "장치", en: "Kept apart by" },
+                ],
+                rows: [
+                    [{ ko: "ROS 2 통신", en: "ROS 2 traffic" }, { ko: "로봇마다 다른 ROS_DOMAIN_ID", en: "A ROS_DOMAIN_ID per robot" }],
+                    [{ ko: "Gazebo 통신", en: "Gazebo traffic" }, { ko: "로봇 id로 만든 고유 GZ_PARTITION", en: "A GZ_PARTITION made from the robot id" }],
+                    [{ ko: "컨테이너 이름 · API 경로", en: "Container name, API path" }, { ko: "로봇 id", en: "The robot id" }],
+                    [{ ko: "메시지 브로커 클라이언트", en: "Message broker client" }, { ko: "로봇별 client id", en: "A client id per robot" }],
+                    [{ ko: "주행 녹화 파일(rosbag2)", en: "Run recordings (rosbag2)" }, { ko: "로봇별 이름이 붙은 볼륨", en: "A named volume per robot" }],
+                    [{ ko: "네트워크 주소", en: "Network address" }, { ko: "macvlan · 로봇마다 고정 LAN 주소", en: "macvlan, a fixed LAN address per robot" }],
+                ],
+            },
+            {
+                kind: "bullets",
+                items: [
+                    {
+                        ko: "이미지 하나 · 어느 로봇으로 뜰지는 실행 시 환경 변수로 결정",
+                        en: "One image; which robot it becomes is set by environment variables at start",
+                    },
+                    {
+                        ko: "컨테이너 하나가 로봇 전체의 고장 단위 · 종료 시 Docker가 로봇 전체 재기동",
+                        en: "A container is the whole robot's unit of failure: when it ends, Docker restarts the whole robot",
+                    },
+                    // md:154 / md:243 (who did what on the container side).
+                    {
+                        ko: "이미지 내용·빌드는 직접, 컨테이너 compose·네트워크(macvlan)·배포는 DevOps 담당",
+                        en: "What goes into the image, and its build, are mine; compose, the network (macvlan) and deployment are DevOps's",
+                    },
+                ],
+            },
+        ],
+        bottom: [
+            {
+                kind: "callout",
+                tone: "fail",
+                title: { ko: "실패 · 공유 Gazebo 월드(2026-09-16 오전)", en: "Failure: a shared Gazebo world (2026-09-16, morning)" },
+                body: {
+                    ko: "월드 컨테이너 하나를 여러 로봇이 공유 · 하루 만에 문제 다섯 가지(참값 배분, 재기동 뒤 유령 몸체, 반쯤 죽은 공유 Gazebo 서버, 기동 순서 경합, 모델 캐시 소유권)",
+                    en: "Robots shared one world container, and five problems came up in a day: ground-truth sharing, ghost bodies after restarts, a half-dead shared Gazebo server, a start-up race, an unowned model cache",
+                },
+            },
+            {
+                kind: "callout",
+                tone: "result",
+                title: { ko: "개선 · 같은 날 오후 로봇마다 자기 월드", en: "Fix: one world per robot, the same afternoon" },
+                body: {
+                    ko: "다섯 문제 모두 해소, 기동 대기 코드 삭제 · 2026-10-23 서버 한 대에서 6대 동시 주행(컨테이너 중앙값 2.6코어 · 1.25 GB, RTF 중앙값 1.009)",
+                    en: "All five problems gone, the start-up wait code removed; on 2026-10-23 six robots drove at once on one server (per container median 2.6 cores, 1.25 GB; median RTF 1.009)",
+                },
+            },
+        ],
+    },
+
+    // p14 - PRR.
+    // lead: profile.ts RUNTIME_PROJECT.points[2]; md:230 (C# · .NET 9 · ASP.NET Core).
+    // flow: md:226 (controller PC holds only the H/W layer; SDK over TCP to the bridge node; navigation2 through the
+    //   in-process rclcpp C++ ROS 2 SDK), md:140.
+    // command table: md:228 (drive enable / disable / fault reset; 200, 409 robot_refused, 504 robot_timeout, 503).
+    // adr: md:122-125 (decision record "실물 안전 판단은 C++ SDK에").
+    // recording flow + bullets: md:232 (one record channel, BatchWriter 500 ms / 500 rows, TVP, transaction,
+    //   three stored procedures; the database down leaves control and streams running), md:129 (50 Hz telemetry,
+    //   Microsoft.Data.SqlClient and Dapper, T-SQL, Docker Compose).
+    // result callout (right column): md:230 (contract types, 103 tests, 93 of them contract JSON shape), md:246.
+    "runtime-prr": {
+        layout: "two",
+        title: { ko: "PRR — .NET 9 실물 로봇 런타임", en: "PRR — the real-robot runtime on .NET 9" },
+        top: [
+            {
+                kind: "lead",
+                text: {
+                    ko: "C# · ASP.NET Core · .NET 9 · MSSQL 실물 로봇 런타임 · 로봇 제어기 PC에는 H/W 층만 배치",
+                    en: "The real-robot runtime in C#, ASP.NET Core, .NET 9 and MSSQL; the robot controller PC holds only the hardware layer",
+                },
+            },
+            {
+                kind: "flow",
+                steps: [
+                    { label: { ko: "PRR 서버", en: "PRR server" }, sub: "ASP.NET Core · .NET 9", key: true },
+                    { label: { ko: "C++ ROS 2 SDK", en: "C++ ROS 2 SDK" }, sub: { ko: "rclcpp · 프로세스 안 호출", en: "rclcpp, in process" } },
+                    { label: { ko: "navigation2 · 브리지 노드", en: "navigation2, bridge node" }, sub: { ko: "런타임 서버 PC", en: "Runtime server PC" } },
+                    { label: { ko: "H/W Abstraction C++ SDK", en: "H/W Abstraction C++ SDK" }, sub: { ko: "로봇 제어기 PC · TCP", en: "Robot controller PC, TCP" }, key: true },
+                    { label: { ko: "실물 장치", en: "Hardware" }, sub: { ko: "CAN 드라이브 · BMS · 원격 I/O", en: "CAN drives, BMS, remote I/O" } },
+                ],
+            },
+        ],
+        left: [
+            {
+                kind: "table",
+                title: { ko: "실물 전용 명령 · 구동 활성화 · 비활성화 · 고장 해제", en: "Real-robot commands: drive enable, disable, fault reset" },
+                header: [
+                    { ko: "장치 쪽 결과", en: "On the device" },
+                    { ko: "HTTP 응답", en: "HTTP response" },
+                ],
+                rows: [
+                    [{ ko: "수락", en: "Accepted" }, { ko: "200", en: "200" }],
+                    [{ ko: "거절", en: "Refused" }, { ko: "409 robot_refused", en: "409 robot_refused" }],
+                    [{ ko: "응답 시간 초과", en: "No answer in time" }, { ko: "504 robot_timeout", en: "504 robot_timeout" }],
+                    [{ ko: "장치 연결 없음", en: "No link to the device" }, { ko: "503 · 아무것도 보내지 않음", en: "503, nothing sent" }],
+                ],
+            },
+            {
+                kind: "adr",
+                title: { ko: "결정 · 실물 안전 판단은 C++ SDK에", en: "Decision: real-robot safety lives in the C++ SDK" },
+                question: { ko: "속도 상한 · 명령 임대 · 링크 판정의 위치", en: "Where speed limits, command leases and link checks belong" },
+                why: {
+                    ko: "장치에 가장 가까운 C++ SDK가 안전 값의 정본 · 그 위 층에서 안전 계층 재작성 불필요",
+                    en: "The C++ SDK, nearest the device, owns the safety values; nothing above it rebuilds a safety layer",
+                },
+                tradeoff: {
+                    ko: "SDK와 상위 층 사이의 경계 하나 · 양쪽 빌드 동시 정합",
+                    en: "One more boundary between the SDK and the layer above, and both builds kept in step",
+                },
+            },
+        ],
+        right: [
+            {
+                kind: "bullets",
+                title: { ko: "MSSQL 기록 · 묶음마다 왕복 한 번", en: "Recording into MSSQL: one round trip a batch" },
+                items: [
+                    {
+                        ko: "텔레메트리(50 Hz ODOM 등) · 명령 이벤트 · 장치 거절(NACK) · 주행 시작 · 끝을 채널 하나로",
+                        en: "Telemetry (50 Hz ODOM and more), command events, device refusals (NACK), run start and end: one channel",
+                    },
+                    {
+                        ko: "묶음마다 텔레메트리는 TVP로 저장 프로시저 한 번, 이벤트 · NACK는 트랜잭션 한 번",
+                        en: "Each batch: telemetry as a TVP in one stored procedure call, events and NACKs in one transaction",
+                    },
+                    {
+                        ko: "T-SQL 저장 프로시저 세 가지 · 일괄 적재, 주행 종료 KPI 집계, 이력 롤업 · 정리",
+                        en: "Three T-SQL stored procedures: bulk load, end-of-run KPIs, history roll-up and cleanup",
+                    },
+                    {
+                        ko: "DB는 기록만 수신 · DB가 없거나 느리거나 죽어도 로봇 제어와 스트림 유지",
+                        en: "The database only takes records: missing, slow or down, control and streams carry on",
+                    },
+                    {
+                        ko: "Microsoft.Data.SqlClient · Dapper 사용 · 공식 Linux 컨테이너를 Docker Compose로 기동",
+                        en: "Microsoft.Data.SqlClient and Dapper keep it in the .NET ecosystem; the official Linux container runs under Docker Compose",
+                    },
+                ],
+            },
+            {
+                kind: "flow",
+                steps: [
+                    { label: { ko: "기록 채널 하나", en: "One record channel" }, sub: { ko: "텔레메트리 · 이벤트 · NACK", en: "Telemetry, events, NACKs" } },
+                    { label: { ko: "BatchWriter", en: "BatchWriter" }, sub: { ko: "500 ms 또는 500행", en: "500 ms or 500 rows" }, key: true },
+                    { label: { ko: "MSSQL", en: "MSSQL" }, sub: { ko: "TVP · 저장 프로시저", en: "TVP, stored procedures" } },
+                ],
+            },
+            {
+                kind: "callout",
+                tone: "result",
+                title: { ko: "계약 시험 103건 · 응답 모양 확인", en: "103 contract tests: the response shapes checked" },
+                body: {
+                    ko: "설계 문서와 API 명세 선행 · 응답 모양 · 오류 카탈로그 · 스트림 이름을 계약 타입으로 고정, 103건 중 93건이 계약 JSON 모양 시험",
+                    en: "Design documents and the API spec first; response shapes, the error catalogue and stream names fixed as contract types; 93 of the 103 tests check the contract JSON",
+                },
+            },
+        ],
+    },
+
+    // p15 - k3s.
+    // lead + image: md:193, md:196-197 (one pod per robot, the same image; figure caption), profile.ts
+    //   RUNTIME_PROJECT.shots[1].
+    // adr: md:200-202 (why k3s: declarative per-robot values, restarts, GPU, addresses; not the robot count),
+    //   md:219-220 (shim kept, time-slicing shares compute time only).
+    // table: md:206-216 (Docker Compose -> k3s), md:218 (replicas 1 per robot, Recreate / StatefulSet).
+    "runtime-k3s": {
+        layout: "two",
+        ratio: "3:2",
+        title: { ko: "Multi-Robot Pods on k3s — 선언형 배치", en: "Multi-robot pods on k3s — a declarative layout" },
+        top: [
+            {
+                kind: "lead",
+                text: {
+                    ko: "Docker 배치와 같은 이미지 그대로 · 로봇마다 Pod 하나, 그 위에 매니페스트만 추가",
+                    en: "The image of the Docker layout as it is: one pod per robot, with only manifests on top",
+                },
+            },
+        ],
+        left: [
+            {
+                kind: "image",
+                src: "/projects/robot-runtime/k3s-pods.webp",
+                alt: {
+                    ko: "Multi-Robot Pods on k3s — 로봇마다 Pod 하나, 런타임 서버 한 대에 시뮬레이션 로봇 6대",
+                    en: "Multi-robot pods on k3s — one pod per robot, six simulated robots on one runtime server",
+                },
+                caption: {
+                    ko: "런타임 서버 1대 · GPU 1장(time-slicing) · Pod마다 Runtime API · ROS 2 · navigation2 · Gazebo",
+                    en: "One runtime server, one GPU (time-slicing); each pod holds the Runtime API, ROS 2, navigation2 and Gazebo",
+                },
+            },
+        ],
+        right: [
+            {
+                kind: "adr",
+                title: { ko: "결정 · 로봇 6대를 k3s 클러스터 하나로", en: "Decision: six robots in one k3s cluster" },
+                question: { ko: "수십 대 기준에 못 미치는 규모에서 오케스트레이터 도입 여부", en: "An orchestrator below the tens-of-robots mark?" },
+                why: {
+                    ko: "대수가 아닌 선언형 관리가 이유 · 로봇별 설정, 재기동 · 상태 확인, GPU 공유, 로봇별 주소를 매니페스트로",
+                    en: "Declarations, not the count: per-robot settings, restarts and health, GPU sharing and addresses as manifests",
+                },
+                tradeoff: {
+                    ko: "macvlan 호스트 통신 제약으로 shim 유지 · time-slicing은 연산 시간만 분할, GPU 메모리는 공유",
+                    en: "The macvlan host limit keeps the shim; time-slicing splits compute time only, GPU memory stays shared",
+                },
+            },
+            {
+                kind: "table",
+                header: [
+                    { ko: "Docker Compose", en: "Docker Compose" },
+                    { ko: "k3s", en: "k3s" },
+                ],
+                rows: [
+                    [{ ko: "로봇 컨테이너 1개", en: "One robot container" }, { ko: "로봇마다 replicas 1 워크로드", en: "A replicas-1 workload per robot" }],
+                    [{ ko: "로봇별 env 파일", en: "Per-robot env file" }, { ko: "로봇별 ConfigMap", en: "Per-robot ConfigMap" }],
+                    [{ ko: "healthcheck(identity)", en: "healthcheck (identity)" }, { ko: "startup · readiness · liveness", en: "startup, readiness, liveness" }],
+                    [{ ko: "macvlan 고정 주소", en: "macvlan fixed address" }, { ko: "Multus · static IPAM", en: "Multus, static IPAM" }],
+                    [{ ko: "GPU 예약", en: "GPU reservation" }, { ko: "device plugin · time-slicing", en: "device plugin, time-slicing" }],
+                ],
+            },
+        ],
+        bottom: [{ kind: "webRef", slug: "robot-runtime" }],
+    },
+};

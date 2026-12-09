@@ -31,6 +31,9 @@ export const pdfName = (lang) => `junmo-kang-portfolio-${lang}.pdf`;
  */
 export const OUTPUT = fileURLToPath(new URL("../output/portfolio/", import.meta.url));
 
+/** The checkout's folder, with its closing separator (astro.config.mjs hands it to the deck's picture loader). */
+export const CHECKOUT = fileURLToPath(new URL("../", import.meta.url));
+
 /** Writes printed PDFs ({ lang, pdf }) into a folder, made if missing; returns the files written. */
 export async function writePdfs(printed, folder = OUTPUT) {
     await mkdir(folder, { recursive: true });
@@ -130,6 +133,20 @@ export function findSpills() {
                 const cutDown = element.scrollHeight - element.clientHeight;
                 const cutAcross = element.scrollWidth - element.clientWidth;
                 if (cutDown > 1 || cutAcross > 1) note(element, Math.max(0, cutDown), Math.max(0, cutAcross));
+            }
+        }
+        // A curated slide's columns (CuratedSlide.astro .cs-col) shrink to the room their row leaves: what runs
+        // past a column's bottom is drawn over the blocks under the columns, still inside the panel (12-09: an
+        // than the screen does, pushing the blocks under it into the panel's edge (12-10, the MN page's table
+        // under its web line). So nothing drawn may pass a column's bottom.
+        for (const column of slide.querySelectorAll(".cs-col")) {
+            const edge = column.getBoundingClientRect().bottom;
+            for (const element of column.querySelectorAll("*")) {
+                if (element.closest("svg") !== null && !element.matches("svg")) continue;
+                const rect = element.getBoundingClientRect();
+                if (rect.width === 0 && rect.height === 0) continue;
+                const past = Math.round(rect.bottom - edge);
+                if (past > 1) note(element, past, 0);
             }
         }
         if (down > 1 || across > 1) spills.push({ slide: Number(slide.dataset.slide), what, down, across });

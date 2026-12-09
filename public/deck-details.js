@@ -1,8 +1,12 @@
-// The deck's project pages (src/components/Deck.astro): each work project's page body comes as a
-// <template data-detail> after the project's slide, and this lays it out onto as many slides as it takes
-// (jmkang 12-08: a project should not end after one slide). The words run down two columns, then on to
-// the next slide; a diagram, a table or a picture takes the whole width. Then every slide is numbered
-// again - the footers and the table of contents - since the count is only known now.
+// The deck's finishing pass (src/components/Deck.astro). Since Phase 1-B (12-09) the deck's pages are
+// curated slides (src/data/pdf-deck.ts), each one page, all on the dark sky: here their mermaid diagrams are
+// drawn in the light theme on their light card (jmkang 12-09) and scaled into their room (drawCurated), and
+// the tools' word tiles become pictures.
+//
+// The layout engine below it is the deck before that and is kept for it: a work project's page body as a
+// <template data-detail> after the project's slide, laid out onto as many slides as it takes (jmkang 12-08),
+// the words in two columns, a diagram, a table or a picture across the width, then every slide numbered
+// again. The curated deck has no such template, so none of it runs.
 //
 // When it is done the page says so on <html data-deck="ready">: scripts/portfolio-pdf.mjs waits for that
 // before measuring and printing.
@@ -17,11 +21,11 @@ const two = (number) => String(number).padStart(2, "0");
 const HEADING = "h4, h5, h6";
 
 /**
- * The slides drawn light (Deck.astro: page #f8fafc, cards #ffffff, words #0f172a, brand #037b96); every
- * other kind - the cover, the contents, a company, a project - stays dark. A diagram is drawn in the colors
- * of the slide it is on.
+ * Where a diagram is drawn light: a curated slide's diagram, on its own near-white card (DeckBlock.astro
+ * .b-mermaid-room; jmkang 12-09 - every slide dark, the diagrams alone light). Any other diagram is drawn
+ * dark, as the slides are.
  */
-const LIGHT_SLIDES = ".slide.detail, .slide.exec, .slide.summary, .slide.showcase";
+const LIGHT_DIAGRAMS = "figure.mermaid[data-curated]";
 
 /**
  * A decision card's labels (src/sections.mjs, CARD_LABELS.adr), Korean and English, and which of the
@@ -343,7 +347,7 @@ async function stageOf(template) {
     return stage;
 }
 
-/** The diagrams' colors on a dark slide and on a light one (LIGHT_SLIDES), for mermaid's "base" theme. */
+/** The diagrams' colors on a dark slide and on a light card (LIGHT_DIAGRAMS), for mermaid's "base" theme. */
 const DIAGRAM_THEMES = {
     dark: {
         themeCSS: ".edgeLabel, .edgeLabel p, .edgeLabel span { color: #e6ecf0; } .cluster-label span, .cluster-label p { color: #c9d3da; } .nodeLabel, .node .label, .node foreignObject div { color: #f3f6f8; } .flowchart-link { stroke-width: 1.6px; } .node rect, .node polygon, .node circle, .node path { stroke-width: 1.4px; } .labelBkg:has(p) { background-color: #2a3640 !important; padding: 1px 8px; border-radius: 4px; } .cluster-label foreignObject div { max-width: none !important; white-space: nowrap !important; }",
@@ -404,18 +408,14 @@ const DIAGRAM_THEMES = {
     },
 };
 
-/**
- * Whether a diagram is drawn in the light colors: on a light slide, or - a page body's diagram, drawn off
- * screen before it is laid out - bound for one, since a project page's slides are light (.slide.detail).
- */
-const onLight = (figure) => {
-    const slide = figure.closest(".slide");
-    return slide === null ? figure.closest(".detail-stage") !== null : slide.matches(LIGHT_SLIDES);
-};
+/** Whether a diagram is drawn in the light colors: a curated slide's, on its light card. */
+const onLight = (figure) => figure.matches(LIGHT_DIAGRAMS);
 
-/** Draws the diagrams of every stage at once, each in the colors of the slide it goes on (DIAGRAM_THEMES). */
-async function drawDiagrams() {
-    const figures = [...document.querySelectorAll(".detail-stage figure.mermaid")];
+/**
+ * Draws diagrams, each in the colors of the slide it goes on (DIAGRAM_THEMES): every stage's at once, or the
+ * curated slides' (src/components/deck/DeckBlock.astro, their source in data-source).
+ */
+async function drawDiagrams(figures = [...document.querySelectorAll(".detail-stage figure.mermaid")]) {
     if (figures.length === 0) return;
     const { default: mermaid } = await import(MERMAID_URL);
     for (const [shade, theme] of Object.entries(DIAGRAM_THEMES)) {
@@ -429,13 +429,15 @@ async function drawDiagrams() {
             // first box of the group (the clipped and overlapping diagrams of the 12-08 print). A box's words
             // wrap only past 360px, and a group's title never (themeCSS): a title wrapped to two lines ran
             // into the group nested under it.
-            flowchart: { htmlLabels: true, padding: 18, subGraphTitleMargin: { top: 8, bottom: 12 }, wrappingWidth: 360 },
+            // (12-09, Phase 1-A review: the robot runtime's outer group title sat close to the box under it -
+            // more room under a title.)
+            flowchart: { htmlLabels: true, padding: 18, subGraphTitleMargin: { top: 8, bottom: 24 }, wrappingWidth: 360 },
             ...theme,
         });
         await mermaid.run({ nodes, suppressErrors: true });
     }
     // A diagram is drawn at most at its own size and scaled down to the slide's width.
-    for (const svg of document.querySelectorAll(".detail-stage figure.mermaid svg")) {
+    for (const svg of figures.filter((figure) => figure.closest(".detail-stage") !== null).flatMap((figure) => [...figure.querySelectorAll(":scope > svg")])) {
         const natural = parseFloat(svg.style.maxWidth) || svg.getBoundingClientRect().width;
         svg.dataset.natural = String(natural);
         svg.style.maxWidth = "100%";
@@ -1097,6 +1099,48 @@ function splitter(block) {
     return undefined;
 }
 
+/** A diagram's words are this size at the diagram's own size (DIAGRAM_THEMES' fontSize). */
+const DIAGRAM_FONT = 15;
+/** How much larger than drawn a curated slide's diagram may grow to fill its room. */
+const CURATED_GROWTH = 1.6;
+
+/**
+ * The curated slides' diagrams (figure.mermaid[data-curated]): drawn, then each scaled to the room its block
+ * has (.b-mermaid-room) - down to fit, up to CURATED_GROWTH to fill. The size its words print at goes on the
+ * figure (data-font, in px) for scripts/deck-check.mjs, which calls one under 13px unreadable. A diagram that
+ * does not parse stops the print: the slide would show mermaid's error picture.
+ */
+async function drawCurated() {
+    const figures = [...document.querySelectorAll(".slide figure.mermaid[data-curated]")];
+    if (figures.length === 0) return;
+    for (const figure of figures) figure.textContent = figure.dataset.source ?? "";
+    await drawDiagrams(figures);
+    const broken = [];
+    for (const figure of figures) {
+        const svg = figure.querySelector(":scope > svg");
+        const room = figure.closest(".b-mermaid-room") ?? figure;
+        if (svg === null || svg.querySelector(".error-icon") !== null || /Syntax error/i.test(svg.textContent ?? "")) {
+            broken.push(figure.closest("[data-slide-id]")?.dataset.slideId ?? "?");
+            continue;
+        }
+        const box = svg.viewBox?.baseVal;
+        const width = box !== undefined && box.width > 0 ? box.width : svg.getBoundingClientRect().width;
+        const height = box !== undefined && box.height > 0 ? box.height : svg.getBoundingClientRect().height;
+        // The room less the diagram's own card around it (DeckBlock.astro: padding and border).
+        const card = getComputedStyle(figure);
+        const edge = (side) => parseFloat(card[`padding${side}`]) + parseFloat(card[`border${side}Width`]);
+        const roomWidth = room.clientWidth - edge("Left") - edge("Right");
+        const roomHeight = room.clientHeight - edge("Top") - edge("Bottom");
+        const scale = Math.min(roomWidth / width, roomHeight / height, CURATED_GROWTH);
+        svg.removeAttribute("width");
+        svg.style.maxWidth = "none";
+        svg.style.width = `${Math.floor(width * scale)}px`;
+        svg.style.height = `${Math.floor(height * scale)}px`;
+        figure.dataset.font = (DIAGRAM_FONT * scale).toFixed(1);
+    }
+    if (broken.length > 0) throw new Error(`a diagram does not parse on slide(s) ${broken.join(", ")}`);
+}
+
 /** Numbers every slide again: its footer, and each number in the table of contents and on the cards. */
 function renumber() {
     const slides = [...document.querySelectorAll("section.slide")];
@@ -1130,9 +1174,11 @@ try {
             stages[index].remove();
         }
         renumber();
-        // Only the slides stay: what the diagram library leaves in the page would print as a blank last page.
-        for (const stray of [...document.body.children]) if (!stray.matches("section, script, template, style, link")) stray.remove();
     }
+    await document.fonts.ready;
+    await drawCurated();
+    // Only the slides stay: what the diagram library leaves in the page would print as a blank last page.
+    for (const stray of [...document.body.children]) if (!stray.matches("section, script, template, style, link")) stray.remove();
     // The tools' word tiles drawn as pictures (Deck.astro, window.deckTiles): the print must not catch a
     // tile still holding its word as text - "NAV navigation2" again in the PDF's text layer.
     await window.deckTiles;

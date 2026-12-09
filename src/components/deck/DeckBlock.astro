@@ -1,0 +1,673 @@
+---
+// One block of a curated slide (src/data/pdf-deck.ts Block), on the deck's dark sheet: a lead line, a
+// list, figures, a table, a mermaid diagram (drawn by public/deck-details.js), a decision card, a callout,
+// a screenshot (UiShowcase, an image or a strip of stills), the web page's line, a chain of steps, cards or
+// the skills matrix. Pictures, diagrams and screenshots take the height left in their column (.grow); the
+// rest keep their own height, so a slide that holds too much spills - and the print refuses it.
+import type { Lang } from "../../i18n";
+import type { Block, ImageSrc, Tone } from "../../data/pdf-deck";
+import { imageKey } from "../../data/pdf-deck";
+import type { Localized, Skill, SkillGroup } from "../../profile";
+import { SKILL_GROUPS } from "../../profile";
+import KeyframeStrip from "./KeyframeStrip.astro";
+import type { Keyframe } from "./KeyframeStrip.astro";
+import UiShowcase from "./UiShowcase.astro";
+import type { CalloutTone } from "./UiShowcase.astro";
+
+/** A measured picture (src/data/pdf-deck-assets.mjs). */
+export interface Picture {
+    readonly src: string;
+    readonly width: number;
+    readonly height: number;
+}
+
+interface Props {
+    readonly block: Block;
+    readonly lang: Lang;
+    readonly pictures: ReadonlyMap<string, Picture>;
+    /** A project page's whole address and how it is shown ("reidlo5135.github.io/projects/res"). */
+    readonly webPage: (slug: string) => { readonly href: string; readonly shown: string } | undefined;
+}
+
+const { block, lang, pictures, webPage }: Props = Astro.props;
+const say = (text: Localized | string | undefined): string => (text === undefined ? "" : typeof text === "string" ? text : text[lang]);
+const picture = (src: ImageSrc): Picture => {
+    const found: Picture | undefined = pictures.get(imageKey(src));
+    if (found === undefined) throw new Error(`pdf-deck: the picture ${imageKey(src)} was not measured`);
+    return found;
+};
+/** UiShowcase's names for the tones. */
+const showcaseTone: Record<Tone, CalloutTone> = { fail: "warn", result: "result", note: "note" };
+const adrLabels =
+    lang === "ko" ? { question: "결정 질문", why: "선택 근거", tradeoff: "감수한 트레이드오프" } : { question: "Question", why: "Why this", tradeoff: "Trade-off" };
+const webLead: string = lang === "ko" ? "웹 상세:" : "Web page:";
+const shown = block.kind === "image" ? picture(block.src) : undefined;
+const shot = block.kind === "showcase" ? picture(block.src) : undefined;
+const frames: readonly Keyframe[] =
+    block.kind === "keyframes"
+        ? block.frames.map((frame): Keyframe => ({ src: picture(frame.src).src, alt: say(frame.alt), caption: say(frame.caption) }))
+        : [];
+const web = block.kind === "webRef" ? webPage(block.slug) : undefined;
+if (block.kind === "webRef" && web === undefined) throw new Error(`pdf-deck: no web page for "${block.slug}"`);
+---
+
+{block.kind === "lead" && <p class="b-lead">{say(block.text)}</p>}
+
+{
+    block.kind === "bullets" && (
+        <div class="b-bullets">
+            {block.title !== undefined && <p class="b-title">{say(block.title)}</p>}
+            <ul>
+                {block.items.map((item: Localized) => (
+                    <li>{say(item)}</li>
+                ))}
+            </ul>
+        </div>
+    )
+}
+
+{
+    block.kind === "kpis" && (
+        <ul class="b-kpis" style={`--count: ${block.items.length}`}>
+            {block.items.map((item) => (
+                <li>
+                    <strong>{say(item.value)}</strong>
+                    <span>{say(item.label)}</span>
+                </li>
+            ))}
+        </ul>
+    )
+}
+
+{
+    block.kind === "table" && (
+        <div class="b-table">
+            {block.title !== undefined && <p class="b-title">{say(block.title)}</p>}
+            <table>
+                <thead>
+                    <tr>
+                        {block.header.map((cell: Localized) => (
+                            <th>{say(cell)}</th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>
+                    {block.rows.map((row: readonly Localized[]) => (
+                        <tr>
+                            {row.map((cell: Localized) => (
+                                <td>{say(cell)}</td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    )
+}
+
+{
+    block.kind === "mermaid" && (
+        <div class="b-mermaid grow">
+            {block.title !== undefined && <p class="b-title">{say(block.title)}</p>}
+            {/* The room the diagram is scaled into (deck-details.js draws it there). Its source rides in an
+                attribute: as text, the page's whitespace compression would join its lines. */}
+            <div class="b-mermaid-room">
+                <figure class="mermaid" data-curated data-source={say(block.source)} />
+            </div>
+            {block.caption !== undefined && <p class="b-caption">{say(block.caption)}</p>}
+        </div>
+    )
+}
+
+{
+    block.kind === "adr" && (
+        <div class="b-adr">
+            {block.title !== undefined && <p class="b-title">{say(block.title)}</p>}
+            <div class="adr-card">
+                <div class="adr-q">
+                    <p class="adr-line">
+                        <strong class="adr-label">{adrLabels.question}</strong>
+                        {say(block.question)}
+                    </p>
+                </div>
+                <div class="adr-why">
+                    <p class="adr-line">
+                        <strong class="adr-label">{adrLabels.why}</strong>
+                        {say(block.why)}
+                    </p>
+                </div>
+                {block.tradeoff !== undefined && (
+                    <div class="adr-trade">
+                        <p class="adr-line">
+                            <strong class="adr-label">{adrLabels.tradeoff}</strong>
+                            {say(block.tradeoff)}
+                        </p>
+                    </div>
+                )}
+            </div>
+        </div>
+    )
+}
+
+{
+    block.kind === "callout" && (
+        <div class:list={["b-callout", block.tone]}>
+            <strong>{say(block.title)}</strong>
+            <p>{say(block.body)}</p>
+        </div>
+    )
+}
+
+{
+    block.kind === "showcase" && shot !== undefined && (
+        <div class="b-showcase grow">
+            <UiShowcase
+                src={shot.src}
+                width={shot.width}
+                height={shot.height}
+                alt={say(block.alt)}
+                lang={lang}
+                calloutsAt={block.calloutsAt}
+                confidential={block.confidential}
+                caption={block.caption === undefined ? undefined : say(block.caption)}
+                callouts={(block.callouts ?? []).map((callout) => ({
+                    title: say(callout.title),
+                    body: callout.body === undefined ? undefined : say(callout.body),
+                    tone: showcaseTone[callout.tone ?? "note"],
+                    at: callout.at,
+                }))}
+            />
+        </div>
+    )
+}
+
+{
+    block.kind === "keyframes" && frames.length === 3 && (
+        <div class="b-keyframes">
+            <KeyframeStrip
+                lang={lang}
+                frames={[frames[0]!, frames[1]!, frames[2]!]}
+                labels={block.labels === undefined ? undefined : [say(block.labels[0]), say(block.labels[1]), say(block.labels[2])]}
+                video={block.video === undefined ? undefined : { href: block.video.href, label: block.video.label === undefined ? undefined : say(block.video.label) }}
+            />
+        </div>
+    )
+}
+
+{
+    block.kind === "image" && shown !== undefined && (
+        <figure class="b-image grow">
+            <div class="b-image-room">
+                <img src={shown.src} alt={say(block.alt)} width={shown.width} height={shown.height} style={`--ratio: ${shown.width / shown.height}`} loading="eager" decoding="sync" />
+            </div>
+            {block.caption !== undefined && <figcaption class="b-caption">{say(block.caption)}</figcaption>}
+        </figure>
+    )
+}
+
+{
+    block.kind === "webRef" && web !== undefined && (
+        <p class="web-ref b-web">
+            {webLead}&nbsp;<a href={web.href}>{web.shown}</a>
+        </p>
+    )
+}
+
+{
+    block.kind === "flow" && (
+        <ol class="b-flow">
+            {block.steps.map((step, index: number) => (
+                <li class:list={[{ key: step.key === true, last: index === block.steps.length - 1 }]}>
+                    <strong>{say(step.label)}</strong>
+                    {step.sub !== undefined && <span>{say(step.sub)}</span>}
+                </li>
+            ))}
+        </ol>
+    )
+}
+
+{
+    block.kind === "cards" && (
+        <ul class="b-cards" style={`--columns: ${block.columns ?? Math.min(block.items.length, 3)}`}>
+            {block.items.map((item) => (
+                <li class:list={["b-card", item.tone ?? "plain"]}>
+                    {item.tag !== undefined && <span class="b-tag">{say(item.tag)}</span>}
+                    <strong>{say(item.title)}</strong>
+                    {item.body !== undefined && <p>{say(item.body)}</p>}
+                </li>
+            ))}
+        </ul>
+    )
+}
+
+{
+    block.kind === "skills" && (
+        <ul class="b-skills">
+            {SKILL_GROUPS.map((group: SkillGroup) => (
+                <li class="b-skill-row">
+                    <strong>{group.title}</strong>
+                    <ul class="b-tiles">
+                        {group.items.map((item: Skill) => (
+                            <li>
+                                {"tile" in item.icon ? (
+                                    <img class="tile" src={item.icon.tile} alt="" width="34" height="34" />
+                                ) : "logo" in item.icon ? (
+                                    <span class="tile drawn">
+                                        <img src={item.icon.logo} alt="" width="20" height="20" />
+                                    </span>
+                                ) : (
+                                    <span class="tile drawn word" aria-hidden="true">
+                                        {item.icon.word}
+                                    </span>
+                                )}
+                                <span class="name">{item.label}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </li>
+            ))}
+        </ul>
+    )
+}
+
+<style>
+    /* Every block keeps its own height but the ones that grow into what their column has left. */
+    .grow {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+    }
+
+    /* A block's small heading, set as a paragraph: the PDF's bookmarks stop at the slide's title (a heading
+       here made each slide's blocks bookmarks of their own - "구조", "맡은 일"). */
+    .b-title {
+        margin: 0 0 8px;
+        color: var(--brand);
+        font-size: 19px;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+    .b-lead {
+        margin: 0;
+        color: var(--muted);
+        font-size: 21px;
+        line-height: 1.6;
+    }
+
+    .b-bullets ul {
+        margin: 0;
+        padding-left: 1.2em;
+        font-size: 19px;
+        line-height: 1.6;
+    }
+
+    .b-bullets li + li {
+        margin-top: 6px;
+    }
+
+    .b-bullets li::marker {
+        color: var(--brand);
+    }
+
+    .b-kpis {
+        display: grid;
+        grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+        gap: 18px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .b-kpis li {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 16px 22px;
+        border: 1px solid var(--border);
+        border-top: 3px solid var(--brand);
+        border-radius: 10px;
+        background: var(--surface);
+    }
+
+    .b-kpis strong {
+        color: var(--brand);
+        font-size: 38px;
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+    }
+
+    .b-kpis span {
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.45;
+    }
+
+    .b-table table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 17px;
+        line-height: 1.5;
+        break-inside: avoid;
+    }
+
+    .b-table th,
+    .b-table td {
+        padding: 8px 14px;
+        border: 1px solid var(--border);
+        text-align: left;
+        vertical-align: top;
+    }
+
+    .b-table th {
+        background: var(--head-bg);
+        color: #fff;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .b-table td {
+        background: var(--surface);
+    }
+
+    /* The room the diagram is scaled into (public/deck-details.js drawCurated); its card sits under the
+       block's title, what the diagram does not fill left under it. */
+    .b-mermaid-room {
+        display: flex;
+        flex: 1 1 0;
+        align-items: flex-start;
+        justify-content: center;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    /* The one light thing on a dark slide (jmkang 12-09): the diagram on its own white card, drawn in the
+       light palette (public/deck-details.js), the card hugging the diagram. drawCurated scales the diagram
+       to the room less this card's padding and border, so it never touches the card's edge. */
+    /* A decision card in a block keeps no margin of its own (Deck.astro .adr-card): the column's gap spaces it. */
+    .b-adr :global(.adr-card) {
+        margin-bottom: 0;
+    }
+
+    .b-mermaid-room figure {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        max-width: 100%;
+        max-height: 100%;
+        margin: 0;
+        padding: 10px 16px;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        background: #ffffff;
+    }
+
+    /* Before it is drawn, the source is no text to measure the room by. */
+    .b-mermaid-room figure:not([data-processed]) {
+        visibility: hidden;
+        font-size: 0;
+    }
+
+    .b-caption {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.55;
+        text-align: center;
+    }
+
+    .b-callout {
+        padding: 14px 20px;
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--brand);
+        border-radius: 10px;
+        background: var(--surface-2);
+        break-inside: avoid;
+    }
+
+    .b-callout.fail {
+        border-color: var(--warn-border);
+        border-left-color: var(--warn-text);
+        background: var(--warn-bg);
+    }
+
+    .b-callout.result {
+        border-color: var(--result-border);
+        border-left-color: var(--result-text);
+        background: var(--result-bg);
+    }
+
+    .b-callout strong {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--brand);
+        font-size: 18px;
+        line-height: 1.45;
+    }
+
+    .b-callout.fail strong {
+        color: var(--warn-text);
+    }
+
+    .b-callout.result strong {
+        color: var(--result-text);
+    }
+
+    .b-callout p {
+        margin: 0;
+        color: var(--text);
+        font-size: 17px;
+        line-height: 1.6;
+    }
+
+    .b-image {
+        margin: 0;
+    }
+
+    /* The picture at its own proportions, as large as the room lets it be. */
+    .b-image-room {
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        container-type: size;
+    }
+
+    .b-image-room img {
+        display: block;
+        width: min(100cqw, 100cqh * var(--ratio));
+        height: auto;
+        aspect-ratio: var(--ratio);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+    }
+
+    .b-web {
+        margin: 0;
+    }
+
+    .b-flow {
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        gap: 36px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .b-flow li {
+        position: relative;
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        max-width: 300px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--flow-box);
+        text-align: center;
+    }
+
+    .b-flow li.key {
+        border-color: var(--brand);
+        background: var(--brand-soft);
+    }
+
+    .b-flow strong {
+        color: var(--text);
+        font-size: 18px;
+        line-height: 1.35;
+        word-break: keep-all;
+    }
+
+    /* The sans, not the coding font: its fixed-width Hangul read letter-spaced (visual check 12-10). */
+    .b-flow span {
+        color: var(--muted);
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .b-flow li:not(.last)::after {
+        content: "→";
+        position: absolute;
+        top: 50%;
+        right: -27px;
+        color: var(--brand);
+        font-size: 20px;
+        line-height: 1;
+        transform: translateY(-50%);
+    }
+
+    .b-cards {
+        display: grid;
+        grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+        gap: 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .b-card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 14px 18px;
+        border: 1px solid var(--border);
+        border-top: 3px solid var(--brand);
+        border-radius: 10px;
+        background: var(--surface);
+    }
+
+    .b-card.fail {
+        border-top-color: var(--warn-text);
+    }
+
+    .b-card.result {
+        border-top-color: var(--result-text);
+    }
+
+    .b-tag {
+        color: var(--brand);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+    }
+
+    .b-card.fail .b-tag {
+        color: var(--warn-text);
+    }
+
+    .b-card strong {
+        color: var(--text);
+        font-size: 18px;
+        line-height: 1.45;
+    }
+
+    .b-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.55;
+    }
+
+    .b-skills {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .b-skill-row {
+        display: grid;
+        grid-template-columns: 170px minmax(0, 1fr);
+        gap: 18px;
+        align-items: center;
+        padding: 10px 16px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+    }
+
+    .b-skill-row > strong {
+        color: var(--brand);
+        font-size: 18px;
+    }
+
+    .b-tiles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .b-tiles li {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .b-tiles .tile {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+    }
+
+    /* A drawn tile stays dark, as the icon sets' tiles are: a white logo or word reads on it. */
+    .b-tiles .drawn {
+        display: inline-grid;
+        place-items: center;
+        background: #242938;
+    }
+
+    .b-tiles .drawn img {
+        width: 20px;
+        height: 20px;
+    }
+
+    .b-tiles .word {
+        color: #ffffff;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+    }
+
+    .b-tiles .name {
+        color: var(--text);
+        font-size: 16px;
+        white-space: nowrap;
+    }
+</style>

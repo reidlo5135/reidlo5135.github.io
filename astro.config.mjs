@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import { satteri } from "@astrojs/markdown-satteri";
-import { PAGES, launchBrowser, pdfName, printPortfolio } from "./scripts/portfolio-pdf.mjs";
+import { CHECKOUT, PAGES, launchBrowser, pdfName, printPortfolio } from "./scripts/portfolio-pdf.mjs";
 import { resumeRoutes } from "./scripts/resume-route.mjs";
 import { cardLists, sectionIds } from "./src/sections.mjs";
 
@@ -52,6 +52,11 @@ function portfolioPdfInDev() {
 
 // https://astro.build/config
 export default defineConfig({
+    vite: {
+        // The checkout's folder, for the deck's pictures (src/data/pdf-deck-assets.mjs reads public/ and private/):
+        // in a build that module runs from a bundled chunk, so its own address says nothing of where the files are.
+        define: { "import.meta.env.DECK_ROOT": JSON.stringify(CHECKOUT) },
+    },
     site: "https://reidlo5135.github.io",
     i18n: {
         locales: ["ko", "en"],
