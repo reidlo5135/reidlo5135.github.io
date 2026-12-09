@@ -385,25 +385,28 @@ const IEA_PROJECT: CareerProject = {
     stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "TypeORM", "PostgreSQL", "ROS 2 Jazzy", "Nav2", "Gazebo", "URDF", "WebSocket", "Node-API"],
 };
 
-/** The robot runtime servers (VRR · PRR), their own work apart from RES (jmkang 12-09). */
+/** The robot runtime package: one runtime per robot beside ROS 2; VRR is its simulation side, PRR its real-robot side (jmkang 12-09). */
 const RUNTIME_PROJECT: CareerProject = {
-    title: { ko: "Robot Runtime API (VRR · PRR)", en: "Robot Runtime API (VRR · PRR)" },
+    title: { ko: "Robot Runtime API", en: "Robot Runtime API" },
     slug: "robot-runtime",
     mark: "app",
     shots: [
         {
-            src: "/projects/robot-runtime/vrr-prr.webp",
-            alt: { ko: "VRR | PRR — 시뮬레이션 로봇과 실물 로봇을 같은 계약으로 여는 두 런타임", en: "VRR | PRR — two runtimes that open simulated and real robots through one contract" },
+            src: "/projects/robot-runtime/runtime-deploy.webp",
+            alt: {
+                ko: "로봇 런타임 배치 — 엔지니어링 PC의 RES, 런타임 서버 PC의 Robot Runtime API와 ROS 2(Nav2 · slam_toolbox), 그 아래 시뮬레이션 몸체 또는 실물 로봇 H/W",
+                en: "Runtime layout — RES on the engineering PC, the Robot Runtime API and ROS 2 (Nav2, slam_toolbox) on the runtime server PC, and below them a simulated body or real robot hardware",
+            },
         },
         {
             src: "/projects/robot-runtime/k3s-pods.webp",
-            alt: { ko: "Multi-Robot Pods on k3s — 다음 단계 구성: 로봇마다 Pod 하나, 한 호스트에 6대", en: "Multi-robot pods on k3s — next step: one pod per robot, six on one host" },
+            alt: { ko: "Multi-Robot Pods on k3s 목표 구성 — 로봇마다 Pod 하나, 런타임 서버 한 대에 시뮬레이션 로봇 6대", en: "Multi-robot pods on k3s, the target layout — one pod per robot, six simulated robots on one runtime server" },
         },
     ],
     period: "2026.08 –",
     summary: {
-        ko: "로봇마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 여는 로봇 쪽 런타임 서버. 시뮬레이션 로봇용 VRR과, 엠엑스온이 구매한 B사 AMR용 PRR을 같은 계약으로 맞춰 시나리오를 시뮬레이션에서 먼저 확인.",
-        en: "Robot-side runtime servers, one per robot, that open a ROS 2 robot through REST, WebSocket and MQTT APIs: VRR for simulated robots and PRR for a B-company AMR that MX On bought, held to one contract so a scenario is tried in simulation first.",
+        ko: "로봇마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 여는 로봇 런타임. 런타임 서버 PC에서 ROS 2(Nav2 · slam_toolbox)와 함께 돌며, 시뮬레이션 로봇은 C++17 VRR이, 실물 로봇은 C# · ASP.NET Core PRR이 맡는다.",
+        en: "A robot runtime, one per robot, that opens a ROS 2 robot over REST, WebSocket and MQTT. It runs beside ROS 2 (Nav2, slam_toolbox) on a runtime server PC; simulated robots are served by VRR in C++17, real robots by PRR in C# and ASP.NET Core.",
     },
     points: [
         {
@@ -415,21 +418,21 @@ const RUNTIME_PROJECT: CareerProject = {
             en: "One robot, one container, one Gazebo world: six simulated robots ran optimization drives side by side on one host (2026-10)",
         },
         {
-            ko: "실물 로봇용 .NET 9 런타임 PRR 설계: VRR 계약의 부분집합에 구동·고장 해제 같은 실물 전용 확장을 더한 API 계약·명세와 계약 타입 뼈대",
-            en: "PRR, a .NET 9 runtime for the real robot, designed: an API contract and reference that take a subset of VRR's and add real-robot extensions such as drive enable and fault reset; and the contract types",
+            ko: "실물 로봇 런타임 PRR(C# · ASP.NET Core · MSSQL): 로봇 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성과, 구동 켜기·고장 해제 같은 실물 명령 API 명세",
+            en: "PRR, the real-robot runtime (C#, ASP.NET Core, MSSQL): the robot PC's H/W Abstraction C++ SDK (CAN drives, BMS, remote I/O) joined to ROS 2 by a bridge node, and API commands for real hardware such as drive enable and fault reset",
         },
     ],
-    stack: ["C++17", "ROS 2 Jazzy", "Nav2", "Gazebo", "Docker", ".NET 9", "ASP.NET Core", "MQTT"],
+    stack: ["C++17", "C#", "ROS 2 Jazzy", "Nav2", "slam_toolbox", "Gazebo", ".NET 9", "ASP.NET Core", "MSSQL", "Docker", "MQTT"],
     layers: [
         { name: { ko: "관제 · 관리", en: "Control · management" }, items: [{ ko: "RES GUI · 관리 서버", en: "RES GUI · server" }], via: "REST · WS" },
-        { name: { ko: "시뮬레이션 로봇", en: "Simulated robot" }, items: ["C++17", { ko: "VRR core · stream", en: "VRR core · stream" }, "Docker"], via: "REST · WS · MQTT", key: true },
-        { name: { ko: "실물 로봇", en: "Real robot" }, items: [".NET 9", "ASP.NET Core", { ko: "PRR (설계)", en: "PRR (design)" }], via: "REST · WS", key: true },
-        { name: { ko: "로봇 · 시뮬", en: "Robot · sim" }, items: ["ROS 2", "Nav2", "Gazebo", { ko: "C++ SDK", en: "C++ SDK" }], via: "rcl · SDK" },
+        { name: { ko: "런타임 API", en: "Runtime API" }, items: ["C++17", { ko: "VRR core · stream", en: "VRR core · stream" }, "C#", "ASP.NET Core", { ko: "PRR", en: "PRR" }], via: "REST · WS · MQTT", key: true },
+        { name: { ko: "ROS 2", en: "ROS 2" }, items: ["ROS 2 Jazzy", "Nav2", "slam_toolbox"], via: "rclcpp" },
+        { name: { ko: "로봇", en: "Robot" }, items: ["Gazebo", { ko: "H/W Abstraction C++ SDK", en: "H/W Abstraction C++ SDK" }], via: "bridge · TCP" },
     ],
     meta: [
         { ko: "VRR 커밋 581", en: "581 VRR commits" },
         { ko: "시뮬레이션 로봇 6대 동시 운용", en: "Six simulated robots at once" },
-        { ko: "PRR 설계·API 명세", en: "PRR design and API reference" },
+        { ko: "REST 93 · 스트림 23종", en: "93 REST endpoints · 23 streams" },
     ],
 };
 
@@ -1212,8 +1215,8 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "실물 로봇용 .NET 9·ASP.NET Core 런타임 PRR: VRR 계약의 부분집합에 실물 확장을 더한 API 계약·명세 설계와 계약 타입 뼈대",
-                    en: "PRR, a .NET 9 and ASP.NET Core runtime for the real robot: an API contract and reference that take a subset of VRR's and add real-robot extensions, and its contract types",
+                    ko: "로봇 런타임의 실물 로봇 서버 PRR(C# · ASP.NET Core · MSSQL): 구동 켜기·고장 해제 등 명령 API 명세와 계약 타입·시험 103건",
+                    en: "PRR, the robot runtime's real-robot server (C#, ASP.NET Core, MSSQL): a command API reference with drive enable and fault reset, plus contract types and 103 tests",
                 },
                 slug: "robot-runtime",
             },

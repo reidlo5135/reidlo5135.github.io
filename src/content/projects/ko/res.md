@@ -46,7 +46,7 @@ repo:
 
 ### 풀려는 문제
 
-로봇마다 VRR(Virtual Robot Runtime)이 하나씩 올라간다. VRR은 해당 로봇의 주행 제어를 담당하고 상태를 관리한다. VRR은 Gazebo 시뮬레이션 로봇을 구동하고, 실물 로봇 제어는 PRR이 맡는다(설계·뼈대 단계). 두 런타임은 직접 개발했고 [Robot Runtime API](/projects/robot-runtime/) 페이지에 따로 정리했다. 로봇 한 대를 다루는 데는 런타임만으로 충분하다.
+로봇마다 로봇 런타임이 하나씩 올라가 해당 로봇의 주행 제어와 상태를 맡는다. 지금 돌고 있는 것은 Gazebo 시뮬레이션 로봇용 구현인 VRR(Virtual Robot Runtime)이고, 실물 로봇용 구현은 PRR(C# · ASP.NET Core)이다. 런타임은 직접 설계·개발했고 [Robot Runtime API](/projects/robot-runtime/) 페이지에 따로 정리했다. 로봇 한 대를 다루는 데는 런타임만으로 충분하다.
 
 하지만 로봇이 여러 대로 늘어나면 단일 VRR만으로는 답할 수 없는 질문이 생긴다. 어떤 로봇이 등록되어 있는가, 지금 정상 응답하는가, 우리가 알고 있는 그 로봇이 맞는가, 전체 플리트는 현재 어떤 상태인가. RES는 바로 이 질문들에 답하는 도구다.
 
@@ -144,7 +144,7 @@ flowchart LR
 
 ### 로봇 쪽 런타임
 
-RES 서버는 로봇에 명령하지 않는다. 그래서 로봇을 움직이는 요청을 마지막으로 거르는 곳은 로봇 쪽 런타임이다. 시뮬레이션 로봇의 VRR, 실물 로봇의 PRR(ASP.NET Core 서버 · H/W Abstraction C++ SDK), 그 안전·접근 경계는 [Robot Runtime API (VRR · PRR)](/projects/robot-runtime/) 페이지에 정리했다.
+RES 서버는 로봇에 명령하지 않는다. 그래서 로봇을 움직이는 요청을 마지막으로 거르는 곳은 로봇 쪽 런타임이다. 런타임의 구성과 안전·접근 경계는 [Robot Runtime API](/projects/robot-runtime/) 페이지에 정리했다.
 
 ## 03 구현 과정
 

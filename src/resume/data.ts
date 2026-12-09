@@ -73,12 +73,12 @@ export const RESUME: ResumeData = {
             bullets: {
                 product: [
                     ko("로봇별 C++17 런타임 VRR: core(REST 93개·Nav2 제어)와 stream(스트림 23종) 프로세스 분리"),
-                    ko("실물 로봇용 .NET 9 런타임 PRR 설계: VRR 계약의 부분집합 + 구동·고장 해제 확장 API 명세"),
+                    ko("실물 로봇 런타임 PRR(C#·ASP.NET Core·MSSQL): 구동 켜기·고장 해제 명령 API 명세, 계약 타입·시험 103건"),
                 ],
                 embedded: [
                     ko("로봇별 C++17·ROS 2 런타임 VRR: 제어(core)와 스트리밍(stream) 프로세스 분리"),
                     ko("로봇 1대 = 컨테이너 1개, ROS_DOMAIN_ID·GZ_PARTITION 분리로 시뮬레이션 로봇 6대 동시 운용"),
-                    ko("실물 AMR용 .NET 9 런타임 PRR: VRR 계약 부분집합 + 구동·고장 해제 확장 API 명세"),
+                    ko("실물 로봇 런타임 PRR(C#·ASP.NET Core): H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 연결"),
                 ],
                 game: [
                     ko("로봇별 REST·WebSocket 런타임 VRR(C++17): API 93개·스트림 23종, 시뮬레이션 로봇 6대 동시 운용"),
