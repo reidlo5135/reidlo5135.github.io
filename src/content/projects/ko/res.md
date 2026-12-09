@@ -143,6 +143,13 @@ flowchart LR
 - **선택 근거** GUI가 1급 소비자라 서버 저장소 경로에 묶이면 안 되고, 코어는 브라우저 번들에 그대로 실린다. `gltf-transform`은 이 용도에 비해 지나치게 무겁고, `zod`는 GUI·서버의 메이저 버전이 이미 갈라져 있었다.
 - **감수한 트레이드오프** GLB 라이터와 지도 YAML 파서를 직접 만들어 유지한다. 라이터 출력은 three.js `GLTFLoader` 왕복 테스트로 검증한다.
 
+[//]: # "채울 것(12-09 jmkang 지시, 초안은 VRR BE 의 output/roadmap/drafts/vrr-prr-parallel.md — 사실·공개 안전 검증 뒤에만 보이는 글로 바꾼다)"
+[//]: # "새 절 ### 시뮬레이션 로봇과 실물 로봇 — VRR | PRR: 두 서버를 같은 높이로 나란히. VRR = Gazebo 연동 시뮬레이션 로봇 서버(설명은 가칭), PRR = 실물 로봇(AMMR) 제어 서버. 둘 다 같은 RGW 계약으로 RES 에 붙는다 → 실물 제어 전에 시뮬레이션으로 먼저 검증"
+[//]: # "하위 #### VRR 여러 대 동시 실행: 1 컨테이너 = 1 로봇 = VRR + ROS 2 + Gazebo 월드, 로봇마다 ROS_DOMAIN_ID·GZ_PARTITION·robot_id·macvlan 주소, GPU 한 장 공유. 대수·용도·기간은 실행 기록 확인 전까지 숫자 금지"
+[//]: # "하위 #### k3s 클러스터 (계획): 반드시 (계획) 표시. 구성도 자리 = 6 Pod in k3s / RES 위 / PRR 은 클러스터 밖(로봇 PC) / 공용 인프라, mermaid 는 초안에서. k3s = CNCF 인증 경량 Kubernetes 배포판, API·매니페스트 같음"
+[//]: # "하위 #### PRR: .NET 9 ASP.NET Core 실물 제어 서버(Prr.Server / Core / HalLink / Persistence 선택 / Contracts), 아래로 ammr_hal TCP 47100. 지금 사실은 뼈대 + RGW 계약 DTO + 시험 103건뿐 — 가짜 HAL 상대로 돈다는 말은 아직 금지"
+[//]: # "WinDbg: PRR 덤프 WinDbg + SOS 분석 — 시나리오 보고서가 실제로 나온 뒤에만 한 줄"
+
 ### 로봇 쪽 안전·접근 경계
 
 RES 서버는 로봇에 명령하지 않는다. 그래서 로봇을 움직이는 요청을 마지막으로 거르는 곳은 로봇 쪽 런타임이다. 아래는 지금 코드에 실제로 있는 장치와, 아직 없는 것이다.
