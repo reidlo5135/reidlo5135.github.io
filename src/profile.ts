@@ -1754,19 +1754,19 @@ export const FAILURES: readonly Failure[] = [
         slug: "res",
     },
     {
-        stage: "design",
+        stage: "build",
         title: { ko: "원격 운전 탭 두 개가 0 명령으로 서로 부딪힌 일", en: "Two teleop tabs fighting over zero commands" },
         whatFailed: {
-            ko: "2026-09-15에 처음 만든 원격 운전 화면은 ARM 상태인 동안 20 Hz로 계속 발행했다. 그래서 ARM만 해 둔 탭이 보낸 0 twist가 운전 중인 탭의 명령과 섞였고, 로봇이 울컥거리다 멈췄다.",
-            en: "The first teleop screen (2026-09-15) published at 20 Hz the whole time it was armed. An armed but idle tab's zero twist mixed with the driving tab's commands, and the robot lurched and stopped.",
+            ko: "2026-09-15에 처음 만든 원격 운전 화면은 ARM 토글과 비상정지 버튼을 따로 두었고, ARM 상태인 동안 20 Hz로 계속 발행했다. 그래서 ARM만 해 둔 탭이 보낸 0 twist가 운전 중인 탭의 명령과 섞였고, 로봇이 울컥거리다 멈췄다.",
+            en: "The first teleop screen (2026-09-15) had its own ARM toggle and e-stop button, and published at 20 Hz the whole time it was armed. An armed but idle tab's zero twist mixed with the driving tab's commands, and the robot lurched and stopped.",
         },
         lesson: {
             ko: "명령은 운전자가 실제로 조작하는 동안만 보내고, 멈춤은 짧게 알린 뒤 조용해져야 한다. 화면이 켜져 있다는 것만으로 발행하면 안 된다.",
             en: "Send commands only while the driver is actually driving, say stop briefly, then go quiet; a screen being on is not a reason to publish.",
         },
         improvement: {
-            ko: "2026-09-15 14:20, 명령이 0이 아닐 때만 발행하고 멈춘 뒤에는 600 ms 동안만 0 twist를 보낸 다음 조용해지도록 고쳤다. 이후 켜 두기만 한 탭은 명령을 보내지 않는다.",
-            en: "At 14:20 on 2026-09-15 it was changed to publish only while the command is nonzero, send a zero twist for 600 ms after a stop, then go quiet: a tab only left on sends nothing.",
+            ko: "2026-09-15 14:20, 명령이 0이 아닐 때만 발행하고 멈춘 뒤에는 600 ms 동안만 0 twist를 보낸 다음 조용해지도록 고쳤다. 이후 켜 두기만 한 탭은 명령을 보내지 않는다. 조용해진 뒤의 멈춤은 명령이 500 ms 동안 오지 않으면 0 twist를 한 번 보내는 로봇 쪽 런타임이 맡는다. 다음 날에는 ARM 토글·비상정지 버튼·명령 수치 칸을 걷어내고, 자동 변속기의 P·R·N·D 셀렉터 하나가 방향과 발행 여부를 함께 정하게 했다. P에서는 아무것도 발행하지 않는다.",
+            en: "At 14:20 on 2026-09-15 it was changed to publish only while the command is nonzero, send a zero twist for 600 ms after a stop, then go quiet: a tab only left on sends nothing. The quiet after that belongs to the robot-side runtime, which sends one zero twist once no command has arrived for 500 ms. The next day the ARM toggle, e-stop button and command readout gave way to a single P·R·N·D selector, as in an automatic car, that sets both the direction and whether anything is sent. P sends nothing.",
         },
         period: "2026.09.15",
         slug: "res-client",
