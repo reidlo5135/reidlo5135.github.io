@@ -172,18 +172,22 @@ flowchart LR
         P0["/project"]
         W["월드 워크스페이스"]
         WE["월드 편집기"]
-        C["설정·태스크·장치 엔지니어링 (계획)"]
+        C["설정·태스크·장치 엔지니어링"]
     end
     subgraph ops["운영 쪽 · 쓴다"]
         H["/home 런처"]
         R["/robot/:id 로봇 워크스페이스"]
-        M["멀티 로봇 (계획)"]
+        M["멀티 로봇"]
     end
     H -->|Open Workspace| R
     H -->|Project| P0
     P0 --> W --> WE
     P0 -.-> C
+    style C stroke-dasharray: 5 4
+    style M stroke-dasharray: 5 4
 ```
+
+점선으로 그린 화면은 아직 만들지 않았고, 지금은 정의 페이지만 띄운다.
 
 | 주소 | 화면 | 하는 일 | 상태 |
 |---|---|---|---|

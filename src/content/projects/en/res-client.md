@@ -172,18 +172,22 @@ flowchart LR
         P0["/project"]
         W["World workspace"]
         WE["World editor"]
-        C["Configuration · task · device engineering (planned)"]
+        C["Configuration · task · device engineering"]
     end
     subgraph ops["Operations side · uses"]
         H["/home launcher"]
         R["/robot/:id robot workspace"]
-        M["Multi-robot (planned)"]
+        M["Multi-robot"]
     end
     H -->|Open Workspace| R
     H -->|Project| P0
     P0 --> W --> WE
     P0 -.-> C
+    style C stroke-dasharray: 5 4
+    style M stroke-dasharray: 5 4
 ```
+
+Screens drawn dashed are not built yet; for now they open a definition page.
 
 | Path | Screen | What it does | Status |
 |---|---|---|---|

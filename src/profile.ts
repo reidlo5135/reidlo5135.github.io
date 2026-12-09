@@ -408,7 +408,7 @@ const RUNTIME_PROJECT: CareerProject = {
     ],
     period: "2026.08 –",
     summary: {
-        ko: "로봇마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 여는 로봇 런타임. 런타임 서버 PC에서 ROS 2(navigation2 · slam_toolbox)와 함께 돌며, 시뮬레이션 로봇은 C++17 VRR이, 실물 로봇은 C# · ASP.NET Core PRR이 맡는다.",
+        ko: "로봇마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 제공하는 로봇 런타임. 런타임 서버 PC에서 ROS 2(navigation2 · slam_toolbox)와 함께 돌며, 시뮬레이션 로봇은 C++17 VRR이, 실물 로봇은 C# · ASP.NET Core PRR이 맡는다.",
         en: "A robot runtime, one per robot, that opens a ROS 2 robot over REST, WebSocket and MQTT. It runs beside ROS 2 (navigation2, slam_toolbox) on a runtime server PC; simulated robots are served by VRR in C++17, real robots by PRR in C# and ASP.NET Core.",
     },
     points: [
@@ -421,7 +421,7 @@ const RUNTIME_PROJECT: CareerProject = {
             en: "One robot, one container, one Gazebo world: six simulated robots ran optimization drives side by side on one host (2026-10)",
         },
         {
-            ko: "실물 로봇 런타임 PRR(C# · ASP.NET Core · MSSQL): 로봇 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성과, 구동 켜기·고장 해제 같은 실물 명령 API 명세",
+            ko: "실물 로봇 런타임 PRR(C# · ASP.NET Core · MSSQL): 로봇 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성과, 구동 활성화·고장 해제 같은 실물 명령 API 명세",
             en: "PRR, the real-robot runtime (C#, ASP.NET Core, MSSQL): the robot PC's H/W Abstraction C++ SDK (CAN drives, BMS, remote I/O) joined to ROS 2 by a bridge node, and API commands for real hardware such as drive enable and fault reset",
         },
     ],
@@ -1202,7 +1202,7 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "로봇 런타임의 실물 로봇 서버 PRR(C# · ASP.NET Core · MSSQL): 구동 켜기·고장 해제 등 명령 API 명세와 계약 타입·시험 103건",
+                    ko: "로봇 런타임의 실물 로봇 서버 PRR(C# · ASP.NET Core · MSSQL): 구동 활성화·고장 해제 등 명령 API 명세와 계약 타입·시험 103건",
                     en: "PRR, the robot runtime's real-robot server (C#, ASP.NET Core, MSSQL): a command API reference with drive enable and fault reset, plus contract types and 103 tests",
                 },
                 slug: "robot-runtime",

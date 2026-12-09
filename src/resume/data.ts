@@ -73,7 +73,7 @@ export const RESUME: ResumeData = {
             bullets: {
                 product: [
                     ko("로봇별 C++17 런타임 VRR: core(REST 93개·navigation2 제어)와 stream(스트림 23종) 프로세스 분리"),
-                    ko("실물 로봇 런타임 PRR(C#·ASP.NET Core·MSSQL): 구동 켜기·고장 해제 명령 API 명세, 계약 타입·시험 103건"),
+                    ko("실물 로봇 런타임 PRR(C#·ASP.NET Core·MSSQL): 구동 활성화·고장 해제 명령 API 명세, 계약 타입·시험 103건"),
                 ],
                 embedded: [
                     ko("로봇별 C++17·ROS 2 런타임 VRR: 제어(core)와 스트리밍(stream) 프로세스 분리"),
