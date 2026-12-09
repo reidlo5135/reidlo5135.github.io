@@ -1,0 +1,35 @@
+flowchart TB
+    RES["<b>RES</b><br/>GUI · 관리 서버 — 호스트 프로세스"]
+    INFRA[("공용 인프라<br/>DB · 메시지 브로커")]
+
+    subgraph K3S[" "]
+        direction TB
+        TK["<b>k3s 클러스터</b><br/>호스트 1대 · GPU 1장 time-slicing"]:::title
+        subgraph ROW1[" "]
+            direction LR
+            P1["Pod sim-tb3-01<br/>Pod 1 = 컨테이너 1<br/>VRR · ROS 2 · Nav2 · Gazebo"] ~~~ P2["Pod sim-tb3-02<br/>Pod 1 = 컨테이너 1<br/>VRR · ROS 2 · Nav2 · Gazebo"] ~~~ P3["Pod sim-tb3-03<br/>Pod 1 = 컨테이너 1<br/>VRR · ROS 2 · Nav2 · Gazebo"]
+        end
+        subgraph ROW2[" "]
+            direction LR
+            P4["Pod sim-tb3-04<br/>Pod 1 = 컨테이너 1<br/>VRR · ROS 2 · Nav2 · Gazebo"] ~~~ P5["Pod sim-tb3-05<br/>Pod 1 = 컨테이너 1<br/>VRR · ROS 2 · Nav2 · Gazebo"] ~~~ P6["Pod sim-tb3-06<br/>Pod 1 = 컨테이너 1<br/>VRR · ROS 2 · Nav2 · Gazebo"]
+        end
+    end
+
+    subgraph ROBOTPC[" "]
+        direction TB
+        TP["<b>실물 로봇 PC</b><br/>클러스터 밖"]:::title
+        PRR["<b>PRR</b> · ASP.NET Core<br/>뼈대"]
+        HAL["H/W Abstraction<br/>C++ SDK — 설계"]
+        TP ~~~ PRR -.->|"연동"| HAL
+    end
+
+    TK ~~~ ROW1
+    ROW1 ~~~ ROW2
+
+    RES ==>|"REST · WebSocket — 로봇마다 고정 주소"| K3S
+    RES -.->|"부분집합 계약"| ROBOTPC
+    K3S -->|"주행 기록 · 메시지"| INFRA
+
+    classDef title fill:none,stroke:none,color:#e9eef1,font-size:22px
+    style ROW1 fill:none,stroke:none
+    style ROW2 fill:none,stroke:none
