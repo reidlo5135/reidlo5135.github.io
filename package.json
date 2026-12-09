@@ -16,7 +16,8 @@
     "pdf:all": "node scripts/portfolio-pdf-cli.mjs && node scripts/resume-pdf.mjs",
     "preview": "astro preview",
     "astro": "astro",
-    "check": "astro check"
+    "check": "astro check",
+    "deck:check": "node scripts/deck-check.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.7",

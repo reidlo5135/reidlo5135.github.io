@@ -236,6 +236,7 @@ export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
 
 /**
  * the data below is kept as it was - putting this back to true restores everything at once.
+ *
  */
 export const IEA_VISIBLE: boolean = false;
 
@@ -383,7 +384,9 @@ export const AI_PRACTICE: readonly AiPractice[] = [
     },
 ];
 
-const IEA_PROJECT: CareerProject = {
+/**
+ */
+export const IEA_PROJECT: CareerProject = {
     mark: "app",
     shots: [
         {
@@ -766,8 +769,8 @@ export const CAREER: readonly Career[] = [
                 },
                 points: [
                     {
-                        ko: "SocketCAN 양방향 CAN 매니저: 가속·조향·제동 명령을 50ms 주기로 재전송하고 1초 이상 수신이 끊기면 워치독으로 정지하며, MCU·BMS·주행계 프레임을 단일 차량 상태 토픽으로 통합",
-                        en: "A two-way SocketCAN manager: throttle, steering and brake commands re-sent every 50 ms and stopped by a watchdog after 1 s of silence, and MCU, BMS and odometer frames gathered into one vehicle-status topic",
+                        ko: "SocketCAN 양방향 CAN 매니저: 가속·조향·제동 명령을 50ms 주기로 재전송하고 가속·제동 명령이 1.0초 넘게 끊기면 워치독이 해당 명령 송신을 중지하며, MCU·BMS·주행계 프레임을 단일 차량 상태 토픽으로 통합",
+                        en: "A two-way SocketCAN manager: throttle, steering and brake commands re-sent every 50 ms, a watchdog stopping the throttle or brake frames once their command is over 1.0 s old, and MCU, BMS and odometer frames gathered into one vehicle-status topic",
                     },
                     {
                         ko: "/cmd_vel 명령을 증분 PID 속도 제어와 Ackermann 조향각으로 변환하는 모션 컨트롤러 리팩터링",
@@ -1343,8 +1346,8 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "RES: 단독 기획·설계한 제품을 Claude Code와 협업해 구현 — 커밋 676개 중 601개 공동 작성",
-                    en: "RES: a product planned and designed alone, built with Claude Code - 601 of its 676 commits co-authored",
+                    ko: "RES: 단독 기획·설계한 제품을 Claude Code와 협업해 구현 — 명세 ID(SCR~EXC)·결정 기록·테스트·시각 검증으로 작업 통제",
+                    en: "RES: a product planned and designed alone, built with Claude Code - the work held to spec IDs (SCR to EXC), decision records, tests and visual checks",
                 },
                 slug: "res",
             },
@@ -1554,7 +1557,8 @@ for (const project of CAREER.flatMap((career: Career): readonly CareerProject[] 
 }
 
 /** The general areas a stack panel's rows may name, in the one order the rows keep (jmkang 12-09). */
-const STACK_AREAS: readonly string[] = ["Robot", "Backend", "Frontend", "Database", "Data", "Infra", "AI"];
+/** The stack panel's areas, in their order (the PDF's contents matrix has a column each). */
+export const STACK_AREAS: readonly string[] = ["Robot", "Backend", "Frontend", "Database", "Data", "Infra", "AI"];
 
 // Every work card shows its stack by area and two or three facts under it.
 for (const project of CAREER.flatMap((career: Career): readonly CareerProject[] => career.projects)) {
@@ -1639,8 +1643,8 @@ export const SPEC_CHAIN: SpecChain | undefined = {
             layer: { ko: "기능", en: "Feature" },
             id: "FNC-DASH-024",
             text: {
-                ko: "기능 명세서 — Start·Pause·Cancel 명령 전송, 비상정지 입력 토픽, 로봇 heartbeat는 TBD로 두었다.",
-                en: "In the feature spec, sending Start, Pause and Cancel, the e-stop input topic and the robot heartbeat were all left TBD.",
+                ko: "기능 명세서 — 대시보드의 Start·Pause·Cancel 주행 명령을 기능 항목으로 적었다.",
+                en: "The feature spec lists the dashboard's Start, Pause and Cancel drive commands as a feature.",
             },
         },
         {

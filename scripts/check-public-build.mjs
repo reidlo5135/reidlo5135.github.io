@@ -1,50 +1,88 @@
-// Runs after `astro build` (npm run build, so on every deploy too): the public site must carry nothing of the
-// résumé. It is built only with BUILD_RESUME set, into output/resume/; here the build fails if any of it, or of
-// its private files, reached dist/ or git:
+// Runs after `astro build` (npm run build, so on every deploy too): the public site must carry nothing private.
+//
+// The résumé is built only with BUILD_RESUME set, into output/resume/; the build fails if any of it, or of its
+// private files, reached dist/ or git:
 //
 //   - a file under dist/ whose path says "resume";
 //   - a page, script or style in dist/ with the résumé's mark (data-resume) in it;
 //   - dist/.prerender, Astro's server-side leftover of a build that failed half way;
 //   - .env.resume (the contact details), the photo (entry_photo.jpg) or output/ tracked by git.
+//
+// fails if any of it reached dist/ or git:
+//
+//   - its screens (private/) tracked by git.
+//
+//   node scripts/check-public-build.mjs [folder]   checks another folder instead of dist/ (to test the check)
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateSync } from "node:zlib";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const DIST = join(ROOT, "dist");
-/** The attribute the résumé's page carries on its root (src/resume/ResumePage.astro). */
-const MARKS = ["data-resume"];
-/** Paths of the private pages and files. */
-const PRIVATE_PATH = /resume/i;
-const TEXT = /\.(html|js|mjs|css|json|xml|txt|webmanifest)$/;
+const DIST = process.argv[2] === undefined ? join(ROOT, "dist") : resolve(process.cwd(), process.argv[2]);
+const TEXT = /\.(html|js|mjs|css|json|xml|txt|webmanifest|svg|md)$/;
 
 const problems = [];
+
+/**
+ * What a PDF says in plain strings: its bookmarks (the slides' headings, as UTF-16 "<FEFF…>" or a literal
+ * "(…)", in plain or deflated streams), its links' targets and its pictures' alt text. The words on its pages are glyph numbers, not text - but
+ * they are the deck page's words, and that page (dist/deck/index.html) is checked as text above.
+ */
+function pdfStrings(bytes) {
+    const raw = bytes.toString("latin1");
+    const sources = [raw];
+    for (const match of raw.matchAll(/stream\r?\n/g)) {
+        const start = match.index + match[0].length;
+        const end = raw.indexOf("endstream", start);
+        if (end === -1) continue;
+        try {
+            sources.push(inflateSync(bytes.subarray(start, end)).toString("latin1"));
+        } catch {
+            // Not deflated (a picture): nothing to read.
+        }
+    }
+    const strings = [];
+    for (const source of sources) {
+        for (const hex of source.matchAll(/<FEFF((?:[0-9A-Fa-f]{4})+)>/g)) {
+            let text = "";
+            for (let at = 0; at < hex[1].length; at += 4) text += String.fromCharCode(parseInt(hex[1].slice(at, at + 4), 16));
+            strings.push(text);
+        }
+        // Literal strings: a bookmark in plain ASCII ("(Robot Runtime API)"), a link's target, a picture's alt text.
+        for (const literal of source.matchAll(/\/(?:Title|URI|Alt|ActualText)\s*\(((?:[^()\\]|\\.)*)\)/g)) strings.push(literal[1].replace(/\\(.)/g, "$1"));
+    }
+    return strings.join("\n");
+}
 
 async function walk(folder) {
     for (const entry of await readdir(folder, { withFileTypes: true })) {
         const path = join(folder, entry.name);
         const name = relative(DIST, path);
-        if (PRIVATE_PATH.test(name)) problems.push(`dist/${name}: a private file in the public site`);
+        for (const pattern of PRIVATE_PATHS) if (pattern.test(name)) problems.push(`${name}: a private file in the public site (${pattern})`);
         if (entry.isDirectory()) {
             await walk(path);
-        } else if (TEXT.test(entry.name)) {
-            const text = await readFile(path, "utf8");
-            for (const mark of MARKS) if (text.includes(mark)) problems.push(`dist/${name}: carries the résumé's mark (${mark})`);
+            continue;
         }
+        let text;
+        if (TEXT.test(entry.name)) text = await readFile(path, "utf8");
+        else if (entry.name.endsWith(".pdf")) text = pdfStrings(await readFile(path));
+        if (text === undefined) continue;
+        for (const mark of MARKS) if (text.includes(mark)) problems.push(`${name}: carries a private page's mark (${mark})`);
     }
 }
 
 if (!existsSync(DIST)) {
-    console.error("[public-build] dist/ not found - run astro build first.");
+    console.error(`[public-build] ${DIST} not found - run astro build first.`);
     process.exit(1);
 }
 await walk(DIST);
-if (existsSync(join(DIST, ".prerender"))) problems.push("dist/.prerender: a half-finished build's server files");
+if (existsSync(join(DIST, ".prerender"))) problems.push(".prerender: a half-finished build's server files");
 
 try {
-    const tracked = execFileSync("git", ["ls-files", "--", ".env.resume", "entry_photo.jpg", "output"], { cwd: ROOT, encoding: "utf8" }).trim();
+    const tracked = execFileSync("git", ["ls-files", "--", ".env.resume", "entry_photo.jpg", "output", "private"], { cwd: ROOT, encoding: "utf8" }).trim();
     for (const file of tracked.split("\n").filter(Boolean)) problems.push(`${file}: tracked by git - it must stay local`);
 } catch {
     console.warn("[public-build] git not available: tracked files not checked.");
@@ -54,4 +92,3 @@ if (problems.length > 0) {
     console.error(`[public-build] the public site would carry private material:\n  ${problems.join("\n  ")}`);
     process.exit(1);
 }
-console.log("[public-build] no résumé in dist/ or git");
