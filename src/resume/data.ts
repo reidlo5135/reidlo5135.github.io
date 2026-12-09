@@ -49,7 +49,7 @@ export const RESUME: ResumeData = {
         {
             slug: "res",
             bullets: [
-                ko("다수 로봇 생존·신원 확인: 5초 폴링·2회 연속 실패 OFFLINE·플리트 단위 신원 판정 NestJS 서버 개발"),
+                ko("다수 로봇 생존·신원 확인: 5초 폴링·2회 연속 실패 OFFLINE·전체 로봇 대조 신원 판정 NestJS 서버 개발"),
                 ko("단일 React 소스(플랫폼 분기 코드 0줄)로 웹·Electron(Linux)·Android 에뮬레이터 실행 검증"),
                 ko("단독 기획·설계 후 Claude Code 협업 구현: 커밋 676개 중 601개 공동 작성, 설계·구현 문서 73편"),
             ],

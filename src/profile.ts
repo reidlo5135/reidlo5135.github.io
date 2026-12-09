@@ -495,7 +495,7 @@ export const CAREER: readonly Career[] = [
                     { src: "/projects/res/route.webp", alt: { ko: "RES 경로 — ROUTE#144 (Curvature Ladder, 67노드)", en: "RES routes — ROUTE#144 (curvature ladder, 67 nodes)" } },
                     { src: "/projects/res/statistics.webp", alt: { ko: "RES 통계 — 1,519회 주행 지표 카드", en: "RES statistics — metric cards over 1,519 runs" } },
                     { src: "/projects/res/dashboard-dark.webp", alt: { ko: "RES 관제 대시보드", en: "RES dashboard" } },
-                    { src: "/projects/res/launcher-dark.webp", alt: { ko: "RES 플리트 런처", en: "RES fleet launcher" } },
+                    { src: "/projects/res/launcher-dark.webp", alt: { ko: "RES 로봇 런처", en: "RES fleet launcher" } },
                     { src: "/projects/res/teleop.webp", alt: { ko: "RES 원격 운전", en: "RES teleoperation" } },
                     { src: "/projects/res/world-editor.webp", alt: { ko: "RES 월드 편집기", en: "RES world editor" } },
                 ],
@@ -510,7 +510,7 @@ export const CAREER: readonly Career[] = [
                         en: "Sole author of the specifications and design documents, which tie screens, features, interfaces, states and exceptions into one ID scheme",
                     },
                     {
-                        ko: "플리트 런처, 2D 지도·3D 월드 대시보드, 기어가 안전 잠금을 겸하는 원격 운전 콕핏, 주행 이력·통계·파라미터 자동 튜닝 구현",
+                        ko: "로봇 런처, 2D 지도·3D 월드 대시보드, 기어가 안전 잠금을 겸하는 원격 운전 콕핏, 주행 이력·통계·파라미터 자동 튜닝 구현",
                         en: "Fleet launcher, 2D map and 3D world dashboard, a teleoperation cockpit where the gear is the safety gate, run history, statistics and automatic parameter tuning",
                     },
                     {
