@@ -146,7 +146,8 @@ RES는 로봇을 HTTP 주소와 WebSocket 주소 한 쌍으로 등록한다. 5�
 C++17 ament 패키지 하나에서 공통 정적 라이브러리 하나와 프로세스 둘(core, stream)을 만든다. HTTP는 Boost.Beast 위에 직접 만든 라우터로 처리한다. 두 프로세스는 2026-08-18에 나눴다.
 
 - **REST(core).** 컨트롤러 15개에 엔드포인트 93개다. 옛 경로 6개는 따로 둔 안내 컨트롤러가 410 Gone으로 받아 새 경로를 알려 준다. 가장 큰 묶음은 주행(navigation) 26개다. 작업·경로·프리셋·최적화·시뮬레이션·초기 위치 요청은 본문에 모르는 필드가 있으면 거절한다. 오류는 YAML 오류 카탈로그에서 상태 코드·출처·재시도 여부를 찾아 낸다.
-- **스트림(stream).** WebSocket과 MQTT가 같은 스트림 23종을 똑같이 다룬다. 로봇에서 클라이언트로 가는 것이 22종, 클라이언트에서 로봇으로 가는 것은 `cmd_vel` 하나다. WebSocket은 stream 프로세스의 HTTP 리스너에서 업그레이드로 받는다(core REST와는 다른 포트). 지도와 코스트맵 격자는 기본으로 deflate해서 보낸다. 설정 주석에 적힌 측정값으로는 1006×1674 격자가 JSON 3.63 MB·54.1 ms에서 deflate 0.16 MB·4.4 ms가 된다.
+- **스트림(stream).** WebSocket과 MQTT가 같은 스트림 23종을 똑같이 다룬다. 로봇에서 클라이언트로 가는 것이 22종, 클라이언트에서 로봇으로 가는 것은 `cmd_vel` 하나다. WebSocket은 stream 프로세스의 HTTP 리스너에서 업그레이드로 받는다(core REST와는 다른 포트). 지도와 코스트맵 격자는 기본으로 zlib 레벨 1로 deflate한 뒤 base64로 보낸다. 압축하지 못하면 원본 바이트를 그대로 base64로 보내고, 어느 방식인지 메시지의 encoding 필드에 적는다. 설정 주석에 적힌 측정값으로는 1006×1674 격자의 프레임 크기와 런타임 쪽 인코딩 시간이 JSON 3.63 MB·54.1 ms에서 deflate 0.16 MB·4.4 ms로 준다. 모든 스트림에 공통으로, WebSocket 접속은 송신 큐가 64프레임 또는 8 MiB를 넘으면 오래된 프레임부터 버리고 버린 수를 `gap`으로 알린다.
+- **카메라 영상(stream).** 카메라 쪽에서 만든 JPEG(`CompressedImage`)를 다시 인코딩하지 않고 base64로 JSON에 실어 보내고, 프레임 사이를 최소 33 ms(최대 30 Hz)로 둔다. 0.5초마다 구독자 수를 확인해, 보는 사람이 있을 때만 카메라 토픽을 구독한다.
 - **navigation2 지휘(core).** NavigateToPose·NavigateThroughPoses·FollowWaypoints 액션을 쓴다. 일시정지는 navigation2 목표를 취소하되 주행 기록 행은 열어 두고, 재개는 현재 위치에서 다시 계획한다. configure 때만 읽는 파라미터를 바꾸면 navigation2 노드를 다시 구성한 뒤 응답한다.
 - **기록.** 주행 기록은 PostgreSQL(libpqxx)에 쓴다. 마이그레이션은 43개다. Redis와 Kafka도 필수 의존이다. 주행마다 rosbag2 mcap을 캡처할 수 있지만 기본은 꺼져 있다. 한 바퀴에 약 180 MB라서다.
 
