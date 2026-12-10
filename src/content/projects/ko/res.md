@@ -3,7 +3,7 @@ title: Robot Engineering Studio
 summary: 여러 대의 ROS 2·navigation2 로봇을 한 곳에서 관제·시운전·원격 운전하는 엔지니어링·운영 도구. 단일 GUI 코드베이스로 웹·데스크톱·모바일을 모두 지원하며, 관리 서버와 SLAM 지도를 3D 월드로 변환하는 패키지를 함께 개발했다.
 period: 2026-08 ~ 2026-10
 role: 단독 기획·설계, Claude Code와 협업 구현 (GUI·관리 서버·3D 월드 빌더)
-kind: personal
+kind: work
 stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor]
 order: 1
 links:
@@ -276,5 +276,5 @@ SLAM 지도(PGM + YAML)를 업로드해 노이즈를 정리하고, 벽·구조�
 
 ## 내 역할
 
-단독으로 진행한 프로젝트이며 모든 커밋의 작성자다. 무엇을 만들지, 화면이 어떻게 보이고 동작해야 하는지, 서버와 GUI의 경계를 어디에 둘지 직접 결정했다. 구현은 Claude Code와 협업했으며 전체 커밋 676개 중 601개에 Claude 공동 작성 표시가 있다. 동작 검증은 Gazebo 시뮬레이션 로봇 환경에서 수행했다.
+단독으로 진행한 프로젝트이며 모든 커밋의 작성자다. 무엇을 만들지, 화면이 어떻게 보이고 동작해야 하는지, 서버와 GUI의 경계를 어디에 둘지 직접 결정했다. 구현은 Claude Code와 협업했다. 동작 검증은 Gazebo 시뮬레이션 로봇 환경에서 수행했다.
 

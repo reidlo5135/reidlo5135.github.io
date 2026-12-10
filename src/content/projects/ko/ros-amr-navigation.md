@@ -3,7 +3,7 @@ title: ros-amr-navigation
 summary: ROS 2 Humble용 AMR 내비게이션 스택. navigation2를 설정해 쓰는 대신 코스트맵, 전역·지역 경로 계획, 행동 트리(BT) 내비게이터, 복구, 모션 제어를 C++17로 직접 구현했고, SLAM과 위치 추정은 외부 slam_toolbox에 위임한다.
 period: 2026-03 ~ 2026-07
 role: 단독 설계·구현
-kind: personal
+kind: work
 stack: [ROS 2 Humble, C++17, rclcpp_lifecycle, BehaviorTree.CPP v3, slam_toolbox, tf2, Qt 6, Eclipse Paho MQTT C, Ollama, GoogleTest]
 order: 3
 category: ros-package
