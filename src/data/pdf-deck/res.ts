@@ -417,8 +417,8 @@ export const slides: GroupSlides = {
                 title: { ko: "한 소스, 네 셸 (WebView)", en: "One source, four shells (WebView)" },
                 items: [
                     {
-                        ko: "src/ 플랫폼 분기 0줄, 웹 · Electron · Android · iOS 공용",
-                        en: "Zero platform branches in src/, shared by web, Electron, Android and iOS",
+                        ko: "src/ 플랫폼 분기 0줄, 웹 · Electron · Android 공용",
+                        en: "Zero platform branches in src/, shared by web, Electron and Android",
                     },
                     {
                         ko: "Electron app:// origin의 CORS 헤더 보완, LAN http · ws mixed content 허용, 모바일 3D 텍스처용 앱 origin 3개 허용",

@@ -111,7 +111,6 @@ flowchart LR
 | 웹 | Vite 개발 서버, 정적 빌드 | 빌드·실행 확인 |
 | 데스크톱 | Electron 44 — `app://` 스킴 서빙, CORS 헤더 누락 응답 보완, 샌드박스 렌더러 | Linux AppImage·deb 빌드 및 실행 확인. Windows·macOS 패키징 설정 포함 |
 | Android | Capacitor 8.5 | 디버그 APK 빌드 및 에뮬레이터 실행 확인 |
-| iOS | Capacitor 8.5 | Xcode 프로젝트 생성 |
 
 2026-10-26에 Electron과 Android 에뮬레이터를 Chrome DevTools Protocol로 검증했음. 런처의 로봇 목록, 출발 전 점검을 포함한 REST 통신, 딥링크 새로고침, 2D 지도 실시간 스트림, 3D 텍스처(오류 0건)까지 모두 정상 동작을 확인했음.
 

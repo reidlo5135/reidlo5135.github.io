@@ -156,7 +156,6 @@ There is one `src/` with no platform branches at all. What differs per platform 
 | Web | Vite dev server, static build | Built and running |
 | Desktop | Electron 44 — served from an `app://` scheme, CORS headers added only to responses that lack them, sandboxed renderer | Linux AppImage and deb built and run. Windows and macOS configured only |
 | Android | Capacitor 8.5 | Debug APK built and checked on an emulator |
-| iOS | Capacitor 8.5 | Xcode project generated; never run, as no macOS machine was available |
 
 On 2026-10-26, Electron and the Android emulator were checked over the Chrome DevTools Protocol: the launcher's robot list, REST including preflight, deep-link reload, the live 2D map stream and 3D textures (zero errors).
 
