@@ -109,7 +109,7 @@ These are held in the process, not in the database.
 
 - **Registry cache.** Reloaded every 30 s, and immediately after a registration or retirement. A failed reload keeps the previous answer: a database blip must not make the whole fleet look like it vanished.
 - **Per-robot observations.** Health, the last time it answered (`lastSeenAt`), which path shape its VRR speaks (robot-prefixed, legacy bare, or unknown), the identity observation, and configuration authority (FREE · HELD · UNKNOWN).
-- A robot observation table exists for these, but only as schema; nothing writes it yet. The runtime serves the same values from memory.
+- The last observation of each robot is kept in server memory, one per robot, and answered from there.
 
 ## ERD
 
