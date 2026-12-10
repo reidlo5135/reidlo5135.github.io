@@ -43,7 +43,7 @@ const dotted = (month: string): string => month.replace("-", ".");
 const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
     career,
     when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)}`,
-    length: tenure(lang, stayMonths(career.start, career.end, career.startDay, new Date())),
+    length: tenure(lang, stayMonths(career.start, career.end, new Date())),
 }));
 ---
 
@@ -75,7 +75,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                 </div>
                                 <p class="label tenure">
                                     {when}
-                                    <span data-since={career.end === undefined ? career.start : undefined} data-since-day={career.end === undefined ? career.startDay : undefined}>{length}</span>
+                                    <span data-since={career.end === undefined ? career.start : undefined}>{length}</span>
                                 </p>
                             </header>
                             <p class="company-summary">{career.summary[lang]}</p>
@@ -529,7 +529,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
     const now: Date = new Date();
     for (const span of document.querySelectorAll<HTMLElement>("[data-since]")) {
         if (span.dataset.since !== undefined) {
-            span.textContent = tenure(lang, stayMonths(span.dataset.since, undefined, span.dataset.sinceDay, now));
+            span.textContent = tenure(lang, stayMonths(span.dataset.since, undefined, now));
         }
     }
 

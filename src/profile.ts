@@ -1,5 +1,4 @@
 import type { Lang } from "./i18n";
-import { dayInSeoul, fullMonthsSince } from "./i18n";
 
 /** Text in both languages. */
 export type Localized = Readonly<Record<Lang, string>>;
@@ -199,22 +198,15 @@ export const PROFILE = {
  * How long the career is, in months ("4년 차" · "year 4" is made from it): every month worked at least once, so a month two jobs
  * share counts once, from CAREER. The site, the PDF and the résumé all say the same.
  */
-export function careerMonths(thisMonth: string, today: string = dayInSeoul(new Date())): number {
+export function careerMonths(thisMonth: string): number {
     const nextMonth = (month: string): string => {
         const [year, number] = month.split("-").map(Number) as [number, number];
         return number === 12 ? `${year + 1}-01` : `${year}-${String(number + 1).padStart(2, "0")}`;
     };
     const worked: Set<string> = new Set();
     for (const career of CAREER) {
-        // A stay that has not ended and knows its first day counts its whole months only (stayMonths).
-        const full: number | undefined =
-            career.end === undefined && career.startDay !== undefined ? fullMonthsSince(career.startDay, today) : undefined;
         const end: string = career.end ?? thisMonth;
-        let counted: number = 0;
-        for (let month: string = career.start; month <= end && (full === undefined || counted < full); month = nextMonth(month)) {
-            worked.add(month);
-            counted += 1;
-        }
+        for (let month: string = career.start; month <= end; month = nextMonth(month)) worked.add(month);
     }
     return worked.size;
 }

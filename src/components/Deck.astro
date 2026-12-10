@@ -108,7 +108,7 @@ const summaries: readonly { readonly at: number; readonly title: string }[] = sl
 
 const stay = (company: Career) => ({
     when: `${dotted(company.start)} – ${company.end === undefined ? t.present : dotted(company.end)}`,
-    length: tenure(lang, stayMonths(company.start, company.end, company.startDay, new Date())),
+    length: tenure(lang, stayMonths(company.start, company.end, new Date())),
 });
 
 /** The label at the top left of a slide: where it is in the deck. */

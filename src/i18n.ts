@@ -210,24 +210,8 @@ export function monthInSeoul(date: Date): string {
     return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit" }).format(date);
 }
 
-/** Today in Korea as "YYYY-MM-DD". */
-export function dayInSeoul(date: Date): string {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-}
-
-/** Whole months from one "YYYY-MM-DD" to another: 2026-02-23 → 2026-12-10 is 9. */
-export function fullMonthsSince(startDay: string, today: string): number {
-    const [sy, sm, sd] = startDay.split("-").map(Number) as [number, number, number];
-    const [ty, tm, td] = today.split("-").map(Number) as [number, number, number];
-    return Math.max(0, (ty - sy) * 12 + (tm - sm) - (td < sd ? 1 : 0));
-}
-
-/**
- * How long a stay lasted, in months. An ended stay counts its months, both ends included (2023.03 – 2025.12 is 34);
- * a stay that has not ended and knows its first day counts whole months from that day to today.
- */
-export function stayMonths(start: string, end: string | undefined, startDay: string | undefined, now: Date): number {
-    if (end === undefined && startDay !== undefined) return fullMonthsSince(startDay, dayInSeoul(now));
+/** How long a stay lasted, in months, both ends included (2023.03 – 2025.12 is 34; a stay that has not ended runs to this month). */
+export function stayMonths(start: string, end: string | undefined, now: Date): number {
     return monthsBetween(start, end ?? monthInSeoul(now));
 }
 

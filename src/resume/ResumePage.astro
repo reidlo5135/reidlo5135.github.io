@@ -28,7 +28,7 @@
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
 import type { Lang } from "../i18n";
-import { STRINGS, dayInSeoul, monthInSeoul, projectPath, stayMonths, tenure } from "../i18n";
+import { STRINGS, monthInSeoul, projectPath, stayMonths, tenure } from "../i18n";
 import type { Career, CareerProject, Localized } from "../profile";
 import { CAREER, LINKS, PROFILE, careerMonths } from "../profile";
 import type { Mode } from "../modes";
@@ -219,7 +219,7 @@ const jobsOf = (career: Career): Job[] => {
 const companies: Company[] = career.map(
     (career: Career): Company => ({
         career,
-        when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)} · ${tenure(lang, stayMonths(career.start, career.end, career.startDay, asOf))}`,
+        when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)} · ${tenure(lang, stayMonths(career.start, career.end, asOf))}`,
         jobs: jobsOf(career),
     }),
 ).filter((company: Company): boolean => company.jobs.length > 0);
@@ -361,7 +361,7 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
                             jobs={company.jobs}
                             pageWord={words.page}
                             heading={index === 0 ? words.experience : undefined}
-                            total={index === 0 ? `${words.total} ${tenure(lang, careerMonths(thisMonth, dayInSeoul(asOf)))}` : undefined}
+                            total={index === 0 ? `${words.total} ${tenure(lang, careerMonths(thisMonth))}` : undefined}
                         />
                     ))
                 }
