@@ -31,7 +31,11 @@ const kpi = (value: string, scope: string): Kpi => ({ value: ko(value), scope: k
 // The page-1 figures. Their sources (each with the scope it is told with):
 //   2,600+   test audit (598 SDK + 175 VRR + 103 PRR + 91 RES server + ~1,600 RES GUI + 28 AMR + 28 world builder
 //            = 2,623; over 2,600 with the GUI at 1,577 or more) - the evaluation audit's public wording
-//   3.63 → 0.16 MB  robot-runtime.md:146 (a 1006×1674 grid's frame, JSON → deflate). Not "95%": no page says it
+//   3.63 → 0.16 MB  robot-runtime.md:147 (a 1006×1674 grid's frame, JSON → deflate; 54.1 → 4.4 ms the runtime's
+//            encoding time, not latency). 95.6% and 91.9% are arithmetic on those figures, said as such (계산값):
+//            (3.63 − 0.16) / 3.63 = 95.59%, (54.1 − 4.4) / 54.1 = 91.87% - a frame's size, never "전송량"
+//   1,408 → 0  res-client.md:534 (default only): DOM nodes a left dashboard kept, six revisits, forced GC; after the
+//            fix 0 (measured −43, noise). Nodes only - the listeners went 82 → 17, so never "누수 0" for both
 //   20,422   evaluation audit ①: every drive request of the simulated robots (7 robot ids), 2026-08-13~11-23 -
 //            drive records, never "completed" (19,214 finished)
 //   4,750    evaluation audit ②: trials of 567 automatic tuning runs over four navigation2 controllers,
@@ -45,9 +49,9 @@ const kpi = (value: string, scope: string): Kpi => ({ value: ko(value), scope: k
 const KPIS: ResumeData["kpis"] = {
     default: [
         kpi("2,600+", "자동 테스트, SDK·런타임·RES 서버/화면·월드 빌더"),
-        kpi("3.63 → 0.16 MB", "지도 격자 스트림 프레임 경량화, deflate"),
-        kpi("20,422건", "시뮬레이션 로봇 7대 주행 기록, 2026.08–11, 완주 19,214건"),
-        kpi("p95 4.6 cm", "참값 대비 화면 위치 표시 오차 3D, 시뮬레이션 로봇 2대 한 바퀴"),
+        kpi("3.63 → 0.16 MB", "지도 격자 프레임 95.6% 축소·인코딩 91.9% 단축(계산값)"),
+        kpi("1,408 → 0", "대시보드 재방문 시 남던 DOM 노드, 강제 GC 측정"),
+        kpi("p95 4.6 cm", "시뮬레이터 기준 화면 위치 오차 3D, 시뮬레이션 로봇 2대 한 바퀴"),
     ],
     robotics: [
         kpi("20,422건", "시뮬레이션 로봇 7대 주행 기록, 2026.08–11, 완주 19,214건"),
@@ -84,17 +88,18 @@ export const RESUME: ResumeData = {
             bullets: [
                 // res.md:5 (단독 기획·설계, Claude Code 협업 구현 - "단독" goes with planning and design only, and the
                 // collaboration stays on the project's own line: the robotics summary does not name Claude Code) ·
-                // res.md:24-26 (73편: 설계·구현 문서, not "ID spec") · res-planning.md:69 (8종 ID) · res.md:272 (27,353줄) ·
-                // audit: Vitest + Testing Library
+                // res-planning.md:69 (8종 ID) · src/testing.ts and the test audit (1,600여 건: 1,611 it/test + 6 it.each) ·
+                // res.md:24-26 (73편: 설계·구현 문서, not "ID spec") · res.md:272 (27,353줄, 163 files). Design, then the
+                // AI's build, then what holds it; the line count last (the plan's P1-2).
                 line(
-                    "단독 기획·설계 · Claude Code 협업 구현, GUI 테스트 27,353줄",
-                    "설계·구현 문서 73편·SCR~EXC 8종 ID 체계 명세, Vitest·Testing Library",
+                    "단독 기획·설계, 화면~예외 8종 ID 명세·GUI 자동 테스트 1,600여 건으로 Claude Code 협업 구현 통제",
+                    "설계·구현 문서 73편, GUI 테스트 코드 27,353줄(Vitest·Testing Library 163파일)",
                 ),
                 // res-client.md:510, :524 · res.md:178 · res.md:202 (973건) · profile.ts RES shot (1,519회) · res.md:187 and
                 // evaluation audit ④ (p95 3D 4.6 cm · 2D 6.3 cm: two simulated robots, one lap, against the simulator's truth)
                 line(
                     "P·R·N·D 기어 안전 잠금 원격 운전, 주행 973건 Replay·1,519회 통계",
-                    "화면 위치 표시 오차 p95 3D 4.6 cm·2D 6.3 cm(시뮬레이션 로봇 2대 한 바퀴, 참값 대비), 1바이트 DataTexture 점유 격자",
+                    "화면 위치 표시 오차 p95 3D 4.6 cm·2D 6.3 cm(시뮬레이션 로봇 2대 한 바퀴, 시뮬레이터 기준), 1바이트 DataTexture 점유 격자",
                 ),
                 // res.md:107, :112-113 · res.md:273 (Bruno 48) · audit (OpenAPI snapshot) · res.md:207
                 line(
@@ -106,26 +111,31 @@ export const RESUME: ResumeData = {
         {
             slug: "robot-runtime",
             bullets: [
-                // robot-runtime.md:146-147 (93 · 23 · 1006×1674 grid 3.63 MB/54.1 ms → 0.16 MB/4.4 ms) · :236 (127건) · audit (Bruno 95)
+                // The server architecture first (the plan's P1-4): robot-runtime.md:117-119 (core and stream, two processes;
+                // a flooded stream never reaches the drive-command path) · :146-147 (93 · 23 · 1006×1674 grid 3.63 MB/54.1 ms →
+                // 0.16 MB/4.4 ms) · :236 (127건) · audit (Bruno 95)
                 line(
-                    "지도 격자 스트림 프레임 3.63 → 0.16 MB·인코딩 54.1 → 4.4 ms",
-                    "C++17 VRR core(REST 93개)·stream(스트림 23종) 분리, GoogleTest 127건·Bruno 요청 95개",
+                    "core·stream 프로세스 분리, 스트림 폭주가 닿지 않는 주행 명령 경로",
+                    "C++17 VRR(시뮬레이션) REST 93개·스트림 23종, 지도 프레임 3.63 → 0.16 MB·인코딩 54.1 → 4.4 ms, GoogleTest 127건·Bruno 요청 95개",
                 ),
-                // robot-runtime.md:156, :185 (RTF 1.009), :191-202 (k3s)
-                line("시뮬레이션 로봇 6대 동시 주행(RTF 중앙값 1.009)", "1 로봇 = 1 컨테이너 = 1 Gazebo 월드, k3s 로봇별 Pod 선언형 배치"),
-                // robot-runtime.md:129, :226-232 (PRR) · :230 (103건) · :87, :140 (the SDK: the device layer under PRR) · audit
+                // robot-runtime.md:164 (one container = one robot's unit of failure), :156, :187 (실시간 배율(RTF) 중앙값
+                // 1.009, 2026-10-23). k3s left to the stack line (the room went to the glosses)
+                line("로봇별 장애 격리·시뮬레이션 로봇 6대 동시 주행", "로봇당 컨테이너 1개, 실시간 배율(RTF) 중앙값 1.009"),
+                // robot-runtime.md:129 (테이블 값 매개변수(TVP): one round trip a batch), :226-232 (PRR) · :232 (응답 모양·오류
+                // 카탈로그를 계약 타입으로 고정, 103건 - no count of error codes: VERDICTS) · :87, :140 (the SDK: the device layer under PRR) · audit
                 // (598 is the whole H/W Abstraction C++ SDK's, its ROS 2 bridge 49 of them - never "the bridge's")
                 line(
-                    "50 Hz 텔레메트리 TVP 일괄 쓰기·T-SQL 저장 프로시저 집계",
-                    "PRR(C# .NET 9·ASP.NET Core·MSSQL) 시험 103건, H/W Abstraction C++ SDK GoogleTest 598건",
+                    "50 Hz 텔레메트리 테이블 값 매개변수(TVP) 일괄 쓰기·T-SQL 집계",
+                    "PRR(실물 로봇, C#\u00a0.NET\u00a09) 오류 카탈로그 계약 타입, 시험 103건(계약 93), H/W Abstraction C++ SDK GoogleTest 598건",
                 ),
             ],
         },
         {
             slug: "ros-rcs",
             bullets: [
-                // ros-rcs.md:226-227 (29 · 10) · profile.ts RCS points
-                line("ROS 비종속 운영 콘솔, 웹·Electron 공용", "브라우저 MQTT.js 브로커 직접 연결(토픽 29개), 3D 레이어 10개"),
+                // ros-rcs.md:3 (AMR 한 대, MQTT 직결) · :226-227 (29 · 10) · profile.ts RCS points. Told as what came
+                // before RES in time, never as RES's ancestor (no page says so).
+                line("AMR 1대용 ROS 비종속 운영 콘솔(웹·Electron)", "MQTT.js 브로커 직결(토픽 29개), 3D 레이어 10개"),
                 // profile.ts TROUBLESHOOTING (RCS 책상 이중 표시) · test audit (ghosts.py overlay → fix f77d22a)
                 line("3D 지도 책상 이중 표시 원인 규명·수정", "렌더링 화면과 실제 벽면 좌표 겹침 비교, 격자 변경 시 메시 재생성"),
             ],
@@ -133,10 +143,12 @@ export const RESUME: ResumeData = {
         {
             slug: "ros-amr-navigation",
             bullets: [
-                // ros-amr-navigation.md:5 (단독 설계 · ChatGPT Codex 협업 구현, jmkang 12-10), :20-25, :274 (32,639줄 · 17개) · :117 (Lifecycle)
+                // The modules first, the line count after (the plan's P1-2): ros-amr-navigation.md:3, :70-71, :156, :167-171
+                // (costmap · 8-way A* · BT · recovery), :5 (단독 설계 · ChatGPT Codex 협업 구현, jmkang 12-10), :20-25, :274
+                // (32,639줄 · 17개), :3, :46, :131-134 (SLAM and localization left to slam_toolbox)
                 line(
-                    "navigation2 의존 없는 C++17 32,639줄 내비게이션 스택 단독 설계·ChatGPT Codex 협업 구현",
-                    "코스트맵·A*·BT 내비게이터·복구·모션 제어 17개 패키지, Lifecycle 순차 기동",
+                    "navigation2 비의존 자체 내비게이션 스택(코스트맵·A*·BT·복구·모션 제어) 단독 설계·ChatGPT Codex 협업 구현",
+                    "C++17 32,639줄(테스트 제외)·17개 패키지, SLAM·위치 추정은 slam_toolbox",
                 ),
                 // ros-amr-navigation.md:171 · :278 (28 = 9 + 19)
                 line("대기 → 후진 → 회전 단계 상승 복구, 4회 도달 시 목표 중단", "GoogleTest 28건(미지 목표 주행 9·공간 분할 19)"),
@@ -221,9 +233,10 @@ export const RESUME: ResumeData = {
     ],
     side: [
         {
-            // pictomaker.md:3, :15-27 (2,803줄 · 15개 · 3곳), :36 (입선), :38
+            // pictomaker.md:3, :15-27 (2,803줄 · 15개 · 3곳), :36 (입선, 학생 3인 팀), :38, :73-85 (JWT · Google · Kakao
+            // · Naver OAuth2), :101, :117-119 (EC2 · RDS · S3; no deploy scripts kept, so never "운영")
             slug: "pictomaker",
-            lines: [ko("몸 동작 픽토그램 웹 서비스, 3인 팀 Spring Boot 백엔드 단독(REST API 15개), 한이음 공모전 입선")],
+            lines: [ko("몸 동작 픽토그램 웹 서비스, 학생 3인 팀 Spring Boot 백엔드 단독(REST API 15개, JWT, Google·Kakao·Naver OAuth2, AWS EC2·RDS·S3), 한이음 공모전 입선")],
         },
         {
             slug: "ros-mqtt-bridge",

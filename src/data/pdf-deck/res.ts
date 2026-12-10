@@ -33,7 +33,7 @@ export const slides: GroupSlides = {
                 kind: "mermaid",
                 source: {
                     ko: `flowchart TB
-    app("GUI · 웹 · 데스크톱 · 모바일")
+    app("GUI · 웹 · 데스크톱 · Android")
     server("RES 관리 서버")
     resdb[("RES DB")]
     core("VRR core · 로봇마다")
@@ -46,7 +46,7 @@ export const slides: GroupSlides = {
     server --> resdb
     server -->|"읽기 전용"| rundb`,
                     en: `flowchart TB
-    app("GUI · web · desktop · mobile")
+    app("GUI · web · desktop · Android")
     server("RES management server")
     resdb[("RES DB")]
     core("VRR core · per robot")

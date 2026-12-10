@@ -127,8 +127,8 @@ export const slides: GroupSlides = {
                 tone: "result",
                 title: { ko: "공유 월드의 문제 다섯 가지 → 같은 날 오후 로봇마다 자기 월드", en: "Five problems of a shared world → one world per robot, the same afternoon" },
                 body: {
-                    ko: "기동 대기 코드 삭제 · 2026-10-23 서버 한 대에서 6대 동시 주행(컨테이너 중앙값 2.6코어 · 1.25 GB, RTF 중앙값 1.009)",
-                    en: "The start-up wait code removed; on 2026-10-23 six robots drove at once on one server (per container median 2.6 cores, 1.25 GB; median RTF 1.009)",
+                    ko: "기동 대기 코드 삭제 · 2026-10-23 서버 한 대에서 6대 동시 주행(컨테이너 중앙값 2.6코어 · 1.25 GB, 실시간 배율(RTF) 중앙값 1.009)",
+                    en: "The start-up wait code removed; on 2026-10-23 six robots drove at once on one server (per container median 2.6 cores, 1.25 GB; median real-time factor (RTF) 1.009)",
                 },
             },
             {
@@ -230,8 +230,8 @@ export const slides: GroupSlides = {
                         en: "Telemetry (50 Hz ODOM and more), command events, device refusals (NACK), run start and end: one channel",
                     },
                     {
-                        ko: "묶음마다 텔레메트리는 TVP로 저장 프로시저 한 번, 이벤트 · NACK는 트랜잭션 한 번",
-                        en: "Each batch: telemetry as a TVP in one stored procedure call, events and NACKs in one transaction",
+                        ko: "묶음마다 텔레메트리는 테이블 값 매개변수(TVP)로 저장 프로시저 한 번, 이벤트 · NACK는 트랜잭션 한 번",
+                        en: "Each batch: telemetry as a table-valued parameter (TVP) in one stored procedure call, events and NACKs in one transaction",
                     },
                     {
                         ko: "T-SQL 저장 프로시저 세 가지 · 일괄 적재, 주행 종료 KPI 집계, 이력 롤업 · 정리",

@@ -15,18 +15,18 @@ tab: 개요
 tagline: 로봇 여러 대를 한 곳에서 관제·시운전·원격 운전하는 엔지니어링·운영 도구
 contribution: 단독 프로젝트
 kpis:
-  - value: "676"
-    label: 커밋
-    note: 커밋일 40일 · 2026-08 ~ 10
-  - value: "27,353줄"
-    label: GUI 테스트 코드
-    note: 테스트 파일 163개
   - value: "73편"
     label: 설계·구현 문서
     note: 설계 48 · GUI 구현 20 · 서버 설계 5
-  - value: "4개"
+  - value: "27,353줄"
+    label: GUI 테스트 코드
+    note: 테스트 파일 163개 · 1,600여 건
+  - value: "676"
+    label: 커밋
+    note: 커밋일 40일 · 2026-08 ~ 10
+  - value: "3개"
     label: 플랫폼
-    note: 웹 · 데스크톱 · Android · iOS (단일 소스)
+    note: 웹 · 데스크톱 · Android (단일 소스)
 hero:
   kind: video
   src: /projects/res/tour.webm
@@ -102,7 +102,7 @@ flowchart LR
 - **상태는 두 계층으로 분리함.** REST 응답은 TanStack Query 캐시에, 실시간 스트림은 Zustand store에 관리하며 React Context로 상태를 전파하지 않음.
 - **데이터 저장소.** RES DB(PostgreSQL)에 레지스트리·아티팩트·월드를 저장하며 지도 PGM과 GLB 바이너리도 함께 관리함. ORM 없이 순번이 붙은 SQL 마이그레이션을 사용함. 주행 기록은 VRR 측 DB에 저장되며 RES는 읽기 전용으로만 접근함.
 
-### 단일 코드베이스, 네 개의 플랫폼
+### 단일 코드베이스, 세 개의 플랫폼
 
 `src/` 코드는 단일 소스이며 플랫폼 분기 코드가 한 줄도 없음. 플랫폼별 차이는 `platforms/` 패키징 계층에서만 처리하므로, 웹에서 검증한 동작이 그대로 모든 플랫폼에 반영됨.
 
@@ -147,7 +147,7 @@ RES 서버는 로봇에 명령하지 않음. 그래서 로봇을 움직이는 �
 
 | 모듈 | 하는 일 |
 | --- | --- |
-| GUI `@res/app` | 로봇 런처, 7개 뷰로 된 로봇 워크스페이스, 월드 편집기. 단일 소스로 웹·데스크톱·Android·iOS를 지원함. |
+| GUI `@res/app` | 로봇 런처, 7개 뷰로 된 로봇 워크스페이스, 월드 편집기. 단일 소스로 웹·데스크톱·Android를 지원함. |
 | 관리 서버 `@res/server` | 로봇 레지스트리·생존 확인·신원 판정·전체 로봇 스냅샷·월드·아티팩트·릴리스. 로봇에 직접 명령하지 않음. |
 | 3D 월드 빌더 `@res/world-builder` | SLAM 지도와 주석으로 `.glb` 3D 월드를 만듦. 편집기 미리보기와 서버 빌드가 같이 씀. |
 | VRR core | 로봇별 REST, 주행 기록 DB, navigation2 제어. 로봇 쪽 런타임이다([Robot Runtime API](/projects/robot-runtime/)). |

@@ -87,26 +87,29 @@ export const slides: GroupSlides = {
                 kind: "bullets",
                 title: { ko: "AI 협업 — 명세·테스트·검증으로 통제하는 워크플로", en: "AI teamwork — held to specs, tests and proof" },
                 items: [
-                    // The tools by project (jmkang 12-10): the lines below are the RES-era Claude Code practice.
+                    // In the plan's order (P1-5, 12-10): the design is mine, the build with AI tools, then what proves it.
+                    // The tools by project (jmkang 12-10). The spec IDs (SCR~EXC) are RES's alone (res-planning.md:69,
+                    // profile.ts RES line); the runtime's is the decision records (robot-runtime.md:115~) and PRR's
+                    // API spec (:232, :246) - so each is named with its own.
                     {
-                        ko: "도구: RES·Robot Runtime API는 Claude Code, RCS·AMR 스택은 ChatGPT Codex, 모빌리티네트웍스는 GitHub Copilot·ChatGPT Codex",
-                        en: "Tools: Claude Code for RES and the Robot Runtime API; RCS and the AMR stack designed alone, built with ChatGPT Codex; GitHub Copilot and Codex at Mobility Networks",
+                        ko: "설계는 직접 — 요구사항·아키텍처·상태 모델과 검증 기준, RES는 명세 ID(SCR~EXC), Robot Runtime API는 결정 기록·PRR API 명세로 먼저 고정",
+                        en: "Design mine: requirements, architecture, state models, acceptance criteria; fixed first in spec IDs (SCR to EXC) for RES, in decision records and PRR's API spec for the runtime",
                     },
                     {
-                        ko: "작업 기준은 명세 ID(SCR~EXC)와 결정 기록, 세션은 문서를 근거로 작업하고 바뀐 결정과 근거는 문서·커밋에 반영",
-                        en: "Work is held to the spec IDs (SCR to EXC) and the decision records; sessions work from the documents, and what changed goes back into them and the commits",
+                        ko: "구현은 AI 도구와 협업 — RES·Robot Runtime API는 Claude Code, RCS·AMR 스택은 ChatGPT Codex, 모빌리티네트웍스는 GitHub Copilot·ChatGPT Codex",
+                        en: "Build with AI tools: Claude Code for RES and the runtime, ChatGPT Codex for RCS and the AMR stack, Copilot and Codex at Mobility Networks",
+                    },
+                    {
+                        ko: "역할별 세션(FE·BE·비전)이 문서를 근거로 작업, 바뀐 결정과 근거는 문서·커밋에 반영, 실물 로봇 전송·공개 저장소 push 승인과 방향·최종 판단은 직접",
+                        en: "One session per role (FE, BE, vision) works from the documents, changes go back into them and the commits; robot sends, public pushes and the final call are mine",
                     },
                     {
                         ko: "화면은 실데이터·판정 규칙·불변 조건을 담은 브리프로 Claude Design 시안부터, 규율을 어긴 시안은 미채택",
                         en: "Screens start as Claude Design mockups from a brief with real data, verdict rules and invariants; a mockup that breaks them is not taken",
                     },
                     {
-                        ko: "역할별 세션(FE·BE·비전) 분담, 실물 로봇 전송·공개 저장소 push는 매번 직접 승인, 방향과 최종 판단은 직접",
-                        en: "One session per role (FE, BE, vision); sending to a real robot or pushing to a public repo waits for my approval each time; the direction and the final call are mine",
-                    },
-                    {
-                        ko: "완료 기준은 테스트와 시각 교차 검증, 스크린샷·실측·오버레이로 확인한 결과만 인정 — RES GUI 테스트 코드 27,353줄",
-                        en: "Done means tested and seen: only what a screenshot, a measurement or an overlay shows counts (27,353 lines of RES GUI tests)",
+                        ko: "검증은 테스트와 시각 교차 확인, 스크린샷·실측·오버레이로 확인한 결과만 완료로 인정 — RES GUI 테스트 코드 27,353줄",
+                        en: "Proof by tests and by eye: only what a screenshot, a measurement or an overlay shows counts as done (27,353 lines of RES GUI tests)",
                     },
                 ],
             },
@@ -148,12 +151,13 @@ export const slides: GroupSlides = {
                         sub: { ko: "로봇 7대 · 2026-08-13~11-23 · 완주 19,214건", en: "7 robots · 2026-08-13 to 11-23 · 19,214 finished" },
                     },
                     // The default deck's third figure is the map stream's (round 2, 12-10: robot-runtime.md:147 - one
-                    // 1006×1674 grid, JSON → deflate; 4.4 ms is the runtime's encoding time, not latency; no "95%",
-                    // no page says it); the robotics deck keeps the tuning trials.
+                    // 1006×1674 grid, JSON → deflate; 4.4 ms is the runtime's encoding time, not latency). 95.6% is
+                    // arithmetic on those figures ((3.63 − 0.16) / 3.63), said as such (계산값) - a frame's size, never
+                    // "전송량" (the plan's P1-1, 12-10); the robotics deck keeps the tuning trials.
                     {
                         value: "3.63 → 0.16 MB",
                         label: { ko: "지도 격자 스트림 프레임", en: "map grid stream frame" },
-                        sub: { ko: "1006×1674 격자 1장 · deflate · 인코딩 54.1 → 4.4 ms", en: "one 1006×1674 grid · deflate · encoding 54.1 → 4.4 ms" },
+                        sub: { ko: "1006×1674 격자 1장 · 95.6% 축소(계산값) · 인코딩 54.1\u00a0→\u00a04.4\u00a0ms", en: "one 1006×1674 grid · 95.6% smaller (computed) · encoding 54.1 → 4.4 ms" },
                         mode: "default",
                     },
                     {
@@ -267,8 +271,8 @@ export const slides: GroupSlides = {
                         tag: { ko: "단독 기획·설계", en: "Planned and designed alone" },
                         title: { ko: "RES 엔지니어링·운영 도구", en: "RES engineering and operations tool" },
                         body: {
-                            ko: "여러 로봇의 관제·시운전·원격 운전, GUI 코드베이스 하나로 웹·데스크톱·모바일",
-                            en: "Supervising, commissioning and driving many robots; one GUI for web, desktop and mobile",
+                            ko: "여러 로봇의 관제·시운전·원격 운전, GUI 코드베이스 하나로 웹·데스크톱·Android",
+                            en: "Supervising, commissioning and driving many robots; one GUI for web, desktop and Android",
                         },
                     },
                     {

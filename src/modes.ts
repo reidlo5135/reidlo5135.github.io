@@ -69,26 +69,29 @@ export interface ModeOverrides {
 export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
     default: {
         title: { ko: "Product Engineer", en: "Product Engineer" },
-        // The GUI products' finish in front, with the C++17 runtime and the C# .NET 9 · MSSQL back end carried at the
-        // same weight (jmkang 12-10). Every line from src/profile.ts: RES (summary, points), Robot Runtime API
-        // (summary), Mobility Networks (the trip-data ETL) and the AI area's RES evidence line. The public web's
-        // hero draws these, so no private name here.
+        // The Product Engineer frame (Gemini's plan from the ChatGPT evaluation, 12-10): the product end to end first,
+        // then the stack - the C++17 runtime and the C# .NET 9 · MSSQL back end still at the same weight (jmkang
+        // 12-10) - then what was built in the robot domain, then how the work with AI is held. Every line from
+        // src/profile.ts and the project pages: RES (summary, points; web · Electron · Android - iOS never run),
+        // Robot Runtime API (core/stream, one robot one container, the map stream 3.63 → 0.16 MB), Mobility Networks
+        // (the trip-data ETL), the test audit (2,600+) and the AI area's RES evidence line (Claude Code by name: the
+        // spec-ID practice is RES's, jmkang 12-10). The public web's hero draws these, so no private name here.
         summary: [
             {
-                ko: "{years}, 로봇·모빌리티 제품을 화면부터 서버·로봇 런타임까지 한 흐름으로 개발합니다.",
-                en: "Now in {years}, I build robot and mobility products in one run, from the screens through the servers to the robot runtime.",
+                ko: "{years}, 복잡한 소프트웨어 제품을 기획·설계부터 구현·검증까지 End-to-End로 개발합니다.",
+                en: "Now in {years}, I build complex software products end to end, from planning and design through the build to verification.",
             },
             {
-                ko: "React·Three.js로 2D 지도·3D 월드 관제, 원격 운전, 엔지니어링 도구 화면을 만들고, 단일 GUI 코드베이스로 웹·데스크톱·모바일을 모두 지원합니다.",
-                en: "In React and Three.js I build 2D map and 3D world dashboards, teleoperation and engineering tools, from one GUI codebase for the web, the desktop and mobile.",
+                ko: "React·TypeScript·Three.js 실시간 2D/3D 화면, NestJS·PostgreSQL과 C#\u00a0.NET\u00a09·ASP.NET\u00a0Core·MSSQL API 서버, C++17·ROS 2 로봇 런타임, 차량 운행 데이터 ETL을 직접 설계·구현합니다.",
+                en: "I design and build real-time 2D and 3D screens in React, TypeScript and Three.js, API servers in NestJS and PostgreSQL and in C#\u00a0.NET\u00a09, ASP.NET\u00a0Core and MSSQL, a C++17 and ROS 2 robot runtime, and an ETL for vehicle trip data.",
             },
             {
-                ko: "화면 뒤의 C++17·ROS 2 로봇 런타임, C#\u00a0.NET\u00a09·ASP.NET\u00a0Core·MSSQL과 NestJS·PostgreSQL 백엔드, 수송 차량 운행 데이터 ETL도 직접 설계·구현합니다.",
-                en: "Behind them I design and build a C++17 and ROS 2 robot runtime, back ends in C#\u00a0.NET\u00a09, ASP.NET\u00a0Core and MSSQL and in NestJS and PostgreSQL, and an ETL for transport-vehicle trip data.",
+                ko: "로봇 도메인에서 실시간 지도 스트림 경량화, 웹·데스크톱·Android 단일 GUI 코드베이스, 로봇 단위 장애 격리, 자동 테스트 2,600건 이상의 검증 체계를 구축했습니다.",
+                en: "In the robot domain I built a lighter real-time map stream, one GUI codebase for the web, the desktop and Android, fault isolation per robot, and a verification system of over 2,600 automated tests.",
             },
             {
-                ko: "화면·기능·인터페이스·상태·예외를 한 ID 체계로 잇는 명세와 결정 기록, 자동 테스트·화면 대조로 Claude\u00a0Code와의 협업 개발을 통제합니다.",
-                en: "Spec IDs that tie screens, functions, interfaces, states and exceptions together, decision records, automated tests and visual checks keep the work with Claude\u00a0Code under control.",
+                ko: "요구사항·아키텍처·상태 모델과 검증 기준은 직접 설계하고, 명세 ID·결정 기록·자동 테스트·화면 대조로 Claude\u00a0Code 협업 구현을 통제합니다.",
+                en: "The requirements, the architecture, the state models and the acceptance criteria I design myself; spec IDs, decision records, automated tests and visual checks keep what I build with Claude\u00a0Code under control.",
             },
         ],
         skills: {
