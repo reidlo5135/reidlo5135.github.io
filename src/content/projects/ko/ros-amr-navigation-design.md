@@ -1,6 +1,6 @@
 ---
 title: "ros-amr-navigation · 시스템 설계"
-summary: "navigation2 없이 직접 구현한 ROS 2 내비게이션 스택의 구조를 정리한다. 패키지 17개, 노드 그래프와 토픽·서비스·액션 계약, 런치와 라이프사이클 기동, TF 소유권, 커스텀 인터페이스, DFD, 시나리오, 상태, 파라미터와 안전 한계를 다룬다."
+summary: "navigation2 없이 직접 구현한 ROS 2 내비게이션 스택의 구조를 정리함. 패키지 17개, 노드 그래프와 토픽·서비스·액션 계약, 런치와 라이프사이클 기동, TF 소유권, 커스텀 인터페이스, DFD, 시나리오, 상태, 파라미터와 안전 한계를 다룸."
 period: 2026-03 ~ 2026-07
 role: 혼자 설계·구현 (ROS 2 노드·인터페이스·런치)
 kind: personal
@@ -15,7 +15,7 @@ tab: 시스템 설계
 
 ## 한눈에
 
-기준은 브랜치 `humble/develop/0.19.5`의 마지막 커밋(2026-07-15)이다.
+기준은 브랜치 `humble/develop/0.19.5`의 마지막 커밋(2026-07-15)임.
 
 | 항목 | 값 |
 | --- | --- |
@@ -25,14 +25,14 @@ tab: 시스템 설계
 | 커스텀 인터페이스 | `amr_msgs` 16개 — 액션 3 · 메시지 7 · 서비스 6 |
 | 런치 파일 | 8개 (진입점은 `navigation.launch.py` 하나) |
 | 파라미터 | `declare_parameter` 507곳, 코어 값은 `amr.yaml`(557줄) 한 파일 |
-| TF | 발행 0, 조회만 한다 |
-| 영속 저장소 | 없다. 상태는 노드 메모리에 있다 |
+| TF | 발행 0, 조회만 함 |
+| 영속 저장소 | 없음. 상태는 노드 메모리에 있음 |
 
-이 스택은 navigation2 패키지에 의존하지 않는다. 코스트맵, 전역 계획, 지역 계획, 행동 트리 지휘, 복구, 모션 제어를 직접 구현했다. 액션 이름과 인터페이스 구조만 navigation2에 맞췄다(`/navigate_to_pose`, `/navigate_to_poses`).
+이 스택은 navigation2 패키지에 의존하지 않음. 코스트맵, 전역 경로 생성, 지역 경로 생성, 행동 트리 지휘, 복구, 모션 제어를 직접 구현했음. 액션 이름과 인터페이스 구조만 navigation2에 맞췄음(`/navigate_to_pose`, `/navigate_to_poses`).
 
-책임 경계는 셋으로 나눴다. 센서와 베이스는 로봇 bringup이, SLAM과 위치 추정은 외부 `slam_toolbox`가 맡는다. 이 스택은 `/map`, `/scan`, TF를 입력받아 `/cmd_vel`을 출력한다.
+책임 경계는 셋으로 나눴음. 센서와 베이스는 로봇 bringup이, SLAM과 위치 추정은 외부 `slam_toolbox`가 맡음. 이 스택은 `/map`, `/scan`, TF를 입력받아 `/cmd_vel`을 출력함.
 
-알고리즘 내부(A*, 경로 다듬기, 경로 추종, 복구 시퀀스, 미지 목표 후보 선정)는 알고리즘 탭에, Qt 운영 화면·MQTT 브리지·AI 명령 서버는 해당 탭에 정리했다. 여기서는 각 구성 요소가 스택에 어떻게 연결되는지만 다룬다.
+알고리즘 내부(A*, 경로 다듬기, 경로 추종, 복구 시퀀스, 미지 목표 후보 선정)는 알고리즘 탭에, Qt 운영 화면·MQTT 브리지·AI 명령 서버는 해당 탭에 정리했음. 여기서는 각 구성 요소가 스택에 어떻게 연결되는지만 다룸.
 
 ## 패키지
 
@@ -40,15 +40,15 @@ tab: 시스템 설계
 | --- | --- | --- |
 | `amr_msgs` | 공용 | 스택 전체가 사용하는 액션·메시지·서비스 정의 |
 | `amr_geometry` | 공용 | 헤더 전용 footprint 다각형·격자 충돌 함수 |
-| `amr_costmap_server` | 코어 | `/map`·`/scan`·TF로 전역·지역 코스트맵을 생성하고 `/clear_costmap`을 처리한다 |
+| `amr_costmap_server` | 코어 | `/map`·`/scan`·TF로 전역·지역 코스트맵을 생성하고 `/clear_costmap`을 처리함 |
 | `amr_global_planner` | 코어 | 전역 코스트맵 위 격자 A*. `/plan_segment`·`/plan_route` 서비스 제공 |
 | `amr_controller_server` | 코어 | 한 프로세스에 `local_planner`와 `motion_controller` 두 라이프사이클 노드 |
-| `amr_bt_navigator` | 코어 | `/navigate_to_pose`·`/navigate_to_poses` 액션 서버. 행동 트리로 계획·명령·복구를 지휘 |
-| `amr_recovery_server` | 코어 | `/plan_recovery` 요청에 wait·backup·spin 명령을 생성해 반환한다 |
+| `amr_bt_navigator` | 코어 | `/navigate_to_pose`·`/navigate_to_poses` 액션 서버. 행동 트리로 경로 생성·명령·복구를 지휘 |
+| `amr_recovery_server` | 코어 | `/plan_recovery` 요청에 wait·backup·spin 명령을 생성해 반환함 |
 | `amr_lifecycle_manager` | 코어 | 라이프사이클 노드 목록을 순서대로 configure·activate |
-| `amr_runtime_observation` | 관측 | 명령·상태·액션 토픽을 모아 JSON 요약과 이벤트를 발행한다 |
-| `amr_frontier_navigator` | 선택 (기본 켜짐) | 지도에 아직 없는 목표를 알려진 중간 목표로 변환해 `/navigate_to_pose`에 위임한다 |
-| `amr_spatial_segmenter` | 선택 (기본 켜짐) | `/map`을 복도·영역·문 후보로 분할해 오버레이로 발행한다 |
+| `amr_runtime_observation` | 관측 | 명령·상태·액션 토픽을 모아 JSON 요약과 이벤트를 발행함 |
+| `amr_frontier_navigator` | 선택 (기본 켜짐) | 지도에 없는 목표를 알려진 중간 목표로 변환해 `/navigate_to_pose`에 위임함 |
+| `amr_spatial_segmenter` | 선택 (기본 켜짐) | `/map`을 복도·영역·문 후보로 분할해 오버레이로 발행함 |
 | `amr_bringup` | 기동 | 런치 파일, `amr.yaml`, `slam_toolbox.yaml`, RViz 설정 |
 | `amr_navigation` | 메타 | 실행 의존성 목록만 가진 메타패키지 |
 | `amr_mqtt_server` | 연동 (기본 꺼짐) | MQTT와 ROS 사이의 브리지 |
@@ -56,7 +56,7 @@ tab: 시스템 설계
 | `amr_rviz` | 운영 | RViz의 목표를 액션으로 변환하는 `rviz_bridge`와 RViz 설정 |
 | `amr_visualization` | 운영 | Qt6 데스크톱 운영 화면 |
 
-런타임 패키지끼리는 C++로 직접 링크하지 않고 ROS 인터페이스로만 통신한다. 코드를 공유하는 패키지는 `amr_msgs`와 `amr_geometry` 둘뿐이며, `amr_global_planner`와 `amr_controller_server`가 `amr_geometry`를 사용한다.
+런타임 패키지끼리는 C++로 직접 링크하지 않고 ROS 인터페이스로만 통신함. 코드를 공유하는 패키지는 `amr_msgs`와 `amr_geometry` 둘뿐이며, `amr_global_planner`와 `amr_controller_server`가 `amr_geometry`를 사용함.
 
 ## 노드와 프로세스
 
@@ -76,13 +76,13 @@ tab: 시스템 설계
 | `amr_rviz_bridge` | `/rviz_bridge` | 일반 노드 | spin | 운영자가 실행 |
 | `amr_visualization` | `/amr_visualization` | Qt 앱 안의 노드 | 별도 스레드의 멀티 스레드 실행기 | 운영자가 실행 |
 
-- 코어 노드는 모두 루트 네임스페이스에 있다. 토픽 주소는 `/map`, `/global_costmap`, `/motion_command`, `/cmd_vel`처럼 표준 이름 그대로다.
-- `bt_navigator`는 수락한 목표마다 스레드를 하나 생성해 트리를 실행한다. 트리가 실행기 밖에서 동작하므로, 실행기는 그동안에도 상태 토픽과 서비스 응답을 처리할 수 있다.
-- 코어에서는 `ft_navigator`만 멀티 스레드 실행기를 사용한다. 코드 주석에 이유가 명시되어 있다. 라이프사이클 콜백이 실행 스레드를 join하는 동안에도 액션 취소·결과 응답이 처리되려면 실행기가 계속 돌아야 하기 때문이다.
+- 코어 노드는 모두 루트 네임스페이스에 있음. 토픽 주소는 `/map`, `/global_costmap`, `/motion_command`, `/cmd_vel`처럼 표준 이름 그대로임.
+- `bt_navigator`는 수락한 목표마다 스레드를 하나 생성해 트리를 실행함. 트리가 실행기 밖에서 동작하므로, 실행기는 그동안에도 상태 토픽과 서비스 응답을 처리할 수 있음.
+- 코어에서는 `ft_navigator`만 멀티 스레드 실행기를 사용함. 코드 주석에 이유가 명시되어 있음. 라이프사이클 콜백이 실행 스레드를 join하는 동안에도 액션 취소·결과 응답이 처리되려면 실행기가 계속 돌아야 하기 때문임.
 
 ## 노드 그래프
 
-노드 수를 줄이기 위해 토픽은 화살표 라벨로 표기했다. 데이터 흐름(토픽)과 호출(서비스·액션)을 두 그림으로 나눴다.
+노드 수를 줄이기 위해 토픽은 화살표 라벨로 표기했음. 데이터 흐름(토픽)과 호출(서비스·액션)을 두 그림으로 나눴음.
 
 ### 토픽
 
@@ -123,7 +123,7 @@ flowchart LR
     MC -.->|"/motion_status"| OBS
 ```
 
-명령은 한 방향으로 내려가고 상태는 한 방향으로 올라온다. `bt_navigator`가 `/motion_command`를 발행하면 `local_planner`와 `motion_controller`가 같은 명령을 구독한다. 두 노드의 판단은 `/local_plan_status`와 `/motion_status`로 `bt_navigator`에 돌아온다. `runtime_observation`은 이 흐름을 옆에서 구독하기만 한다.
+명령은 한 방향으로 내려가고 상태는 한 방향으로 올라옴. `bt_navigator`가 `/motion_command`를 발행하면 `local_planner`와 `motion_controller`가 같은 명령을 구독함. 두 노드의 판단은 `/local_plan_status`와 `/motion_status`로 `bt_navigator`에 돌아옴. `runtime_observation`은 이 흐름을 옆에서 구독하기만 함.
 
 ### 서비스와 액션
 
@@ -150,11 +150,11 @@ flowchart LR
     BT -->|"/clear_costmap"| COST
 ```
 
-굵은 화살표가 액션, 가는 화살표가 서비스다. 로봇을 구동하는 진입점은 `bt_navigator` 하나다. `ft_navigator`도 직접 명령을 발행하지 않고 `/navigate_to_pose`의 클라이언트로 동작한다.
+굵은 화살표가 액션, 가는 화살표가 서비스임. 로봇을 구동하는 진입점은 `bt_navigator` 하나임. `ft_navigator`도 직접 명령을 발행하지 않고 `/navigate_to_pose`의 클라이언트로 동작함.
 
 ## 인터페이스 계약
 
-코어 노드는 QoS를 세 가지만 사용한다.
+코어 노드는 QoS를 세 가지만 사용함.
 
 | 표기 | 설정 | 쓰는 곳 |
 | --- | --- | --- |
@@ -184,9 +184,9 @@ flowchart LR
 | `/spatial_segment_map` | `nav_msgs/OccupancyGrid` | `spatial_segmenter` | – | latched |
 | `/spatial_segment_markers` 외 7개 | `visualization_msgs/MarkerArray` | `spatial_segmenter` | 운영 화면 | latched |
 
-- `/cmd_vel`은 `motion_controller` 외에도 운영 화면의 조이스틱, MQTT 브리지, AI 명령 서버(기본 꺼짐)가 발행할 수 있다.
-- 맵·코스트맵·경로·상태 토픽은 운영 화면과 MQTT 브리지도 표시용으로 구독한다.
-- 토픽·서비스·액션 이름은 모두 파라미터(`topics.*`, `services.*`, `actions.*`)로 설정한다. 위 표는 기본값 기준이다.
+- `/cmd_vel`은 `motion_controller` 외에도 운영 화면의 조이스틱, MQTT 브리지, AI 명령 서버(기본 꺼짐)가 발행할 수 있음.
+- 맵·코스트맵·경로·상태 토픽은 운영 화면과 MQTT 브리지도 표시용으로 구독함.
+- 토픽·서비스·액션 이름은 모두 파라미터(`topics.*`, `services.*`, `actions.*`)로 설정함. 위 표는 기본값 기준임.
 
 ### 서비스
 
@@ -208,11 +208,11 @@ flowchart LR
 | `/navigate_to_poses` | `amr_msgs/action/NavigateToPoses` | `bt_navigator` | `rviz_bridge`, 운영 화면, MQTT 브리지, AI 명령 서버 |
 | `/navigate_to_unknown_pose` | `amr_msgs/action/NavigateToUnknownPose` | `ft_navigator` | 운영 화면 |
 
-운영 화면은 목표가 하나면 `/navigate_to_unknown_pose` 서버가 떠 있을 때 그쪽으로, 그렇지 않으면 `/navigate_to_pose`로 보낸다. 경유점이 둘 이상이면 `/navigate_to_poses`를 사용한다. `rviz_bridge`는 RViz의 `/rviz/goal`(PoseStamped)을 `NavigateToPose`로, `/rviz/goals`(PoseArray)를 `NavigateToPoses`로 변환한다.
+운영 화면은 목표가 하나면 `/navigate_to_unknown_pose` 서버가 떠 있을 때 그쪽으로, 그렇지 않으면 `/navigate_to_pose`로 보냄. 경유점이 둘 이상이면 `/navigate_to_poses`를 사용함. `rviz_bridge`는 RViz의 `/rviz/goal`(PoseStamped)을 `NavigateToPose`로, `/rviz/goals`(PoseArray)를 `NavigateToPoses`로 변환함.
 
 ## 런치 구성
 
-진입점은 `amr_bringup/launch/navigation.launch.py` 하나다. `localization.launch.py`는 안내 로그만 남기는 껍데기(stub)로 남겨두었다.
+진입점은 `amr_bringup/launch/navigation.launch.py` 하나임. `localization.launch.py`는 안내 로그만 남기는 껍데기(stub)로 남겨두었음.
 
 ```mermaid
 flowchart TB
@@ -251,16 +251,16 @@ flowchart TB
 
 | 인자 | 기본값 | 효과 |
 | --- | --- | --- |
-| `params_file` | `amr_bringup/params/amr.yaml` | 모든 코어 노드가 같은 파일을 읽는다 |
-| `use_frontier_navigation` | `true` | `ft_navigator`를 실행하고, 관리자 목록 끝에 `/ft_navigator`를 추가한다 |
-| `use_spatial_segmenter` | `true` | `spatial_segmenter`와 전용 관리자를 실행한다 |
-| `mqtt` | `false` | MQTT 브리지 런치를 포함한다 |
-| `mcp` | `false` | AI 명령 서버 런치를 포함한다 |
+| `params_file` | `amr_bringup/params/amr.yaml` | 모든 코어 노드가 같은 파일을 읽음 |
+| `use_frontier_navigation` | `true` | `ft_navigator`를 실행하고, 관리자 목록 끝에 `/ft_navigator`를 추가함 |
+| `use_spatial_segmenter` | `true` | `spatial_segmenter`와 전용 관리자를 실행함 |
+| `mqtt` | `false` | MQTT 브리지 런치를 포함함 |
+| `mcp` | `false` | AI 명령 서버 런치를 포함함 |
 
-- `navigation_manager`는 Node 액션이 두 개다. 하나는 `UnlessCondition`, 하나는 `IfCondition`으로 묶어 항상 하나만 실행된다. 관리 목록에 `/ft_navigator`가 포함되는지만 다르다.
-- 공간 분할은 전용 관리자 `spatial_segmenter_manager`를 따로 둔다. 선택 노드의 기동이 코어 기동 순서에 영향을 주지 않도록 하기 위함이다.
-- 운영자 측 런치는 별도다. `rviz.launch.py`(`rviz_bridge` + RViz2), `amr_visualization.launch.py`(Qt 화면, `with_mcp_server`로 AI 명령 서버를 함께 실행 가능), 그리고 공간 분할만 단독 실행하는 `spatial_segmenter.launch.py`가 있다.
-- 권장 기동 순서는 README에 정리되어 있다. 터미널 1에 로봇 bringup, 터미널 2에 `slam_toolbox`의 `online_async_launch.py`(패키지에 포함된 `slam_toolbox.yaml` 사용), 터미널 3에 `navigation.launch.py`를 실행한다.
+- `navigation_manager`는 Node 액션이 두 개임. 하나는 `UnlessCondition`, 하나는 `IfCondition`으로 묶어 항상 하나만 실행됨. 관리 목록에 `/ft_navigator`가 포함되는지만 다름.
+- 공간 분할은 전용 관리자 `spatial_segmenter_manager`를 따로 둠. 선택 노드의 기동이 코어 기동 순서에 영향을 주지 않도록 하기 위함임.
+- 운영자 측 런치는 별도임. `rviz.launch.py`(`rviz_bridge` + RViz2), `amr_visualization.launch.py`(Qt 화면, `with_mcp_server`로 AI 명령 서버를 함께 실행 가능), 그리고 공간 분할만 단독 실행하는 `spatial_segmenter.launch.py`가 있음.
+- 권장 기동 순서는 README에 정리되어 있음. 터미널 1에 로봇 bringup, 터미널 2에 `slam_toolbox`의 `online_async_launch.py`(패키지에 포함된 `slam_toolbox.yaml` 사용), 터미널 3에 `navigation.launch.py`를 실행함.
 
 ### 라이프사이클 기동
 
@@ -292,20 +292,20 @@ sequenceDiagram
         end
         N-->>MGR: active, 타이머·퍼블리셔 시작
     end
-    Note over MGR,N: 한 단계라도 실패하면 기동을 거기서 멈춘다. 남은 노드는 unconfigured로 남는다.
+    Note over MGR,N: 한 단계라도 실패하면 기동을 거기서 멈춤. 남은 노드는 unconfigured 유지.
 ```
 
-`spatial_segmenter_manager`는 별도로 `/spatial_segmenter` 하나를 같은 방식으로 기동한다.
+`spatial_segmenter_manager`는 별도로 `/spatial_segmenter` 하나를 같은 방식으로 기동함.
 
 **왜 이렇게 했나**
 
-- **목표를 받는 노드가 마지막이다.** 코스트맵 → 전역 플래너 → 지역 플래너 → 모션 제어 → 복구 → 내비게이터 → 미지 목표 순이다. 목표를 받는 `bt_navigator`와 `ft_navigator`가 가장 늦게 ACTIVE가 된다. `bt_navigator`는 ACTIVE가 아니면 목표를 거절한다.
-- **맵과 TF가 늦게 와도 된다.** online SLAM에서는 내비게이션 노드가 먼저 ACTIVE가 되고 맵이 나중에 들어올 수 있다. README에도 이를 의도한 동작으로 명시했다. `/map`이 없으면 코스트맵 발행을 대기한다. 맵의 크기·원점·해상도가 바뀌면 최신 메시지로 다시 생성한다. TF 조회가 일시적으로 실패해도 노드는 대기하거나 해당 요청만 실패 처리하고 종료되지 않는다. 코스트맵 준비 전에 들어온 계획 요청에는 실패로 응답하고 노드는 살아 있다.
-- **비활성화하면 멈춘다.** `motion_controller`는 deactivate 시 0 속도를 한 번 발행한 뒤 퍼블리셔를 내린다.
+- **목표를 받는 노드가 마지막임.** 코스트맵 → 전역 플래너 → 지역 플래너 → 모션 제어 → 복구 → 내비게이터 → 미지 목표 순임. 목표를 받는 `bt_navigator`와 `ft_navigator`가 가장 늦게 ACTIVE가 됨. `bt_navigator`는 ACTIVE가 아니면 목표를 거절함.
+- **맵과 TF가 늦게 와도 됨.** online SLAM에서는 내비게이션 노드가 먼저 ACTIVE가 되고 맵이 나중에 들어올 수 있음. README에도 이를 의도한 동작으로 명시했음. `/map`이 없으면 코스트맵 발행을 대기함. 맵의 크기·원점·해상도가 바뀌면 최신 메시지로 다시 생성함. TF 조회가 일시적으로 실패해도 노드는 대기하거나 해당 요청만 실패 처리하고 종료되지 않음. 코스트맵 준비 전에 들어온 경로 생성 요청에는 실패로 응답하고 노드는 살아 있음.
+- **비활성화하면 멈춤.** `motion_controller`는 deactivate 시 0 속도를 한 번 발행한 뒤 퍼블리셔를 내림.
 
 ## TF
 
-이 스택은 TF를 하나도 발행하지 않는다. `map → odom`은 `slam_toolbox`가, `odom → base_footprint`와 그 아래 프레임은 로봇 bringup이 담당한다.
+이 스택은 TF를 하나도 발행하지 않음. `map → odom`은 `slam_toolbox`가, `odom → base_footprint`와 그 아래 프레임은 로봇 bringup이 담당함.
 
 ```mermaid
 flowchart TB
@@ -332,7 +332,7 @@ flowchart TB
     BF -.-> NAVS
 ```
 
-트리 구조는 TurtleBot3에서 `view_frames`로 기록한 것이다. `base_link` 아래 프레임은 로봇 측 URDF가 발행한다.
+트리 구조는 TurtleBot3에서 `view_frames`로 기록한 것임. `base_link` 아래 프레임은 로봇 측 URDF가 발행함.
 
 | 조회하는 노드 | 프레임 | 시간 제한 |
 | --- | --- | --- |
@@ -341,9 +341,9 @@ flowchart TB
 | `bt_navigator` | `map` ← `base_footprint` | 0.05s |
 | `ft_navigator` | `map` ← `base_footprint`, 없으면 `base_link` | 0.05s |
 
-- **`map → odom`을 발행하지 않는다.** README의 규칙이다. 예전 위치 추정 노드를 함께 실행하면 `slam_toolbox`가 담당하는 변환을 중복 발행하게 된다. 그래서 0.19.0에서 저장소 내부의 맵 서버와 위치 추정 패키지를 내비게이션 경로에서 제거했다.
-- **포즈는 토픽이 아니라 TF다.** 코어 노드는 현재 포즈를 모두 TF 조회로 얻는다.
-- **기본 프레임은 `base_footprint`다.** `base_link`만 발행하는 로봇이라면 `amr.yaml`에서 코스트맵·지역 플래너·모션 제어·내비게이터의 `frames.base`를 변경한다.
+- **`map → odom`을 발행하지 않음.** README의 규칙임. 예전 위치 추정 노드를 함께 실행하면 `slam_toolbox`가 담당하는 변환을 중복 발행하게 됨. 그래서 0.19.0에서 저장소 내부의 맵 서버와 위치 추정 패키지를 내비게이션 경로에서 제거했음.
+- **포즈는 토픽이 아니라 TF임.** 코어 노드는 현재 포즈를 모두 TF 조회로 얻음.
+- **기본 프레임은 `base_footprint`임.** `base_link`만 발행하는 로봇이라면 `amr.yaml`에서 코스트맵·지역 플래너·모션 제어·내비게이터의 `frames.base`를 변경함.
 
 ## 커스텀 인터페이스 (`amr_msgs`)
 
@@ -356,9 +356,9 @@ flowchart TB
 | `LocalPlanStatus` | `command_id`, `active`, `local_plan_valid`, `recovery_required`, `decision`(OK 0 · GOAL_PROXIMITY_BLOCKED 1 · GLOBAL_REPLAN_REQUIRED 2 · HARD_BLOCKED 3), `blocked_pose`, `blocked_distance` | 지역 플래너 → 내비게이터·관측 |
 | `FrontierNavigationStatus` | `phase`, `original_goal`, `active_known_goal`, `iteration`, `active`, `original_goal_known`, `distance_to_original_goal`, `message` | 미지 목표 → 운영 화면 |
 | `SpatialSegment`·`SpatialSegmentArray` | 종류(UNKNOWN·OPEN_AREA·CORRIDOR·JUNCTION·DOOR_CANDIDATE·NARROW_PASSAGE), `confidence`, `centroid`, `polygon`, `centerline`, 경계 상자, 넓이·길이·폭 | 공간 분할 결과 |
-| `ObstacleReport` | 심각도(NONE–CRITICAL), `is_dynamic`, `blocks_path`, 거리·방위 | 현재 사용하는 노드가 없다. 0.11.0에서 장애물 감지 패키지를 제거할 때 정의만 남았다 |
+| `ObstacleReport` | 심각도(NONE–CRITICAL), `is_dynamic`, `blocks_path`, 거리·방위 | 현재 사용하는 노드가 없음. 0.11.0에서 장애물 감지 패키지를 제거할 때 정의만 남았음 |
 
-`MotionCommand`에 정지 모드는 따로 없다. 정지는 `MODE_WAIT`에 `recovery_duration = 0`으로 표현한다.
+`MotionCommand`에 정지 모드는 따로 없음. 정지는 `MODE_WAIT`에 `recovery_duration = 0`으로 표현함.
 
 ### 서비스
 
@@ -371,7 +371,7 @@ flowchart TB
 | `ClearCostmap` | `local_only` | `success`, `message` |
 | `AiChat` | `provider`, `robot_id`, `default_frame`, `message` | `accepted`, `command_executed`, `command_type`, `response`, `request_id`, `error_message` |
 
-`PlanRecovery`는 응답에 `MotionCommand`를 통째로 싣는다. 복구 서버는 명령을 생성하기만 하고 발행하지 않는다.
+`PlanRecovery`는 응답에 `MotionCommand`를 통째로 실음. 복구 서버는 명령을 생성하기만 하고 발행하지 않음.
 
 ### 액션
 
@@ -381,26 +381,26 @@ flowchart TB
 | `NavigateToPoses` | `goal_poses[]` | 위와 같은 코드 + `completed_goals` | 위 + `current_goal_index`, `goal_count` |
 | `NavigateToUnknownPose` | `unknown_goal`, `allow_final_unknown_retry`, `max_iterations`, `goal_known_wait_timeout_sec`, `max_staging_search_radius_m`, `min_staging_progress_m` (0이면 노드 기본값) | NONE · UNKNOWN · TF_ERROR · TIMEOUT + MAP_NOT_READY 9100 · NO_REACHABLE_STAGING_GOAL 9101 · STAGING_NAVIGATION_FAILED 9102 · FINAL_NAVIGATION_FAILED 9103 · CANCELED 9104 · OCCUPIED_GOAL 9105, `original_goal`, `last_known_goal`, `iterations`, `original_goal_became_known`, `final_goal_reached` | `current_pose`, `original_goal`, `active_known_goal`, `iteration`, `phase`, `distance_to_original_goal`, `original_goal_known` |
 
-`NavigateToPose`·`NavigateToPoses`의 필드는 2026-04-13에 navigation2의 같은 이름 액션과 맞췄다. 타입은 `amr_msgs` 소속이다.
+`NavigateToPose`·`NavigateToPoses`의 필드는 2026-04-13에 navigation2의 같은 이름 액션과 맞췄음. 타입은 `amr_msgs` 소속임.
 
-### `command_id`로 명령과 상태를 맞춘다
+### `command_id`로 명령과 상태를 맞춤
 
-명령은 토픽 하나로 나가고 상태는 다른 토픽 둘로 돌아온다. 셋을 묶는 것이 `command_id`다. 메시지 정의의 주석에도 "상태 피드백을 맞추는 단조 증가 식별자"라고 적혀 있다.
+명령은 토픽 하나로 나가고 상태는 다른 토픽 둘로 돌아옴. 셋을 묶는 것이 `command_id`임. 메시지 정의의 주석에도 "상태 피드백을 맞추는 단조 증가 식별자"라고 적혀 있음.
 
 | 단계 | 누가 | 무엇을 |
 | --- | --- | --- |
-| 번호 매기기 | `bt_navigator` | 카운터 하나로 1부터 매긴다. 주행 명령, 정지 명령, 복구 명령이 모두 같은 카운터를 사용한다. `recovery_server`가 반환한 명령에도 발행 전에 번호를 새로 붙인다 |
-| 새 명령 받기 | `local_planner` | 번호가 바뀌면 진행 위치와 막힘 상태를 초기화하고 즉시 지역 경로를 생성한다 |
-| 상태에 싣기 | `local_planner`, `motion_controller` | 현재 따르는 명령의 번호를 `LocalPlanStatus`·`MotionStatus`에 그대로 싣는다 |
-| 도착 확정 | `bt_navigator` | 번호가 현재 명령과 같을 때만 `goal_reached`·`command_completed`를 래치한다 |
-| 복구 뒤 재획득 | `bt_navigator` | 새 번호의 `MotionStatus`와 `LocalPlanStatus`가 둘 다 정상이어야 재획득으로 본다 |
-| 관측 | `runtime_observation` | `MotionCommand`와 `MotionStatus`의 번호가 같을 때만 최종 방향 정렬 단계로 본다 |
+| 번호 매기기 | `bt_navigator` | 카운터 하나로 1부터 매김. 주행 명령, 정지 명령, 복구 명령이 모두 같은 카운터를 사용함. `recovery_server`가 반환한 명령에도 발행 전에 번호를 새로 붙임 |
+| 새 명령 받기 | `local_planner` | 번호가 바뀌면 진행 위치와 막힘 상태를 초기화하고 즉시 지역 경로를 생성함 |
+| 상태에 싣기 | `local_planner`, `motion_controller` | 현재 따르는 명령의 번호를 `LocalPlanStatus`·`MotionStatus`에 그대로 실음 |
+| 도착 확정 | `bt_navigator` | 번호가 현재 명령과 같을 때만 `goal_reached`·`command_completed`를 래치함 |
+| 복구 뒤 재획득 | `bt_navigator` | 새 번호의 `MotionStatus`와 `LocalPlanStatus`가 둘 다 정상이어야 재획득으로 봄 |
+| 관측 | `runtime_observation` | `MotionCommand`와 `MotionStatus`의 번호가 같을 때만 최종 방향 정렬 단계로 봄 |
 
-번호를 맞추지 않으면 직전 명령의 도착 보고를 새 명령의 것으로 오인할 수 있다. 0.18.0에서 복구 뒤 재획득의 성공 조건에 두 상태의 일치를 넣은 것도 같은 맥락이다.
+번호를 맞추지 않으면 직전 명령의 도착 보고를 새 명령의 것으로 오인할 수 있음. 0.18.0에서 복구 뒤 재획득의 성공 조건에 두 상태의 일치를 넣은 것도 같은 맥락임.
 
 ## 클래스
 
-코어 노드의 클래스 구조다. 네임스페이스는 `amr::<분류>::<행위자>` 규칙을 따른다(예: `amr::bt::navigator::Btnavigator`, `amr::planner::local::LocalPlanner`). 그림에서는 네임스페이스를 생략했다.
+코어 노드의 클래스 구조임. 네임스페이스는 `amr::<분류>::<행위자>` 규칙을 따름(예: `amr::bt::navigator::Btnavigator`, `amr::planner::local::LocalPlanner`). 그림에서는 네임스페이스를 생략했음.
 
 ```mermaid
 classDiagram
@@ -512,18 +512,18 @@ classDiagram
     FrontierNavigator ..> Btnavigator : NavigateToPose
 ```
 
-- 점선 관계는 C++ 호출이 아니라 ROS 서비스·액션이다. 클래스끼리 서로의 헤더를 알지 못한다.
-- `ControllerServer`는 노드가 아니다. `LocalPlanner`와 `MotionController`를 보유하고 단일 실행기로 함께 돌리는 소유자다. 0.15.5에서 navigation2의 controller server와 같은 경계로 묶었으며, 이때 모션 제어 동작은 변경하지 않았다.
-- `Btnavigator`는 뮤텍스 셋으로 상태를 나눈다. 포즈·상태 캐시(`navigator_mutex_`), 활성 목표 하나 보장(`active_goal_mutex_`), 결과 확정 중복 방지(`result_mutex_`).
-- 행동 트리는 `navigate_to_pose.xml`에 두 개가 정의되어 있다. `PlanAndDispatch`는 준비 확인 → 현재 포즈 → 플래너 대기 → 전역 경로 요청 → 명령 발행의 Sequence다. `MonitorExecution`은 취소 → 도착 → 복구 → 대기의 Fallback이다. 노드 13종은 블랙보드 위의 람다로 등록한다. 트리 내부 동작은 알고리즘 탭에서 다룬다.
+- 점선 관계는 C++ 호출이 아니라 ROS 서비스·액션임. 클래스끼리 서로의 헤더를 알지 못함.
+- `ControllerServer`는 노드가 아님. `LocalPlanner`와 `MotionController`를 보유하고 단일 실행기로 함께 돌리는 소유자임. 0.15.5에서 navigation2의 controller server와 같은 경계로 묶었으며, 이때 모션 제어 동작은 변경하지 않았음.
+- `Btnavigator`는 뮤텍스 셋으로 상태를 나눔. 포즈·상태 캐시(`navigator_mutex_`), 활성 목표 하나 보장(`active_goal_mutex_`), 결과 확정 중복 방지(`result_mutex_`).
+- 행동 트리는 `navigate_to_pose.xml`에 두 개가 정의되어 있음. `PlanAndDispatch`는 준비 확인 → 현재 포즈 → 플래너 대기 → 전역 경로 요청 → 명령 발행의 Sequence임. `MonitorExecution`은 취소 → 도착 → 복구 → 대기의 Fallback임. 노드 13종은 블랙보드 위의 람다로 등록함. 트리 내부 동작은 알고리즘 탭에서 다룸.
 
 ## DFD
 
-영속 저장소가 없어 ERD는 없다. 파일로 남는 것은 MQTT 맵 저장 요청 시 생성되는 PGM + YAML과, 스크립트가 남기는 로그 및 rosbag뿐이다.
+영속 저장소가 없어 ERD는 없음. 파일로 남는 것은 MQTT 맵 저장 요청 시 생성되는 PGM + YAML과, 스크립트가 남기는 로그 및 rosbag뿐임.
 
 ### 레벨 0
 
-시스템 하나(이 저장소 전체)와 외부 요소의 경계다.
+시스템 하나(이 저장소 전체)와 외부 요소의 경계임.
 
 ```mermaid
 flowchart LR
@@ -549,7 +549,7 @@ flowchart LR
 
 ### 레벨 1
 
-내비게이션 코어를 프로세스 아홉 개로 풀어냈다. 운영 화면·RViz 브리지·MQTT·AI 명령 서버는 다른 탭의 주제라 P10 하나로 묶었다. 표시용 구독(맵·코스트맵·경로)과 TF 조회는 선이 너무 많아져 생략했다.
+내비게이션 코어를 프로세스 아홉 개로 풀어냈음. 운영 화면·RViz 브리지·MQTT·AI 명령 서버는 다른 탭의 주제라 P10 하나로 묶었음. 표시용 구독(맵·코스트맵·경로)과 TF 조회는 선이 너무 많아져 생략했음.
 
 ```mermaid
 flowchart LR
@@ -558,11 +558,11 @@ flowchart LR
     IO(["P10 운영·원격·AI 입출력"])
 
     P1(["P1 코스트맵"])
-    P2(["P2 전역 계획"])
+    P2(["P2 전역 경로 생성"])
     P3(["P3 주행 지휘"])
-    P4(["P4 지역 계획"])
+    P4(["P4 지역 경로 생성"])
     P5(["P5 모션 제어"])
-    P6(["P6 복구 계획"])
+    P6(["P6 복구 전략"])
     P7(["P7 미지 목표 지휘"])
     P8(["P8 공간 분할"])
     P9(["P9 런타임 관측"])
@@ -578,7 +578,7 @@ flowchart LR
     IO -->|"미지 목표"| P7
     P7 -->|"중간 목표·원래 목표"| P3
     P7 <-->|"도달 가능성 검증"| P2
-    P3 <-->|"구간 계획"| P2
+    P3 <-->|"구간 경로 생성"| P2
     P2 -->|"/global_plan"| P4
     P3 -->|"MotionCommand"| P4
     P3 -->|"MotionCommand"| P5
@@ -590,7 +590,7 @@ flowchart LR
     P3 -->|"지역 코스트맵 비우기"| P1
     P3 <-->|"지역 탈출 경로"| P4
     P3 -.->|"명령·액션 피드백"| P9
-    P4 -.->|"계획 상태"| P9
+    P4 -.->|"경로 생성 상태"| P9
     P5 -.->|"모션 상태"| P9
     P9 -->|"요약·이벤트 JSON"| IO
     P3 -->|"피드백·결과"| IO
@@ -601,11 +601,11 @@ flowchart LR
 | 프로세스 | 노드 |
 | --- | --- |
 | P1 코스트맵 | `costmap_server` |
-| P2 전역 계획 | `global_planner` |
+| P2 전역 경로 생성 | `global_planner` |
 | P3 주행 지휘 | `bt_navigator` |
-| P4 지역 계획 | `local_planner` |
+| P4 지역 경로 생성 | `local_planner` |
 | P5 모션 제어 | `motion_controller` |
-| P6 복구 계획 | `recovery_server` |
+| P6 복구 전략 | `recovery_server` |
 | P7 미지 목표 지휘 | `ft_navigator` |
 | P8 공간 분할 | `spatial_segmenter` |
 | P9 런타임 관측 | `runtime_observation` |
@@ -613,7 +613,7 @@ flowchart LR
 
 ## 시나리오
 
-시스템 경계에서 본 흐름이다. 각 노드 내부의 계산은 알고리즘 탭에 정리했다.
+시스템 경계에서 본 흐름임. 각 노드 내부의 계산은 알고리즘 탭에 정리했음.
 
 ### 1. 목표 하나 — `NavigateToPose`
 
@@ -655,11 +655,11 @@ sequenceDiagram
 
 **왜 이렇게 했나**
 
-- **목표는 한 번에 하나다.** `/navigate_to_pose`와 `/navigate_to_poses`를 합쳐 활성 목표가 하나라도 있으면 새 목표를 거절한다. 0.12.1의 기록에는 "이전 복구 상태가 새 요청으로 새어 나가지 않게" 하기 위함이라고 적혀 있다.
-- **ACTIVE가 아니면 거절한다.** `frame_id`가 빈 포즈도 수락 전에 거절한다.
-- **시작과 끝에 정지 명령을 낸다.** 도착·취소·복구 시작 모두 `MODE_WAIT` 0s 명령으로 이전 명령을 끊는다. 번호가 하나 증가하므로 이전 명령의 상태는 더 이상 일치하지 않는다.
-- **피드백의 ETA는 단순하다.** 남은 거리를 `nominal_linear_speed`(0.075 m/s)로 나눈다.
-- **목표 스레드는 예외를 포착해 처리한다.** 트리 실행과 서비스 대기를 타입별 catch로 감싸, 예외가 발생해도 노드가 종료되지 않고 해당 목표만 9000으로 abort한다.
+- **목표는 한 번에 하나임.** `/navigate_to_pose`와 `/navigate_to_poses`를 합쳐 활성 목표가 하나라도 있으면 새 목표를 거절함. 0.12.1의 기록에는 "이전 복구 상태가 새 요청으로 새어 나가지 않게" 하기 위함이라고 적혀 있음.
+- **ACTIVE가 아니면 거절함.** `frame_id`가 빈 포즈도 수락 전에 거절함.
+- **시작과 끝에 정지 명령을 냄.** 도착·취소·복구 시작 모두 `MODE_WAIT` 0s 명령으로 이전 명령을 끊음. 번호가 하나 증가하므로 이전 명령의 상태는 더 이상 일치하지 않음.
+- **피드백의 ETA는 단순함.** 남은 거리를 `nominal_linear_speed`(0.075 m/s)로 나눔.
+- **목표 스레드는 예외를 포착해 처리함.** 트리 실행과 서비스 대기를 타입별 catch로 감싸, 예외가 발생해도 노드가 종료되지 않고 해당 목표만 9000으로 abort함.
 
 ### 2. 경유점 경로 — `NavigateToPoses`
 
@@ -692,14 +692,14 @@ sequenceDiagram
     BT-->>C: succeeded, completed_goals k
 ```
 
-- 경유점마다 시나리오 1의 실행 함수를 그대로 재사용한다. 경로 액션은 그 위에 반복과 피드백만 얹었다.
-- 방향 정렬(`align_heading_at_goal`)은 마지막 경유점에서만 수행한다. 중간 경유점의 목표 방향은 다음 경유점을 향하도록 바꾸며, 제자리 정렬은 하지 않는다.
-- 플래너에는 경로 전체를 한 번에 계획하는 `/plan_route`도 있다. 내비게이터는 이를 쓰지 않고 구간마다 그때의 현재 포즈에서 `/plan_segment`를 호출한다. `/plan_route`는 MQTT 브리지 같은 외부 클라이언트가 호출한다.
-- 취소와 실패 결과에는 `completed_goals`가 실리므로 클라이언트는 어디까지 진행했는지 알 수 있다.
+- 경유점마다 시나리오 1의 실행 함수를 그대로 재사용함. 경로 액션은 그 위에 반복과 피드백만 얹었음.
+- 방향 정렬(`align_heading_at_goal`)은 마지막 경유점에서만 수행함. 중간 경유점의 목표 방향은 다음 경유점을 향하도록 바꾸며, 제자리 정렬은 하지 않음.
+- 플래너에는 경로 전체를 한 번에 생성하는 `/plan_route`도 있음. 내비게이터는 이를 쓰지 않고 구간마다 그때의 현재 포즈에서 `/plan_segment`를 호출함. `/plan_route`는 MQTT 브리지 같은 외부 클라이언트가 호출함.
+- 취소와 실패 결과에는 `completed_goals`가 실리므로 클라이언트는 어디까지 진행했는지 알 수 있음.
 
 ### 3. 복구 위임 및 처리
 
-막힘 판단은 지역 플래너나 모션 제어가 하고, 대응 방식은 내비게이터가 결정하며, 복구 명령의 구성은 복구 서버가 담당한다. 어느 동작을 몇 번째에 고르는지는 알고리즘 탭에 정리했다.
+막힘 판단은 지역 플래너나 모션 제어가 하고, 대응 방식은 내비게이터가 결정하며, 복구 명령의 구성은 복구 서버가 담당함. 어느 동작을 몇 번째에 고르는지는 알고리즘 탭에 정리했음.
 
 ```mermaid
 sequenceDiagram
@@ -733,22 +733,22 @@ sequenceDiagram
         BT->>BT: 새 command_id 부여
         BT->>MC: /motion_command (복구 명령)
         MC-->>BT: /motion_status (command_completed)
-        BT->>GP: PlanSegment 재계획, 목표 근처 wait 뒤에는 기존 경로 재발행
+        BT->>GP: PlanSegment 경로 재생성, 목표 근처 wait 뒤에는 기존 경로 재발행
         GP-->>BT: 새 경로
         BT->>MC: /motion_command (MODE_NAVIGATE, 새 경로)
     end
     BT->>BT: 재획득 창 900ms, 새 command_id의 두 상태가 정상이면 추적 재개
-    Note over BT,GP: 시도 수가 recovery.max_retries 4에 닿으면 정지 명령을 내고 목표를 abort한다
+    Note over BT,GP: 시도 수가 recovery.max_retries 4에 닿으면 정지 명령 후 목표 abort
 ```
 
-- **복구의 근거는 지역 플래너가 낸다.** 0.12.3의 기록은 복구 분기를 행동 트리의 휴리스틱에서 지역 플래너의 판단(`LocalPlanStatus.decision`)으로 옮기는 것을 목표로 적었다. 플래너가 "왜 막혔는지"를 판정하고 내비게이터는 그 판단을 따른다.
-- **복구 서버는 상태가 없다.** 요청 하나에 `MotionCommand` 하나를 반환할 뿐이다. 발행과 번호 매기기, 완료 대기는 모두 내비게이터가 맡아 명령 발행 지점을 하나로 유지한다.
-- **막힘은 한 번 보고 바로 반응하지 않는다.** 명령을 낸 직후 500ms는 무시하고, 조건이 300ms 이상 이어져야 복구에 진입한다. 복구 뒤에는 900ms 동안 재획득을 기다린다.
-- **복구는 유한하다.** `recovery.max_retries`(4)에 도달하면 정지하고 abort한다. 결과 문구는 "Recovery retries exceeded"다.
+- **복구의 근거는 지역 플래너가 냄.** 0.12.3의 기록은 복구 분기를 행동 트리의 휴리스틱에서 지역 플래너의 판단(`LocalPlanStatus.decision`)으로 옮기는 것을 목표로 적었음. 플래너가 "왜 막혔는지"를 판정하고 내비게이터는 그 판단을 따름.
+- **복구 서버는 상태가 없음.** 요청 하나에 `MotionCommand` 하나를 반환할 뿐임. 발행과 번호 매기기, 완료 대기는 모두 내비게이터가 맡아 명령 발행 지점을 하나로 유지함.
+- **막힘은 한 번 보고 바로 반응하지 않음.** 명령을 낸 직후 500ms는 무시하고, 조건이 300ms 이상 이어져야 복구에 진입함. 복구 뒤에는 900ms 동안 재획득을 기다림.
+- **복구는 유한함.** `recovery.max_retries`(4)에 도달하면 정지하고 abort함. 결과 문구는 "Recovery retries exceeded"임.
 
 ### 4. 미지 목표 — `NavigateToUnknownPose`
 
-online SLAM에서는 가고 싶은 곳이 아직 지도에 없을 수 있다. `ft_navigator`는 그런 목표를 받아 지도에서 알려진 빈 칸인 중간 목표로 바꿔 `bt_navigator`에 위임한다.
+online SLAM에서는 가고 싶은 곳이 지도에 없을 수 있음. `ft_navigator`는 그런 목표를 받아 지도에서 알려진 빈 칸인 중간 목표로 바꿔 `bt_navigator`에 위임함.
 
 ```mermaid
 sequenceDiagram
@@ -785,14 +785,14 @@ sequenceDiagram
             end
         end
     end
-    Note over FT,BT: 반복을 다 써도 원래 목표에 닿지 못하면 TIMEOUT으로 끝난다
+    Note over FT,BT: 반복을 다 써도 원래 목표에 닿지 못하면 TIMEOUT으로 종료
 ```
 
-- **미지 목표를 그대로 넘기지 않는다.** README의 규칙이다. 전역 플래너는 미지 칸을 지나지 않는다(`allow_unknown: false`). 그래서 위임 전에 `/plan_segment`로 도달 가능성을 먼저 확인한다.
-- **로봇을 직접 주행·제어하지 않는다.** 0.19.4의 기록대로 `ft_navigator`는 `/motion_command`를 발행하지 않는다. 모든 이동은 기존 `/navigate_to_pose`를 거친다. 덕분에 복구, 안전 게이트, 도착 판정은 `bt_navigator` 아래 한 곳에만 유지된다.
-- **원래 방향을 지킨다.** 원래 목표로 전환할 때 사용자가 지정한 yaw를 그대로 사용한다.
-- **중간 목표는 한 번에 하나다.** 전환하기 전에 앞 목표의 취소가 완료되기를 기다린다. 통합 테스트(`WaitsForStagingCancelBeforeOriginalGoal`)로 동시에 위임된 목표가 하나를 넘지 않는지 검증한다.
-- **표시용 토픽을 따로 발행한다.** 운영 화면은 평소의 `/global_plan`·`/local_plan`과 별개로 원래 목표, 중간 목표, 미지 목표용 경로를 따로 그린다.
+- **미지 목표를 그대로 넘기지 않음.** README의 규칙임. 전역 플래너는 미지 칸을 지나지 않음(`allow_unknown: false`). 그래서 위임 전에 `/plan_segment`로 도달 가능성을 먼저 확인함.
+- **로봇을 직접 주행·제어하지 않음.** 0.19.4의 기록대로 `ft_navigator`는 `/motion_command`를 발행하지 않음. 모든 이동은 기존 `/navigate_to_pose`를 거침. 덕분에 복구, 안전 게이트, 도착 판정은 `bt_navigator` 아래 한 곳에만 유지됨.
+- **원래 방향을 지킴.** 원래 목표로 전환할 때 사용자가 지정한 yaw를 그대로 사용함.
+- **중간 목표는 한 번에 하나임.** 전환하기 전에 앞 목표의 취소가 완료되기를 기다림. 통합 테스트(`WaitsForStagingCancelBeforeOriginalGoal`)로 동시에 위임된 목표가 하나를 넘지 않는지 검증함.
+- **표시용 토픽을 따로 발행함.** 운영 화면은 평소의 `/global_plan`·`/local_plan`과 별개로 원래 목표, 중간 목표, 미지 목표용 경로를 따로 그림.
 
 ## 런타임 상태
 
@@ -821,11 +821,11 @@ stateDiagram-v2
     Aborted --> [*]
 ```
 
-감시 트리의 우선순위는 취소 → 도착 → 복구 → 대기다. 같은 틱에 취소와 도착이 함께 들어오면 취소가 우선한다. Succeeded와 Canceled로 전이하기 전에 정지 명령을 발행한다. Aborted의 결과 코드는 9000(UNKNOWN)이고, 사유는 `error_msg`에 문장으로 싣는다.
+감시 트리의 우선순위는 취소 → 도착 → 복구 → 대기임. 같은 틱에 취소와 도착이 함께 들어오면 취소가 우선함. Succeeded와 Canceled로 전이하기 전에 정지 명령을 발행함. Aborted의 결과 코드는 9000(UNKNOWN)이고, 사유는 `error_msg`에 문장으로 실음.
 
 ### 운영자에게 보이는 상태 (`runtime_observation`)
 
-`runtime_observation`은 상태를 저장하지 않는다. 200ms마다 최신 명령·상태·액션 토픽을 보고 위에서부터 처음 일치하는 행을 라벨로 고른다. 라벨이 바뀌면 이벤트를 발행한다.
+`runtime_observation`은 상태를 저장하지 않음. 200ms마다 최신 명령·상태·액션 토픽을 보고 위에서부터 처음 일치하는 행을 라벨로 고름. 라벨이 바뀌면 이벤트를 발행함.
 
 | 순서 | 라벨 | 조건 |
 | --- | --- | --- |
@@ -842,11 +842,11 @@ stateDiagram-v2
 | 11 | `tracking` | 모션 제어가 추적 단계 |
 | 12 | `navigating` | 그 밖 |
 
-라벨이나 문맥이 바뀔 때 이벤트를 발행한다: `runtime_state_changed`, `route_started`, `goal_advanced`, `planner_decision_changed`, `motion_blocked_changed`, `recovery_count_changed`, `recovery_phase_changed` 등. 0.15.3에서 이 노드를 추가할 때 코어 플래너·컨트롤러의 계약은 변경하지 않았다. 관측 노드는 구독만 한다.
+라벨이나 문맥이 바뀔 때 이벤트를 발행함: `runtime_state_changed`, `route_started`, `goal_advanced`, `planner_decision_changed`, `motion_blocked_changed`, `recovery_count_changed`, `recovery_phase_changed` 등. 0.15.3에서 이 노드를 추가할 때 코어 플래너·컨트롤러의 계약은 변경하지 않았음. 관측 노드는 구독만 함.
 
 ## 파라미터와 안전 한계
 
-값은 모두 `amr_bringup/params/amr.yaml` 기준이다.
+값은 모두 `amr_bringup/params/amr.yaml` 기준임.
 
 ### 파라미터 파일
 
@@ -863,8 +863,8 @@ stateDiagram-v2
 | `/recovery_server` | 522–534 | 7 |
 | `/runtime_observation` | 536–557 | 16 |
 
-- 블록 키는 노드의 FQN(`/costmap_server:`)이다. 런치가 모든 노드에 같은 파일을 넘겨도 각자 자기 블록만 읽는다.
-- 나머지 69개는 운영 화면 36, AI 명령 서버 27, RViz 브리지 5, MQTT 브리지 1개다. MQTT 브리지는 설정 파일의 키를 자동으로 선언한다.
+- 블록 키는 노드의 FQN(`/costmap_server:`)임. 런치가 모든 노드에 같은 파일을 넘겨도 각자 자기 블록만 읽음.
+- 나머지 69개는 운영 화면 36, AI 명령 서버 27, RViz 브리지 5, MQTT 브리지 1개임. MQTT 브리지는 설정 파일의 키를 자동으로 선언함.
 - 다른 설정 파일: `spatial_segmenter.yaml`(공간 분할, `amr.yaml`과 함께 전달), `slam_toolbox.yaml`(외부 `slam_toolbox`용, `mode: mapping`, `transform_timeout` 1.0 등), `navigate_to_pose.xml`(행동 트리), MQTT·AI 명령 서버 설정.
 
 ### 주기와 대기 시간
@@ -885,22 +885,22 @@ stateDiagram-v2
 
 ### 안전 한계
 
-모션 제어, 코스트맵, 내비게이터, AI 명령 서버가 나눠 맡는 안전 장치들이다.
+모션 제어, 코스트맵, 내비게이터, AI 명령 서버가 나눠 맡는 안전 장치들임.
 
 | 장치 | 값 | 동작 |
 | --- | --- | --- |
-| 속도 상한 | 선속도 0.10 m/s (최소 0.06), 각속도 0.65 rad/s, 최종 정렬 0.35 rad/s | 추종 중 명령을 이 범위 안에 묶는다 |
+| 속도 상한 | 선속도 0.10 m/s (최소 0.06), 각속도 0.65 rad/s, 최종 정렬 0.35 rad/s | 추종 중 명령을 이 범위 안에 묶음 |
 | 가속 한계 | 0.10 m/s², 0.8 rad/s² | PID 속도 제어기 뒤에서 적용 |
 | 안전 게이트 | 전방 20°(±10°) 안, 0.22 m 이내 스캔 점 3개 이상 | 3주기 이어지면 막힘, 3주기 깨끗하면 해제. 막히면 직진 0, 제자리 회전은 허용 |
-| 장애물 감속 | 0.45 m부터, 최저 0.05 m/s | 안전 게이트 거리에 가까워질수록 줄인다 |
-| 충돌 투영 | 0.8s 앞, 0.05 m 간격 | 현재 속도로 갈 자리를 미리 검사한다 |
+| 장애물 감속 | 0.45 m부터, 최저 0.05 m/s | 안전 게이트 거리에 가까워질수록 줄임 |
+| 충돌 투영 | 0.8s 앞, 0.05 m 간격 | 현재 속도로 갈 자리를 미리 검사함 |
 | 진행 확인 | 4.0s 동안 0.03 m | 못 움직이면 `stalled` |
-| 명령 안정 시간 | 0.7s | 새 명령 직후에는 막힘 판정을 미룬다 |
+| 명령 안정 시간 | 0.7s | 새 명령 직후에는 막힘 판정을 미룸 |
 | 도착 판정 | xy 0.10 m (히스테리시스 0.04 m) | 이후 방향 정렬 |
 | 복구 | 최대 4회, wait 1.2s · backup 0.18 m(0.05 m/s) · spin 70° | 넘으면 abort |
-| footprint | 0.20 × 0.18 m 사각형 + 여유 0.02 m | 계획과 충돌 검사에 다각형 그대로 쓴다 |
+| footprint | 0.20 × 0.18 m 사각형 + 여유 0.02 m | 경로 생성과 충돌 검사에 다각형 그대로 씀 |
 | 인플레이션(안전 반경 확장) | 장애물 기준 50, 전역 0.20 m · 비용 80, 지역 0.18 m · 비용 90 | 코스트맵 |
-| 동적 장애물 | 1.8 m 안, 전방 100°(±50°), 정적 장애물 4칸 안의 점은 제외 | 지역 코스트맵에만 넣는다 |
+| 동적 장애물 | 1.8 m 안, 전방 100°(±50°), 정적 장애물 4칸 안의 점은 제외 | 지역 코스트맵에만 넣음 |
 | 비활성화 | 0 속도 한 번 | deactivate·cleanup·shutdown 시 |
 | 목표 동시성 | 활성 목표 하나 | 두 액션 서버를 합쳐서 |
 | AI 명령 서버 | 직접 `/cmd_vel` 기본 꺼짐, 켜도 0.12 m/s · 0.8 rad/s | 자연어로 바로 주행·제어하지 못하게 |

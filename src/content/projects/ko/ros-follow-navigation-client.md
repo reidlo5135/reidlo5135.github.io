@@ -13,9 +13,9 @@ parent: ros-follow-navigation
 tab: 화면 정의
 ---
 
-`follow_visualization`은 물체 추종 스택을 사람이 조작하는 단일 창이다. 로봇 위에서 내려다본 LiDAR 평면도에 스캔 점과 검출 물체를 그린다. 사용자는 물체 하나를 선택하고, 거리와 속도를 설정한 뒤 추종을 시작하거나 멈춘다. 메뉴·툴바·대화상자는 없다. 뷰 하나와 패널 하나뿐이다.
+`follow_visualization`은 물체 추종 스택을 사람이 조작하는 단일 창임. 로봇 위에서 내려다본 LiDAR 평면도에 스캔 점과 검출 물체를 그림. 사용자는 물체 하나를 선택하고, 거리와 속도를 설정한 뒤 추종을 시작하거나 멈춤. 메뉴·툴바·대화상자는 없음. 뷰 하나와 패널 하나뿐임.
 
-기준은 `follow_visualization` 0.1.0의 코드다. 이 페이지의 크기·색상·문구는 모두 코드에서 읽은 값이다.
+기준은 `follow_visualization` 0.1.0의 코드임. 이 페이지의 크기·색상·문구는 모두 코드에서 읽은 값임.
 
 ## 한눈에
 
@@ -28,7 +28,7 @@ tab: 화면 정의
 | 받는 것 | 토픽 4개, 액션 피드백·결과 |
 | 보내는 것 | 액션 목표·취소 1개, 서비스 요청 1개 |
 | 단축키·메뉴·대화상자 | 없음 |
-| 스타일 파일 | 없음. `.ui`·`.qss` 없이 코드에서 직접 칠한다 |
+| 스타일 파일 | 없음. `.ui`·`.qss` 없이 코드에서 직접 칠함 |
 
 ## 영역
 
@@ -54,14 +54,14 @@ flowchart LR
 
 | 영역 | 크기 | 내용 |
 |---|---|---|
-| LiDAR 뷰 | stretch 3, 최소 560×560 | 로봇 중심 평면도. 스캔 점, 검출 물체 원과 라벨, 로봇 표식. 클릭으로 물체를 선택한다 |
-| Detected Objects | 패널 내 stretch 1. 남는 높이를 다 쓴다 | 물체 목록(한 줄에 하나), Clear Selection 버튼 |
+| LiDAR 뷰 | stretch 3, 최소 560×560 | 로봇 중심 평면도. 스캔 점, 검출 물체 원과 라벨, 로봇 표식. 클릭으로 물체를 선택함 |
+| Detected Objects | 패널 내 stretch 1. 남는 높이를 다 씀 | 물체 목록(한 줄에 하나), Clear Selection 버튼 |
 | Follow Goal | 내용 높이 | 목표 값 스핀 박스 4개, 뷰 범위 스핀 박스 1개, Allow reverse 체크 박스 |
 | 버튼 | 한 줄씩 | Start Follow, Stop Follow |
 | 상태 라벨 | 4줄, 줄바꿈 허용 | 액션 상태, 추종 상태, 추종 중인 ID, 선택한 ID |
 | 지표 라벨 | 3줄, 줄바꿈 허용 | 표적 거리·방위·신뢰도, 속도 명령, 스캔 주기·물체 수·마지막 수신 경과 |
 
-구분선은 `QSplitter`라서 드래그해 뷰와 패널의 폭을 조절할 수 있다.
+구분선은 `QSplitter`라서 드래그해 뷰와 패널의 폭을 조절할 수 있음.
 
 ## 받는 것과 보내는 것
 
@@ -93,7 +93,7 @@ flowchart LR
     O1 -.->|"피드백·결과"| L
 ```
 
-이름은 모두 노드 파라미터다. 여섯 개 중 하나라도 비어 있으면 노드 생성 시 예외를 던진다.
+이름은 모두 노드 파라미터임. 여섯 개 중 하나라도 비어 있으면 노드 생성 시 예외를 던짐.
 
 | 파라미터 | 기본값 | 쓰임 |
 |---|---|---|
@@ -104,13 +104,13 @@ flowchart LR
 | `follow_action_name` | `/follow/follow_object` | Start·Stop |
 | `stop_service_name` | `/follow/stop` | Stop |
 
-창은 `follow_navigation.launch.py`가 다른 노드 셋과 함께 실행한다(`use_visualization` 기본 `true`). `follow_visualization.launch.py`로 창만 따로 실행할 수도 있다. 두 launch 모두 `/scan`과 `/cmd_vel`을 launch 인자로 리매핑한다.
+창은 `follow_navigation.launch.py`가 다른 노드 셋과 함께 실행함(`use_visualization` 기본 `true`). `follow_visualization.launch.py`로 창만 따로 실행할 수도 있음. 두 launch 모두 `/scan`과 `/cmd_vel`을 launch 인자로 리매핑함.
 
 ## LiDAR 뷰
 
 ### 좌표와 축척
 
-로봇은 늘 뷰 중앙에서 약간 아래에 있고, 로봇의 전방이 화면 위쪽이다. 지도와 TF 없이 `LaserScan`의 프레임을 그대로 그린다.
+로봇은 늘 뷰 중앙에서 약간 아래에 있고, 로봇의 전방이 화면 위쪽임. 지도와 TF 없이 `LaserScan`의 프레임을 그대로 그림.
 
 | 항목 | 값 |
 |---|---|
@@ -119,13 +119,13 @@ flowchart LR
 | 축척 | `usable / Display range` 픽셀/m |
 | 방향 | 로봇 +x(앞) → 화면 위, 로봇 +y(왼쪽) → 화면 왼쪽 |
 | 변환 | `screen = (원점.x − y × scale, 원점.y − x × scale)` |
-| 범위 | Display range 0.5–10.0 m, 기본 3.0 m. 0.5m 아래로는 내려가지 않는다 |
+| 범위 | Display range 0.5–10.0 m, 기본 3.0 m. 0.5m 아래로는 내려가지 않음 |
 
-Display range를 바꾸면 축척만 바뀐다. 확대·이동·회전 조작은 없다.
+Display range를 바꾸면 축척만 바뀜. 확대·이동·회전 조작은 없음.
 
 ### 그리는 순서
 
-`paintEvent` 한 번에 아래 순서로 그린다. 나중에 그린 요소가 위에 온다.
+`paintEvent` 한 번에 아래 순서로 그림. 나중에 그린 요소가 위에 옴.
 
 ```mermaid
 flowchart LR
@@ -146,12 +146,12 @@ flowchart LR
 
 ### 물체 표시
 
-- 원의 반지름은 물체 폭의 절반을 뷰 축척으로 변환한 값이다. 6–30px 범위로 자른다.
-- 원 중심에서 `중심 + 속도`까지 선을 긋는다. 1초 뒤 예상 위치를 가리키는 선이다.
-- 라벨은 중심에서 오른쪽 10px, 위 10px에 `ID <id>  <거리>m  <방위>deg  c=<신뢰도>` 형식으로 표시한다. 거리와 신뢰도는 소수 둘째 자리, 방위는 도 단위 소수 첫째 자리다.
-- 속도 선과 라벨 글자도 테두리와 같은 색으로 그린다.
+- 원의 반지름은 물체 폭의 절반을 뷰 축척으로 변환한 값임. 6–30px 범위로 자름.
+- 원 중심에서 `중심 + 속도`까지 선을 그음. 1초 뒤 예상 위치를 가리키는 선임.
+- 라벨은 중심에서 오른쪽 10px, 위 10px에 `ID <id>  <거리>m  <방위>deg  c=<신뢰도>` 형식으로 표시함. 거리와 신뢰도는 소수 둘째 자리, 방위는 도 단위 소수 첫째 자리임.
+- 속도 선과 라벨 글자도 테두리와 같은 색으로 그림.
 
-물체마다 색상은 아래 순서로 정한다. 선택한 물체가 표적이기도 하면 노랑이 우선한다.
+물체마다 색상은 아래 순서로 정함. 선택한 물체가 표적이기도 하면 노랑이 우선함.
 
 ```mermaid
 flowchart TB
@@ -168,18 +168,18 @@ flowchart TB
 | 추종 중인 표적 (미선택) | `#FF695A` | `#7D231E` | 4px |
 | 그 밖의 물체 | `#4CEC91` | `#145037` | 2px |
 
-추종 상태와 `target_id`는 `/follow/target_state`의 마지막 메시지에서 읽는다.
+추종 상태와 `target_id`는 `/follow/target_state`의 마지막 메시지에서 읽음.
 
 ## 패널
 
 ### Detected Objects
 
-- `/follow/objects`의 물체를 한 줄에 하나씩 표시한다. object server가 ID 오름차순으로 보내므로 목록도 ID 순이다.
-- 행 문구는 `ID <id> | <거리> m | <방위> deg | c=<신뢰도>`다. 자릿수는 뷰 라벨과 같다.
-- 한 번에 한 행만 선택할 수 있다. 행을 클릭하면 해당 물체를 선택하고, 이미 선택한 행을 다시 클릭하면 해제한다.
-- 목록은 갱신 때마다 지우고 다시 만든다. 그동안 시그널을 막아 두고, 선택한 ID가 새 목록에 있으면 그 행을 다시 선택 상태로 둔다.
-- 선택한 ID가 새 목록에 없으면 선택을 0으로 되돌린다. 사라진 물체를 선택한 채로 남겨 두지 않는다.
-- **Clear Selection**은 선택을 0으로 되돌린다.
+- `/follow/objects`의 물체를 한 줄에 하나씩 표시함. object server가 ID 오름차순으로 보내므로 목록도 ID 순임.
+- 행 문구는 `ID <id> | <거리> m | <방위> deg | c=<신뢰도>`임. 자릿수는 뷰 라벨과 같음.
+- 한 번에 한 행만 선택할 수 있음. 행을 클릭하면 해당 물체를 선택하고, 이미 선택한 행을 다시 클릭하면 해제함.
+- 목록은 갱신 때마다 지우고 다시 만듦. 그동안 시그널을 막아 두고, 선택한 ID가 새 목록에 있으면 그 행을 다시 선택 상태로 둠.
+- 선택한 ID가 새 목록에 없으면 선택을 0으로 되돌림. 사라진 물체를 선택한 채로 남겨 두지 않음.
+- **Clear Selection**은 선택을 0으로 되돌림.
 
 ### Follow Goal
 
@@ -189,12 +189,12 @@ flowchart TB
 | Distance tolerance | `QDoubleSpinBox` | 0.0–0.5 | 0.05 | m | 목표 `distance_tolerance` |
 | Max linear velocity | `QDoubleSpinBox` | 0.01–0.22 | 0.15 | m/s | 목표 `max_linear_velocity` |
 | Max angular velocity | `QDoubleSpinBox` | 0.05–2.0 | 0.8 | rad/s | 목표 `max_angular_velocity` |
-| Display range | `QDoubleSpinBox` | 0.5–10.0 | 3.0 | m | LiDAR 뷰 축척. ROS로는 전달되지 않는다 |
+| Display range | `QDoubleSpinBox` | 0.5–10.0 | 3.0 | m | LiDAR 뷰 축척. ROS로는 전달되지 않음 |
 | Allow reverse | `QCheckBox` | — | 꺼짐 | — | 목표 `allow_reverse` |
 
-- 목표 값은 Start Follow를 누를 때 한 번 읽는다. 추종 중에 바꿔도 이미 보낸 목표는 그대로다.
-- 속도 상한은 세 겹이다. 스핀 박스 범위가 먼저 제한하고, 그 값이 목표로 전달되며, 컨트롤러가 목표 값과 자체 상한(`max_linear_velocity` 0.18 m/s, `max_angular_velocity` 0.9 rad/s) 중 작은 쪽을 사용한다.
-- 후진은 이 체크 박스와 컨트롤러 파라미터 `allow_reverse`(기본 `false`)가 둘 다 켜져야 허용된다.
+- 목표 값은 Start Follow를 누를 때 한 번 읽음. 추종 중에 바꿔도 이미 보낸 목표는 그대로임.
+- 속도 상한은 세 겹임. 스핀 박스 범위가 먼저 제한하고, 그 값이 목표로 전달되며, 컨트롤러가 목표 값과 자체 상한(`max_linear_velocity` 0.18 m/s, `max_angular_velocity` 0.9 rad/s) 중 작은 쪽을 사용함.
+- 후진은 이 체크 박스와 컨트롤러 파라미터 `allow_reverse`(기본 `false`)가 둘 다 켜져야 허용됨.
 
 ### 버튼
 
@@ -203,15 +203,15 @@ flowchart TB
 | 뷰의 물체 클릭·목록 행 클릭 | 없음 (화면 내 선택) | 노랑 테두리, 목록 행 선택, `Selected ID` |
 | Clear Selection | 없음 | 선택 0 |
 | Display range | 없음 | 축척, 링 간격 |
-| **Start Follow** | `follow_msgs/action/FollowObject` 목표 하나. `target_id` = 선택한 ID, 나머지 다섯 값은 Follow Goal 폼 | Action 줄이 `Sending goal`부터 상태에 따라 바뀐다 |
-| **Stop Follow** | 진행 중인 목표가 있으면 취소 요청, `/follow/stop` 서비스가 준비됐으면 `std_srvs/srv/Trigger` 요청. 둘 다 보낸다 | Action 줄 `Stopping` |
-| 창 닫기 | Qt 루프가 끝난 뒤 Stop Follow와 같은 `stopFollow()`를 한 번 호출하고 ROS를 종료한다 | — |
+| **Start Follow** | `follow_msgs/action/FollowObject` 목표 하나. `target_id` = 선택한 ID, 나머지 다섯 값은 Follow Goal 폼 | Action 줄이 `Sending goal`부터 상태에 따라 바뀜 |
+| **Stop Follow** | 실행 중인 목표가 있으면 취소 요청, `/follow/stop` 서비스가 준비됐으면 `std_srvs/srv/Trigger` 요청. 둘 다 보냄 | Action 줄 `Stopping` |
+| 창 닫기 | Qt 루프가 끝난 뒤 Stop Follow와 같은 `stopFollow()`를 한 번 호출하고 ROS를 종료함 | — |
 
-- Stop Follow 버튼만 스타일시트를 쓴다. `background-color: #9d3030; color: white; font-weight: bold;`
-- 두 버튼은 상태에 따라 비활성화되지 않는다. 언제든 누를 수 있다.
-- Start Follow는 전송 전에 두 가지를 확인한다. 선택한 물체가 없으면 보내지 않고 상태 라벨에 `Select a detected object first.`를 표시한다. 액션 서버가 준비되지 않았으면 보내지 않고 `Action server unavailable`로 바꾼다.
-- 목표 수락 여부는 navigator가 정한다. 다른 목표가 진행 중이거나, 값이 잘못됐거나(유한하지 않거나, 목표 거리·속도 상한이 0 이하이거나, 허용 오차가 음수), 물체 데이터가 0.3s보다 오래됐거나, 선택한 ID가 보이지 않으면 거절한다. 이때 화면에는 `Goal rejected`가 뜬다.
-- `/follow/stop`과 취소 요청은 navigator에서 모두 비활성 `TargetCommand`를 발행한다. 컨트롤러는 이를 받는 즉시 `/cmd_vel`에 0을 발행한다.
+- Stop Follow 버튼만 스타일시트를 씀. `background-color: #9d3030; color: white; font-weight: bold;`
+- 두 버튼은 상태에 따라 비활성화되지 않음. 언제든 누를 수 있음.
+- Start Follow는 전송 전에 두 가지를 확인함. 선택한 물체가 없으면 보내지 않고 상태 라벨에 `Select a detected object first.`를 표시함. 액션 서버가 준비되지 않았으면 보내지 않고 `Action server unavailable`로 바꿈.
+- 목표 수락 여부는 navigator가 정함. 다른 목표가 실행 중이거나, 값이 잘못됐거나(유한하지 않거나, 목표 거리·속도 상한이 0 이하이거나, 허용 오차가 음수), 물체 데이터가 0.3s보다 오래됐거나, 선택한 ID가 보이지 않으면 거절함. 이때 화면에는 `Goal rejected`가 뜸.
+- `/follow/stop`과 취소 요청은 navigator에서 모두 비활성 `TargetCommand`를 발행함. 컨트롤러는 이를 받는 즉시 `/cmd_vel`에 0을 발행함.
 
 ### 상태 라벨
 
@@ -243,22 +243,22 @@ Scan: <주기> Hz | Objects: <개수> | Last age: <경과> s
 | Command | `/cmd_vel` 마지막 `Twist`의 `linear.x`, `angular.z` | 소수 3 |
 | Scan | `/scan` 도착 간격의 역수를 지수 이동 평균. 새 값 0.2, 이전 값 0.8 | 소수 1 |
 | Objects | 마지막 `/follow/objects`의 물체 수 | 정수 |
-| Last age | 네 토픽 중 무엇이든 마지막으로 받은 뒤 지난 시간. 첫 메시지를 받은 뒤부터 잰다 | 소수 2 |
+| Last age | 네 토픽 중 무엇이든 마지막으로 받은 뒤 지난 시간. 첫 메시지를 받은 뒤부터 잼 | 소수 2 |
 
 ## 갱신 주기
 
-화면은 들어온 메시지를 쌓아 두지 않는다. 토픽마다 마지막 값 하나만 보관했다가 66ms마다 이를 그린다.
+화면은 들어온 메시지를 쌓아 두지 않음. 토픽마다 마지막 값 하나만 보관했다가 66ms마다 이를 그림.
 
 | 대상 | 주기 | 근거 |
 |---|---|---|
 | 화면 전체 | 66ms (약 15.15Hz) | `QTimer` → `MainWindow::refresh` |
-| `/scan` | LiDAR가 발행하는 대로 수신 시 저장만 한다 | `SensorDataQoS` 구독 |
-| `/follow/objects` | 스캔 한 장에 한 번 | object server는 타이머 없이 스캔마다 발행한다 |
+| `/scan` | LiDAR가 발행하는 대로 수신 시 저장만 함 | `SensorDataQoS` 구독 |
+| `/follow/objects` | 스캔 한 장에 한 번 | object server는 타이머 없이 스캔마다 발행함 |
 | `/follow/target_state` | 목표가 살아 있는 동안 20Hz. 그 외에는 시작·취소·정지·종료 시 | navigator `lifecycle_frequency` 20.0 |
 | 액션 피드백 | 목표가 살아 있는 동안 20Hz | navigator의 같은 틱 |
-| `/cmd_vel` | 20Hz. 추종하지 않을 때도 0을 발행한다 | controller `control_frequency` 20.0 |
+| `/cmd_vel` | 20Hz. 추종하지 않을 때도 0을 발행함 | controller `control_frequency` 20.0 |
 
-ROS 콜백과 그리기는 서로 다른 스레드에서 실행된다. ROS 쪽은 `MultiThreadedExecutor`를 `std::thread` 하나에서 실행하고, 콜백은 뮤텍스 안에서 스냅샷에 복사만 한다. `QPainter` 그리기는 모두 Qt GUI 스레드에서 수행한다.
+ROS 콜백과 그리기는 서로 다른 스레드에서 실행됨. ROS 쪽은 `MultiThreadedExecutor`를 `std::thread` 하나에서 실행하고, 콜백은 뮤텍스 안에서 스냅샷에 복사만 함. `QPainter` 그리기는 모두 Qt GUI 스레드에서 수행함.
 
 ```mermaid
 sequenceDiagram
@@ -280,31 +280,31 @@ sequenceDiagram
 | 상황 | 화면 |
 |---|---|
 | 막 켰을 때 | 링·축·로봇 표식만. `Action: Idle`, `Tracking: IDLE`, ID 둘 다 0, `Scan: 0.0 Hz`, `Objects: 0` |
-| `/scan`이 아직 없음 | 스캔 점을 그리지 않는다. 링과 로봇은 그린다 |
-| 물체가 없음 | 목록이 비고 뷰에 원이 없다. `Objects: 0` |
-| 선택한 물체가 사라짐 | 다음 갱신에서 선택이 0으로 돌아간다 |
-| 선택 없이 Start Follow | 목표를 보내지 않는다. `Select a detected object first.` |
+| `/scan`이 없음 | 스캔 점을 그리지 않음. 링과 로봇은 그림 |
+| 물체가 없음 | 목록이 비고 뷰에 원이 없음. `Objects: 0` |
+| 선택한 물체가 사라짐 | 다음 갱신에서 선택이 0으로 돌아감 |
+| 선택 없이 Start Follow | 목표를 보내지 않음. `Select a detected object first.` |
 | 액션 서버 없음 | `Action server unavailable`, 로그에 경고 |
 | 목표 거절 | `Goal rejected` |
-| 목표 종료 | navigator가 보낸 결과 문구를 그대로 표시한다. 결과가 비어 있으면 `Goal ended` |
+| 목표 종료 | navigator가 보낸 결과 문구를 그대로 표시함. 결과가 비어 있으면 `Goal ended` |
 | 정지 서비스 없음 | 취소만 보내고 로그에 `Stop service is not available` 경고 |
-| 표적이 잠깐 사라짐 | `Tracking: TEMPORARILY_LOST`. 같은 ID가 목록에 있으면 빨강으로 그린다 |
-| 인터페이스 이름이 비어 있음 | 노드 생성 시 예외. 창이 뜨지 않는다 |
+| 표적이 잠깐 사라짐 | `Tracking: TEMPORARILY_LOST`. 같은 ID가 목록에 있으면 빨강으로 그림 |
+| 인터페이스 이름이 비어 있음 | 노드 생성 시 예외. 창이 뜨지 않음 |
 
-결과 문구는 navigator가 정한다. 코드에 정의된 것은 `Target lost timeout exceeded`, `Follow goal canceled`, `Stopped by /follow/stop`, `Target disappeared before goal activation` 네 가지다.
+결과 문구는 navigator가 정함. 코드에 정의된 것은 `Target lost timeout exceeded`, `Follow goal canceled`, `Stopped by /follow/stop`, `Target disappeared before goal activation` 네 가짐.
 
 ## 키보드·마우스
 
 | 입력 | 동작 |
 |---|---|
-| LiDAR 뷰에서 마우스 누름 | 누른 점에서 22px 안의 가장 가까운 물체 중심을 선택한다. 같은 물체거나 빈 곳이면 해제 |
-| 목록 행 클릭 | 해당 물체를 선택한다. 이미 선택한 행이면 해제 |
+| LiDAR 뷰에서 마우스 누름 | 누른 점에서 22px 안의 가장 가까운 물체 중심을 선택함. 같은 물체거나 빈 곳이면 해제 |
+| 목록 행 클릭 | 해당 물체를 선택함. 이미 선택한 행이면 해제 |
 | Clear Selection | 해제 |
 | 구분선 드래그 | 뷰와 패널의 폭 조절 |
 | 휠·드래그 (뷰 안) | 없음 |
-| 단축키 | 없음. `QShortcut`·`keyPressEvent`를 사용하지 않는다 |
+| 단축키 | 없음. `QShortcut`·`keyPressEvent`를 사용하지 않음 |
 
-뷰는 누르는 순간(`mousePressEvent`) 판정해 `objectSelected(id)` 시그널을 발생시킨다. 해제도 ID 0을 보내는 방식으로 같은 시그널을 사용한다.
+뷰는 누르는 순간(`mousePressEvent`) 판정해 `objectSelected(id)` 시그널을 발생시킴. 해제도 ID 0을 보내는 방식으로 같은 시그널을 사용함.
 
 ## 화면 상태
 
@@ -351,7 +351,7 @@ stateDiagram-v2
     ENDED --> SENDING: Start 다시
 ```
 
-`Following target N`의 N은 피드백의 `target_id`다. navigator가 표적을 재획득해 ID가 바뀌면 N도 바뀐다.
+`Following target N`의 N은 피드백의 `target_id`임. navigator가 표적을 재획득해 ID가 바뀌면 N도 바뀜.
 
 ### Start Follow 한 번
 
@@ -378,7 +378,7 @@ sequenceDiagram
         NAV-->>GN: 결과 message
         GN->>GN: action_status 결과 문구
     end
-    Note over MW,GN: MainWindow는 66ms마다 action_status를 읽어 Action 줄에 쓴다
+    Note over MW,GN: MainWindow는 66ms마다 action_status를 읽어 Action 줄에 기록
 ```
 
 ### Stop Follow 한 번
@@ -391,7 +391,7 @@ sequenceDiagram
     participant CTL as follow_controller_server
     OP->>GN: Stop Follow
     GN->>GN: action_status Stopping
-    opt 진행 중인 목표가 있음
+    opt 실행 중인 목표가 있음
         GN->>NAV: 목표 취소 요청
         NAV->>CTL: 비활성 TargetCommand
     end
@@ -408,7 +408,7 @@ sequenceDiagram
 
 ## RViz 마커
 
-GUI와 별도로 object server가 같은 물체를 RViz용 마커로도 발행한다. `publish_markers`가 켜져 있으면(기본 `true`) 스캔 한 장마다 `/follow/object_markers`에 `visualization_msgs/msg/MarkerArray` 하나를 보낸다. 프레임은 스캔의 프레임이다. 저장소에 `.rviz` 설정 파일은 없다.
+GUI와 별도로 object server가 같은 물체를 RViz용 마커로도 발행함. `publish_markers`가 켜져 있으면(기본 `true`) 스캔 한 장마다 `/follow/object_markers`에 `visualization_msgs/msg/MarkerArray` 하나를 보냄. 프레임은 스캔의 프레임임. 저장소에 `.rviz` 설정 파일은 없음.
 
 ```mermaid
 flowchart LR
@@ -428,7 +428,7 @@ flowchart LR
 | 몸통 | `follow_objects` · 물체 ID | `CYLINDER` | 중심 (x, y, 0.05), 지름 `max(0.04, 폭)` m, 높이 0.10 m | r = 1 − 신뢰도, g = 신뢰도, b = 0.2, a = 0.85 | 0.25 s |
 | 라벨 | `follow_object_ids` · 물체 ID | `TEXT_VIEW_FACING` | z = 0.25, 글자 높이 0.14 m, 문구 `ID <id>` | 흰색, a = 0.85 | 0.25 s |
 
-GUI와 RViz는 색상이 뜻하는 바가 다르다. GUI의 색상은 선택과 표적 여부를 나타내고, RViz의 색상은 신뢰도를 나타낸다. 신뢰도가 1이면 초록, 0이면 빨강에 가깝다.
+GUI와 RViz는 색상이 뜻하는 바가 다름. GUI의 색상은 선택과 표적 여부를 나타내고, RViz의 색상은 신뢰도를 나타냄. 신뢰도가 1이면 초록, 0이면 빨강에 가까움.
 
 ## 색
 
@@ -446,4 +446,4 @@ GUI와 RViz는 색상이 뜻하는 바가 다르다. GUI의 색상은 선택과 
 | 로봇 표식 | 230, 230, 235 | `#E6E6EB` |
 | Stop Follow 버튼 | — | `#9D3030`, 흰 굵은 글자 |
 
-뷰만 어두운 배경을 직접 칠한다. 패널 위젯은 Stop Follow 버튼 말고는 Qt 기본 스타일을 그대로 사용한다.
+뷰만 어두운 배경을 직접 칠함. 패널 위젯은 Stop Follow 버튼 말고는 Qt 기본 스타일을 그대로 사용함.

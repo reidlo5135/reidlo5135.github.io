@@ -1,6 +1,6 @@
 ---
 title: "ros-teleop-twist · 설계"
-summary: "키보드 원격 조종 노드 teleop_twist_rclc의 내부 설계. 파일과 모듈, 세 스레드와 공유 상태, rclc 객체 생성 순서, 파라미터 읽기, 터미널 화면, 속도 계산, 상태와 종료 경로를 코드 기준으로 정리한다."
+summary: "키보드 원격 조종 노드 teleop_twist_rclc의 내부 설계. 파일과 모듈, 세 스레드와 공유 상태, rclc 객체 생성 순서, 파라미터 읽기, 터미널 화면, 속도 계산, 상태와 종료 경로를 코드 기준으로 정리함."
 period: 2026-03
 role: 단독 설계·구현 (스레드 모델·rclc 노드·터미널 UI)
 kind: personal
@@ -13,32 +13,32 @@ parent: ros-teleop-twist
 tab: 설계
 ---
 
-이 페이지는 `teleop_twist_rclc`의 내부 구조를 다룬다. 패키지의 역할은 [개요](/projects/ros-teleop-twist/)에 있다.
+이 페이지는 `teleop_twist_rclc`의 내부 구조를 다룸. 패키지의 역할은 [개요](/projects/ros-teleop-twist/)에 있음.
 
-기준은 브랜치 `humble/develop/0.1.0`의 마지막 커밋 `2894340`, 패키지 버전 0.1.0이다. 저장소 이름은 `ros-teleop-twist`이고, 안의 ROS 패키지·실행 파일·노드 이름은 모두 `teleop_twist_rclc`다.
+기준은 브랜치 `humble/develop/0.1.0`의 마지막 커밋 `2894340`, 패키지 버전 0.1.0임. 저장소 이름은 `ros-teleop-twist`이고, 안의 ROS 패키지·실행 파일·노드 이름은 모두 `teleop_twist_rclc`임.
 
 ## 파일과 모듈
 
 ### 파일
 
-추적하는 파일은 11개다. `.gitignore`를 제외하면 아래와 같다.
+추적하는 파일은 11개임. `.gitignore`를 제외하면 아래와 같음.
 
 | 파일 | 줄 | 내용 |
 | --- | --- | --- |
-| `CMakeLists.txt` | 65 | `ament_cmake`. C 실행 파일 하나를 만들고 `config`·`launch`를 설치한다 |
+| `CMakeLists.txt` | 65 | `ament_cmake`. C 실행 파일 하나를 만들고 `config`·`launch`를 설치함 |
 | `package.xml` | 23 | format 3, 버전 0.1.0, `<depend>` 5개 |
 | `README.md` | 119 | 기능, 구조, 설치, 빌드, 실행, 키 맵, 파라미터, 발행 방식 |
 | `config/teleop_twist_rclc.yaml` | 8 | `/teleop_twist_rclc` 블록에 파라미터 6개 |
 | `launch/teleop_twist_rclc.launch.py` | 22 | 노드 하나. YAML을 파라미터로 넘기고 `output="screen"` |
 | `include/teleop_twist_rclc/node.h` | 80 | rclc 전역 변수 선언, 기본값 `#define`, 노드 API |
 | `include/teleop_twist_rclc/teleop.h` | 44 | `teleop_context_t` 구조체, 키보드 API |
-| `src/main.c` | 72 | 프로세스 수명. 스레드를 만들고, 실행 플래그를 지켜보고, 정리한다 |
+| `src/main.c` | 72 | 프로세스 수명. 스레드를 만들고, 실행 플래그를 지켜보고, 정리함 |
 | `src/teleop_twist_rclc/node.c` | 838 | rclc support·노드·파라미터 서버, 인자 파싱, 타이머·퍼블리셔·executor, 정리 |
 | `src/teleop_twist_rclc/teleop.c` | 305 | 원시 모드 터미널, 키보드 스레드, 키 → 속도, 배너·상태 줄 |
 
 ### 모듈
 
-C 번역 단위 셋이 곧 모듈이다. 함수 정의는 모두 33개다(`main.c` 2, `node.c` 19, `teleop.c` 12).
+C 번역 단위 셋이 곧 모듈임. 함수 정의는 모두 33개임(`main.c` 2, `node.c` 19, `teleop.c` 12).
 
 | 모듈 | 역할 | 주요 공개 함수 | 내부(`static`) 함수 |
 | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ C 번역 단위 셋이 곧 모듈이다. 함수 정의는 모두 33개다(`main.
 | `node.c` | rcl·rclc 객체 전부, 파라미터, 발행, 정리 | `rclc_initialize`, `rclc_parameter_initialize`, `rclc_run`, `rclc_stop`, `rclc_terminate`, `rclc_bind_teleop_context`, `rclc_twist_publish_timer_cb`, `rclc_parameter_onchanged_cb` | `is_target_node_name`, `find_param_in_node`, `find_override_param`, `clamp_absf` |
 | `teleop.c` | 터미널, 키보드 스레드, 키 → 속도, 화면 출력 | `teleop_init`, `teleop_start_listener`, `teleop_stop_listener`, `teleop_shutdown`, `teleop_print_status` | `clampf`, `teleop_enable_raw_mode`, `teleop_restore_terminal`, `teleop_print_usage`, `teleop_apply_key`, `teleop_listener_main` |
 
-의존은 한 방향이다. `teleop.c`는 ROS 헤더를 하나도 include하지 않는다. 키보드 모듈은 ROS를 모르고 pthread·termios·POSIX 입출력만 사용한다. `node.h`가 `teleop.h`를 include하는 이유는 하나다. 타이머 콜백이 키보드 컨텍스트를 읽기 때문이다. 둘을 연결하는 것은 `main.c`다.
+의존은 한 방향임. `teleop.c`는 ROS 헤더를 하나도 include하지 않음. 키보드 모듈은 ROS를 모르고 pthread·termios·POSIX 입출력만 사용함. `node.h`가 `teleop.h`를 include하는 이유는 하나임. 타이머 콜백이 키보드 컨텍스트를 읽기 때문임. 둘을 연결하는 것은 `main.c`임.
 
 ```mermaid
 flowchart LR
@@ -70,18 +70,18 @@ flowchart LR
 
 ### 데이터 구조
 
-상태는 두 곳에 있다.
+상태는 두 곳에 있음.
 
-키보드 쪽 상태는 구조체 `teleop_context_t` 하나에 모았다. 인스턴스는 `main`의 스택에 하나 있으며, 키보드 스레드에는 `pthread_create`의 인자로, executor 스레드에는 전역 포인터 `teleop_ctx_`로 전달된다. 이 포인터는 `rclc_bind_teleop_context`가 채운다.
+키보드 쪽 상태는 구조체 `teleop_context_t` 하나에 모았음. 인스턴스는 `main`의 스택에 하나 있으며, 키보드 스레드에는 `pthread_create`의 인자로, executor 스레드에는 전역 포인터 `teleop_ctx_`로 전달됨. 이 포인터는 `rclc_bind_teleop_context`가 채움.
 
 | 묶음 | 필드 | 쓰임 |
 | --- | --- | --- |
 | 스레드·동기화 | `listener_thread`, `mutex`, `running` | 키보드 스레드 핸들, 명령 값을 보호하는 뮤텍스, 실행 플래그(`atomic_bool`) |
-| 터미널 | `original_termios`, `termios_saved`, `input_fd`, `owns_input_fd`, `original_stdin_flags`, `stdin_flags_saved` | 원시 모드로 바꾸기 전 상태를 저장했다가 되돌린다 |
-| 명령 | `linear`, `angular`, `updated` | 지금 내보낼 값. `mutex`로 보호한다 |
-| 설정 | `linear_step`, `angular_step`, `max_linear`, `max_angular` | 시작할 때 파라미터에서 `float`로 복사한다 |
+| 터미널 | `original_termios`, `termios_saved`, `input_fd`, `owns_input_fd`, `original_stdin_flags`, `stdin_flags_saved` | 원시 모드로 바꾸기 전 상태를 저장했다가 되돌림 |
+| 명령 | `linear`, `angular`, `updated` | 지금 내보낼 값. `mutex`로 보호함 |
+| 설정 | `linear_step`, `angular_step`, `max_linear`, `max_angular` | 시작할 때 파라미터에서 `float`로 복사함 |
 
-rcl·rclc 객체와 파라미터 값은 `node.c`의 전역 변수다. 여기에 `static bool` 플래그 7개(`support_initialized_` … `timer_added_to_executor_`)가 생성 여부를 기억한다. 정리할 때는 이 플래그가 설정된 객체만 해제한다.
+rcl·rclc 객체와 파라미터 값은 `node.c`의 전역 변수임. 여기에 `static bool` 플래그 7개(`support_initialized_` … `timer_added_to_executor_`)가 생성 여부를 기억함. 정리할 때는 이 플래그가 설정된 객체만 해제함.
 
 ```mermaid
 classDiagram
@@ -123,15 +123,15 @@ classDiagram
 
 ## 스레드 모델
 
-OS 스레드는 셋이고 rclc executor는 하나다. executor는 단일 스레드이므로 타이머 콜백과 파라미터 서비스 콜백은 같은 T2에서 차례로 실행된다.
+OS 스레드는 셋이고 rclc executor는 하나임. executor는 단일 스레드이므로 타이머 콜백과 파라미터 서비스 콜백은 같은 T2에서 차례로 실행됨.
 
 | 스레드 | 진입 함수 | 만드는 곳 | 하는 일 |
 | --- | --- | --- | --- |
-| T0 메인 | `main` | 프로세스 시작 | rclc·파라미터 초기화, 키보드 컨텍스트 준비, T1·T2 생성. 이후 10ms마다 `running`을 확인하고 내려가면 정리한다 |
-| T1 키보드 | `teleop_listener_main` | `teleop_start_listener`의 `pthread_create` | 논블로킹 `read`로 1바이트씩 읽는다. 읽으면 `teleop_apply_key`, 없으면 10ms 쉰다 |
-| T2 executor | `rcl_executor_thread_main` → `rclc_run` | `main`의 `pthread_create` | 타이머·퍼블리셔·executor를 생성하고 `rclc_executor_spin`에 진입한다. 반환 코드는 `run_rc`에 남긴다 |
+| T0 메인 | `main` | 프로세스 시작 | rclc·파라미터 초기화, 키보드 컨텍스트 준비, T1·T2 생성. 이후 10ms마다 `running`을 확인하고 내려가면 정리함 |
+| T1 키보드 | `teleop_listener_main` | `teleop_start_listener`의 `pthread_create` | 논블로킹 `read`로 1바이트씩 읽음. 읽으면 `teleop_apply_key`, 없으면 10ms 쉼 |
+| T2 executor | `rcl_executor_thread_main` → `rclc_run` | `main`의 `pthread_create` | 타이머·퍼블리셔·executor를 생성하고 `rclc_executor_spin`에 진입함. 반환 코드는 `run_rc`에 남김 |
 
-`rclc_executor_spin`은 컨텍스트가 무효가 될 때까지 돌아오지 않는다. 그래서 spin은 T2가 맡는다. T0는 `running`만 지켜보다가 `rclc_stop`으로 컨텍스트를 내려 spin을 끝낸다. 키 읽기(T1)와 발행(T2)은 서로를 기다리지 않는다. 둘이 만나는 지점은 뮤텍스로 감싼 명령 값뿐이다.
+`rclc_executor_spin`은 컨텍스트가 무효가 될 때까지 돌아오지 않음. 그래서 spin은 T2가 맡음. T0는 `running`만 지켜보다가 `rclc_stop`으로 컨텍스트를 내려 spin을 끝냄. 키 읽기(T1)와 발행(T2)은 서로를 기다리지 않음. 둘이 만나는 지점은 뮤텍스로 감싼 명령 값뿐임.
 
 ```mermaid
 flowchart TB
@@ -174,18 +174,18 @@ flowchart TB
 
 | 공유 대상 | 보호 | 쓰는 쪽 | 읽는 쪽 |
 | --- | --- | --- | --- |
-| 명령 `linear`·`angular`·`updated` | `ctx->mutex` | T1 `teleop_apply_key`. T2는 복사하면서 `updated`를 지운다 | T2 타이머 콜백 |
+| 명령 `linear`·`angular`·`updated` | `ctx->mutex` | T1 `teleop_apply_key`. T2는 복사하면서 `updated`를 지움 | T2 타이머 콜백 |
 | 실행 플래그 `running` | `atomic_bool` (`atomic_load`·`atomic_store`·`atomic_exchange`) | T0 시작·정지, T1 `q`·읽기 오류 | T1 루프, T0 대기 루프 |
 | stdout 상태 줄 | `console_mutex_` (`teleop.c`의 정적 뮤텍스) | T2 `teleop_print_status` | — |
-| 배너, 출력 모드 `status_is_tty_` | 잠금 없음. T2가 생성되기 전에 T0가 쓴다 | T0 | T2 |
-| 파라미터 전역 `max_linear_` 등 | 잠금 없음. T1·T2가 생성되기 전에 T0가 쓴다 | T0 | T2 타이머 콜백 |
+| 배너, 출력 모드 `status_is_tty_` | 잠금 없음. T2가 생성되기 전에 T0가 씀 | T0 | T2 |
+| 파라미터 전역 `max_linear_` 등 | 잠금 없음. T1·T2가 생성되기 전에 T0가 씀 | T0 | T2 타이머 콜백 |
 | rcl 컨텍스트 | `rcl_context_is_valid`로 확인 | T0 `rclc_stop`의 `rcl_shutdown` | T2 spin, 타이머 콜백 |
 
-뮤텍스를 잡는 구간은 짧다. T1은 키 하나를 반영하는 동안만, T2는 두 값을 복사하는 동안만 잡는다. 두 번째 값 제한과 발행은 잠금 밖에서 수행한다.
+뮤텍스를 잡는 구간은 짧음. T1은 키 하나를 반영하는 동안만, T2는 두 값을 복사하는 동안만 잡음. 두 번째 값 제한과 발행은 잠금 밖에서 수행함.
 
 ### 키 하나가 발행되기까지
 
-키가 바꾼 값은 다음 타이머 만료 시 발행된다. 키를 누른 뒤 최대 `twist_rate` ms가 걸리며, 배포 YAML 기준으로는 100ms 이내다.
+키가 바꾼 값은 다음 타이머 만료 시 발행됨. 키를 누른 뒤 최대 `twist_rate` ms가 걸리며, 배포 YAML 기준으로는 100ms 이내임.
 
 ```mermaid
 sequenceDiagram
@@ -218,7 +218,7 @@ sequenceDiagram
 
 ## rclc 설정 순서
 
-rclc 객체는 두 스레드에 나뉘어 생성된다. support·노드·파라미터 서버와 파라미터 값은 T0의 `rclc_initialize`가 만든다. 타이머·퍼블리셔·executor는 T2의 `rclc_run`이 만든다. 키보드 리스너는 그 사이에 시작한다.
+rclc 객체는 두 스레드에 나뉘어 생성됨. support·노드·파라미터 서버와 파라미터 값은 T0의 `rclc_initialize`가 만듦. 타이머·퍼블리셔·executor는 T2의 `rclc_run`이 만듦. 키보드 리스너는 그 사이에 시작함.
 
 ```mermaid
 sequenceDiagram
@@ -257,17 +257,17 @@ sequenceDiagram
 | 노드 | 이름 `teleop_twist_rclc` (`#define NODE_NAME`), 네임스페이스 `""` |
 | 타이머 | `rcl_timer_init`. 시계는 `RCL_STEADY_TIME`, 주기는 `RCL_MS_TO_NS(twist_rate_)`, 콜백은 `rclc_twist_publish_timer_cb` |
 | 퍼블리셔 | `rcl_publisher_init`. 타입 `geometry_msgs/msg/Twist`, 토픽 `twist_topic_`, 옵션 `rcl_publisher_get_default_options()` |
-| 메시지 | 전역 `twist_msgs_` 하나를 매 주기 다시 채운다 |
+| 메시지 | 전역 `twist_msgs_` 하나를 매 주기 다시 채움 |
 | executor | `rclc_executor_t` 하나. 핸들 수 `RCLC_EXECUTOR_PARAMETER_SERVER_HANDLES + 1`, 곧 파라미터 서버 몫에 타이머 하나 |
 | 대기 타임아웃 | `rclc_executor_set_timeout` 2000 ms |
 | 붙이는 순서 | 파라미터 서버(`rclc_parameter_onchanged_cb`) → 타이머 |
 | 돌리는 방법 | T2에서 `rclc_executor_spin` |
 
-기본 토픽 `cmd_vel`은 상대 이름이다. 루트 네임스페이스에서는 `/cmd_vel`이 된다.
+기본 토픽 `cmd_vel`은 상대 이름임. 루트 네임스페이스에서는 `/cmd_vel`이 됨.
 
 ## 파라미터
 
-값마다 어디에 담기고, 파라미터 서버에 어떻게 등록되며, 누가 사용하는지 정리했다. 기본값과 배포 YAML 값은 [개요](/projects/ros-teleop-twist/)의 표에 있다.
+값마다 어디에 담기고, 파라미터 서버에 어떻게 등록되며, 누가 사용하는지 정리했음. 기본값과 배포 YAML 값은 [개요](/projects/ros-teleop-twist/)의 표에 있음.
 
 | 이름 | C 변수 | 읽는 함수 | 파라미터 서버 | 쓰는 곳 |
 | --- | --- | --- | --- | --- |
@@ -278,17 +278,17 @@ sequenceDiagram
 | `twist_rate` | `unsigned int twist_rate_` | `rclc_parameter_get_int_from_override` | `RCLC_PARAMETER_INT`로 등록 | 타이머 주기 |
 | `twist_topic` | `char twist_topic_[128]` | `rclc_parameter_get_string_from_override` | 등록하지 않음 | 퍼블리셔 토픽 |
 
-`twist_rate`는 이름과 달리 주파수가 아니라 ms 단위 주기다. README에도 주기라고 명시되어 있다. 코드 기본값은 500ms, 배포 YAML은 100ms다. YAML 없이 `ros2 run`으로 실행하면 2Hz, `ros2 launch`로 실행하면 10Hz로 발행한다.
+`twist_rate`는 이름과 달리 주파수가 아니라 ms 단위 주기임. README에도 주기라고 명시되어 있음. 코드 기본값은 500ms, 배포 YAML은 100ms임. YAML 없이 `ros2 run`으로 실행하면 2Hz, `ros2 launch`로 실행하면 10Hz로 발행함.
 
 ### 읽는 방법
 
-파라미터 값은 시작 인자(`--params-file`, `-p`)를 직접 파싱해 얻는다. 파라미터 하나마다 `rcl_parse_arguments`로 인자를 파싱하고, `rcl_arguments_get_param_overrides`로 덮어쓰기 목록(`rcl_params_t`)을 얻어 이 노드의 값을 찾는다. 따라서 인자 목록은 모두 6번 파싱된다.
+파라미터 값은 시작 인자(`--params-file`, `-p`)를 직접 파싱해 얻음. 파라미터 하나마다 `rcl_parse_arguments`로 인자를 파싱하고, `rcl_arguments_get_param_overrides`로 덮어쓰기 목록(`rcl_params_t`)을 얻어 이 노드의 값을 찾음. 따라서 인자 목록은 모두 6번 파싱됨.
 
-노드 블록은 두 단계로 찾는다. 먼저 노드 이름 블록을 본다. 이름이 정확히 `teleop_twist_rclc`나 `/teleop_twist_rclc`이거나 `/teleop_twist_rclc`로 끝나면 일치한다. 거기 없으면 와일드카드 `/**` 블록을 본다. 노드 이름 블록의 값이 와일드카드보다 우선한다.
+노드 블록은 두 단계로 찾음. 먼저 노드 이름 블록을 봄. 이름이 정확히 `teleop_twist_rclc`나 `/teleop_twist_rclc`이거나 `/teleop_twist_rclc`로 끝나면 일치함. 거기 없으면 와일드카드 `/**` 블록을 봄. 노드 이름 블록의 값이 와일드카드보다 우선함.
 
-타입은 유연하게 받는다. double 파라미터에 정수를 적어도 읽고, int 파라미터에 실수를 적으면 소수점 아래를 버린다. `twist_topic`은 128바이트 버퍼에 `snprintf`로 복사한다.
+타입은 유연하게 받음. double 파라미터에 정수를 적어도 읽고, int 파라미터에 실수를 적으면 소수점 아래를 버림. `twist_topic`은 128바이트 버퍼에 `snprintf`로 복사함.
 
-파싱에 실패하면 경고(`Failed to parse <name> override. Using default: ...`)를 남기고 기본값으로 계속 진행한다. 덮어쓰기가 없으면 조용히 기본값을 사용한다. 모두 읽으면 값 여섯 개를 한 줄로 로그에 남긴다.
+파싱에 실패하면 경고(`Failed to parse <name> override. Using default: ...`)를 남기고 기본값으로 계속 진행함. 덮어쓰기가 없으면 조용히 기본값을 사용함. 모두 읽으면 값 여섯 개를 한 줄로 로그에 남김.
 
 ```mermaid
 flowchart TB
@@ -308,10 +308,10 @@ flowchart TB
     PARSE -->|"파싱 실패"| WARN
     PARSE -->|"덮어쓰기 목록"| PASS1
     PARSE -->|"덮어쓰기 없음"| DEF
-    PASS1 -->|"있다"| HIT
-    PASS1 -->|"없다"| PASS2
-    PASS2 -->|"있다"| HIT
-    PASS2 -->|"없다"| DEF
+    PASS1 -->|"있음"| HIT
+    PASS1 -->|"없음"| PASS2
+    PASS2 -->|"있음"| HIT
+    PASS2 -->|"없음"| DEF
     HIT --> GLOB
     DEF --> GLOB
     WARN --> GLOB
@@ -320,11 +320,11 @@ flowchart TB
     GLOB -->|"T2에서 사용"| TMR
 ```
 
-읽은 숫자 다섯 개는 `rclc_add_parameter`로 서버에 등록하고 같은 값으로 설정한다. `twist_topic`은 서버에 올리지 않는다. README에도 문자열 파라미터는 YAML 덮어쓰기에서 바로 읽어 퍼블리셔 토픽에 사용한다고 적혀 있다. 서버의 변경 콜백 `rclc_parameter_onchanged_cb`는 T2에서 실행되며, 바뀐 이름과 이전 값·새 값을 로그로 남기고 변경을 수락한다.
+읽은 숫자 다섯 개는 `rclc_add_parameter`로 서버에 등록하고 같은 값으로 설정함. `twist_topic`은 서버에 올리지 않음. README에도 문자열 파라미터는 YAML 덮어쓰기에서 바로 읽어 퍼블리셔 토픽에 사용한다고 적혀 있음. 서버의 변경 콜백 `rclc_parameter_onchanged_cb`는 T2에서 실행되며, 바뀐 이름과 이전 값·새 값을 로그로 남기고 변경을 수락함.
 
 ## 터미널 화면
 
-GUI는 없다. 화면은 터미널에 출력하는 배너 하나와 상태 줄 하나다. 배너는 `teleop_print_usage`, 상태 줄은 `teleop_print_status`가 출력한다. 배너 앞에는 초기화 로그가 먼저 나오며, 덮어쓰기 결과, `Parameters: ...` 요약, `rclc initialized` 순이다.
+GUI는 없음. 화면은 터미널에 출력하는 배너 하나와 상태 줄 하나임. 배너는 `teleop_print_usage`, 상태 줄은 `teleop_print_status`가 출력함. 배너 앞에는 초기화 로그가 먼저 나오며, 덮어쓰기 결과, `Parameters: ...` 요약, `rclc initialized` 순임.
 
 ```text
 
@@ -353,7 +353,7 @@ cmd_vel | linear.x: +0.000 | angular.z: +0.000
 
 ### 키 맵
 
-키는 바이트 하나 단위로 해석한다. `teleop_apply_key`의 `switch`가 곧 키 맵이다. 값을 바꾸는 키는 모두 `ctx->mutex` 안에서 갱신하고 `updated`를 설정한다.
+키는 바이트 하나 단위로 해석함. `teleop_apply_key`의 `switch`가 곧 키 맵임. 값을 바꾸는 키는 모두 `ctx->mutex` 안에서 갱신하고 `updated`를 설정함.
 
 | 바이트 | 바뀌는 값 | 식 |
 | --- | --- | --- |
@@ -365,22 +365,22 @@ cmd_vel | linear.x: +0.000 | angular.z: +0.000
 | `q`, `Q` | 실행 플래그 | `running = false` |
 | 그 밖 | 없음 | 무시 |
 
-에코도 줄 버퍼도 없어서 Enter 없이 바로 반영된다. 키를 누르고 있으면 터미널의 자동 반복이 같은 바이트를 계속 보낸다. `w`를 누르고 있으면 한계까지 올라간다.
+에코도 줄 버퍼도 없어서 Enter 없이 바로 반영됨. 키를 누르고 있으면 터미널의 자동 반복이 같은 바이트를 계속 보냄. `w`를 누르고 있으면 한계까지 올라감.
 
 ### 상태 줄 갱신
 
-상태 줄은 발행이 성공할 때마다 다시 출력한다. 따라서 갱신 주기는 발행 주기와 같다. 출력 모드는 배너를 출력할 때 `isatty(STDOUT_FILENO)`로 한 번 정한다.
+상태 줄은 발행이 성공할 때마다 다시 출력함. 따라서 갱신 주기는 발행 주기와 같음. 출력 모드는 배너를 출력할 때 `isatty(STDOUT_FILENO)`로 한 번 정함.
 
 | stdout | 처음 | 발행할 때마다 |
 | --- | --- | --- |
-| 터미널(TTY) | 줄바꿈 없이 한 줄 | `\r`로 줄 앞에 돌아가 다시 쓰고, `\033[K`로 줄 끝까지 지운다. 한 줄이 제자리에서 갱신된다 |
-| 터미널 아님 (파이프, `ros2 launch` 로그) | 줄바꿈이 있는 한 줄 | 새 줄을 하나 더한다 |
+| 터미널(TTY) | 줄바꿈 없이 한 줄 | `\r`로 줄 앞에 돌아가 다시 쓰고, `\033[K`로 줄 끝까지 지움. 한 줄이 제자리에서 갱신됨 |
+| 터미널 아님 (파이프, `ros2 launch` 로그) | 줄바꿈이 있는 한 줄 | 새 줄을 하나 더함 |
 
-출력할 때마다 `fflush(stdout)`을 호출한다. 색이나 스타일은 없다. 이스케이프 시퀀스는 `\033[K` 하나뿐이며 ncurses를 사용하지 않는다.
+출력할 때마다 `fflush(stdout)`을 호출함. 색이나 스타일은 없음. 이스케이프 시퀀스는 `\033[K` 하나뿐이며 ncurses를 사용하지 않음.
 
 ### 원시 모드
 
-키를 Enter 없이 한 글자씩 받기 위해 터미널 설정을 바꾼다. 정규 모드(`ICANON`)와 에코(`ECHO`)를 끄고 읽기를 논블로킹으로 만든다.
+키를 Enter 없이 한 글자씩 받기 위해 터미널 설정을 바꿈. 정규 모드(`ICANON`)와 에코(`ECHO`)를 끄고 읽기를 논블로킹으로 만듦.
 
 ```mermaid
 flowchart TB
@@ -405,17 +405,17 @@ flowchart TB
     NB -->|"실패"| ERR
 ```
 
-`/dev/tty`를 먼저 열기 때문에 stdin이 터미널이 아니어도 키를 읽는다. `ros2 launch` 환경이 그렇다. 열 수 없으면 stdin으로 대체한다. stdin도 터미널이 아니면 `tcgetattr`가 실패하며, 이때 `main`은 stderr에 `Failed to start keyboard listener. Check terminal/TTY availability.`를 출력하고 종료한다.
+`/dev/tty`를 먼저 열기 때문에 stdin이 터미널이 아니어도 키를 읽음. `ros2 launch` 환경이 그러함. 열 수 없으면 stdin으로 대체함. stdin도 터미널이 아니면 `tcgetattr`가 실패하며, 이때 `main`은 stderr에 `Failed to start keyboard listener. Check terminal/TTY availability.`를 출력하고 종료함.
 
-`VMIN = 0`, `VTIME = 0`에 `O_NONBLOCK`까지 걸었으므로 `read`는 기다리지 않고 바로 반환한다. 읽을 것이 없으면 T1이 10ms 쉰다.
+`VMIN = 0`, `VTIME = 0`에 `O_NONBLOCK`까지 걸었으므로 `read`는 기다리지 않고 바로 반환함. 읽을 것이 없으면 T1이 10ms 쉼.
 
-복원은 반대 순서다. 파일 플래그를 되돌리고, 저장해 둔 termios를 되돌린 뒤, 직접 연 `/dev/tty`면 닫는다. 저장 플래그가 설정된 항목만 되돌린다.
+복원은 반대 순서임. 파일 플래그를 되돌리고, 저장해 둔 termios를 되돌린 뒤, 직접 연 `/dev/tty`면 닫음. 저장 플래그가 설정된 항목만 되돌림.
 
 ## 속도 계산
 
-명령은 축 두 개다. `linear`와 `angular`는 서로 독립적으로 움직이는 상하한 카운터다. 시작값은 `teleop_init`의 `memset`으로 (0, 0)이다.
+명령은 축 두 개임. `linear`와 `angular`는 서로 독립적으로 움직이는 상하한 카운터임. 시작값은 `teleop_init`의 `memset`으로 (0, 0)임.
 
-값 제한은 두 번 수행한다. 키를 반영할 때 `clampf`로 한 번, 발행할 때 `clamp_absf`로 한 번 더 제한한다. 발행 쪽은 한계의 절댓값을 사용한다.
+값 제한은 두 번 수행함. 키를 반영할 때 `clampf`로 한 번, 발행할 때 `clamp_absf`로 한 번 더 제한함. 발행 쪽은 한계의 절댓값을 사용함.
 
 ```text
 clampf(v, lo, hi)   = lo       v < lo 일 때
@@ -431,10 +431,10 @@ angular.z = clamp_absf(ctx.angular, max_angular_)
 linear.y = linear.z = angular.x = angular.y = 0
 ```
 
-- 배포 YAML 값(스텝 0.01, 한계 0.1)이면 0에서 한계까지 키 10번이다(0.1 / 0.01).
-- 명령 값은 컨텍스트 안에서 `float`이고 파라미터는 `double`이다. 스텝·한계는 시작할 때 `float`로 변환되고, 발행할 때 `double`로 메시지에 들어간다.
-- 코드는 단위를 명시하지 않는다. `geometry_msgs/Twist`의 ROS 관례로는 m/s와 rad/s다.
-- 명령은 유지된다. 다음 키가 올 때까지 같은 값을 주기마다 다시 보낸다.
+- 배포 YAML 값(스텝 0.01, 한계 0.1)이면 0에서 한계까지 키 10번임(0.1 / 0.01).
+- 명령 값은 컨텍스트 안에서 `float`이고 파라미터는 `double`임. 스텝·한계는 시작할 때 `float`로 변환되고, 발행할 때 `double`로 메시지에 들어감.
+- 코드는 단위를 명시하지 않음. `geometry_msgs/Twist`의 ROS 관례로는 m/s와 rad/s임.
+- 명령은 유지됨. 다음 키가 올 때까지 같은 값을 주기마다 다시 보냄.
 
 ```mermaid
 flowchart TB
@@ -454,7 +454,7 @@ flowchart TB
 
 ## 키보드 리스너의 상태
 
-`teleop.c`의 리스너는 아래 상태를 거친다. 실패하면 터미널을 먼저 복원하고 -1을 반환한다. 어느 경로로 오든 마지막은 `teleop_shutdown`의 뮤텍스 해제다.
+`teleop.c`의 리스너는 아래 상태를 거침. 실패하면 터미널을 먼저 복원하고 -1을 반환함. 어느 경로로 오든 마지막은 `teleop_shutdown`의 뮤텍스 해제임.
 
 ```mermaid
 stateDiagram-v2
@@ -481,7 +481,7 @@ stateDiagram-v2
 
 ## 종료 경로
 
-종료 경로는 둘이다. 사용자가 `q`·`Q`를 누르거나, 터미널 읽기가 `EAGAIN`·`EWOULDBLOCK`이 아닌 오류로 실패할 때다. 둘 다 T1이 `running`을 `false`로 내리고 루프를 빠져나간다. 그 뒤는 T0가 같은 순서로 정리한다.
+종료 경로는 둘임. 사용자가 `q`·`Q`를 누르거나, 터미널 읽기가 `EAGAIN`·`EWOULDBLOCK`이 아닌 오류로 실패할 때임. 둘 다 T1이 `running`을 `false`로 내리고 루프를 빠져나감. 그 뒤는 T0가 같은 순서로 정리함.
 
 ```mermaid
 sequenceDiagram
@@ -504,7 +504,7 @@ sequenceDiagram
     T0->>N: rclc_stop
     N->>N: rcl_shutdown, 컨텍스트 무효화
     T0->>T2: pthread_join으로 대기
-    Note over T2: 타이머 콜백은 컨텍스트가 무효면 바로 반환한다
+    Note over T2: 타이머 콜백은 컨텍스트가 무효면 바로 반환
     T2->>T2: spin이 반환됨, 무효 컨텍스트의 실패는 RCL_RET_OK로 처리
     T2-->>T0: 스레드 끝, run_rc 기록
     T0->>K: teleop_shutdown
@@ -516,7 +516,7 @@ sequenceDiagram
     T0->>T0: 실패면 그 코드, 아니면 run_rc로 종료
 ```
 
-종료 중에 생기는 실패는 오류 로그로 남기지 않는다. 타이머 콜백은 컨텍스트가 무효면 아무것도 하지 않고, 발행이 실패해도 컨텍스트가 무효면 로그 없이 반환한다. spin이 실패 코드를 반환해도 컨텍스트가 무효면 `RCL_RET_OK`로 바꾼다.
+종료 중에 생기는 실패는 오류 로그로 남기지 않음. 타이머 콜백은 컨텍스트가 무효면 아무것도 하지 않고, 발행이 실패해도 컨텍스트가 무효면 로그 없이 반환함. spin이 실패 코드를 반환해도 컨텍스트가 무효면 `RCL_RET_OK`로 바꿈.
 
 ### 만드는 순서와 해제 순서
 
@@ -547,4 +547,4 @@ flowchart LR
     MAKE -.->|"플래그가 설정된 것만 해제"| FREE
 ```
 
-`rclc_terminate`는 executor에서 support까지 내려가며 해제한다. 단계마다 플래그를 확인하고 해제한 뒤 플래그를 내린다. 그래서 일부만 초기화된 상태에서도 같은 함수로 정리할 수 있다. support 해제에서 `RCL_RET_ALREADY_SHUTDOWN`은 정상으로 간주한다. `rclc_stop`이 이미 컨텍스트를 내렸기 때문이다. 그 밖의 실패는 `Failed to rclc_terminate`를 남기고 -1을 반환한다.
+`rclc_terminate`는 executor에서 support까지 내려가며 해제함. 단계마다 플래그를 확인하고 해제한 뒤 플래그를 내림. 그래서 일부만 초기화된 상태에서도 같은 함수로 정리할 수 있음. support 해제에서 `RCL_RET_ALREADY_SHUTDOWN`은 정상으로 간주함. `rclc_stop`이 이미 컨텍스트를 내렸기 때문임. 그 밖의 실패는 `Failed to rclc_terminate`를 남기고 -1을 반환함.

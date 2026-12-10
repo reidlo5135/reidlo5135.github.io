@@ -69,6 +69,8 @@ Opening a robot from the launcher leads here. It has seven views.
 
 AGV mode follows a route made of nodes; AMR mode finds its own way to a goal. There are light and dark themes.
 
+A simulated robot's 3D model stands on the simulator's ground truth, and the 2D map shows the localisation estimate, so the gap between the two is the localisation error. On two simulated robots each driving one lap of the same route (100 s, about 47 m), the displayed position computed by these placement rules differed from the simulator's ground truth by p95 4.6 cm in 3D and 6.3 cm in 2D (max 4.9 and 8.4 cm), with zero jumps over 0.5 m.
+
 <figure>
 <img src="/projects/res/teleop.webp" alt="Teleop cockpit" width="2160" height="1350" loading="lazy">
 <figcaption>Teleop cockpit — the gear (P R N D) is the gate. Nothing is commanded in P.</figcaption>

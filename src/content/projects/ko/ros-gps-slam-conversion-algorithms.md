@@ -1,6 +1,6 @@
 ---
 title: "ros-gps-slam-conversion · 좌표 변환 알고리즘"
-summary: SLAM 지도의 미터·픽셀과 경위도를 오가는 수식을 코드 그대로 정리한 페이지. 기준점 두 개로 지도의 회전각·축척·경위도 범위를 구하는 보정, 양방향 변환, 가상 좌표로 계산한 예를 담았다.
+summary: SLAM 지도의 미터·픽셀과 경위도를 오가는 수식을 코드 그대로 정리한 페이지. 기준점 두 개로 지도의 회전각·축척·경위도 범위를 구하는 보정, 양방향 변환, 가상 좌표로 계산한 예를 담았음.
 period: 2023-10 ~ 2024-05
 role: 설계·구현 (변환 알고리즘 전부). 현장 보정과 릴리스 정리는 동료
 kind: work
@@ -13,22 +13,22 @@ parent: ros-gps-slam-conversion
 tab: 좌표 변환 알고리즘
 ---
 
-이 페이지는 `gps_slam_converter` 노드가 SLAM 지도 좌표와 경위도를 오가는 수식을 코드 순서대로 정리한다. 기준은 v1.0.0으로 동결한 릴리스 코드다. 수식은 모두 `position/converter.py`의 `PositionConverter`에 있고, 미터와 픽셀을 변환하는 부분만 `node/converter_node.py`에 있다. 변환 수식은 표준 라이브러리 `math`만으로 구현했다.
+이 페이지는 `gps_slam_converter` 노드가 SLAM 지도 좌표와 경위도를 오가는 수식을 코드 순서대로 정리함. 기준은 v1.0.0으로 동결한 릴리스 코드임. 수식은 모두 `position/converter.py`의 `PositionConverter`에 있고, 미터와 픽셀을 변환하는 부분만 `node/converter_node.py`에 있음. 변환 수식은 표준 라이브러리 `math`만으로 구현했음.
 
-토픽·서비스 구성과 노드 구조는 다른 탭에서 다룬다.
+토픽·서비스 구성과 노드 구조는 다른 탭에서 다룸.
 
 ## 좌표계 네 개
 
-변환은 좌표계 네 개를 차례로 지난다.
+변환은 좌표계 네 개를 차례로 지남.
 
 | 좌표계 | 단위 | 원점과 축 | 코드에서 |
 | --- | --- | --- | --- |
-| SLAM 미터 | m | 지도 프레임. 로봇 포즈가 이 단위로 들어온다 | `geometry_msgs/Pose` |
-| SLAM 픽셀 | px | SLAM 이미지의 좌하단 모서리. x는 아랫변을 따라, y는 위로. 지도와 함께 θ만큼 기울어 있다 | `__convert_slam_pos`의 `x`, `y` |
-| 매핑 맵 픽셀 | px | 기울어진 SLAM 이미지를 감싸는 동·북 축 직사각형. 왼쪽 아래가 원점이다 | 코드 주석의 "GPS Mapping 맵" |
-| 경위도 | ° | 매핑 맵 영역의 왼쪽 아래 LB와 오른쪽 위 RT를 경위도로 보관한다 | `lon_lat_LB`, `lon_lat_RT` |
+| SLAM 미터 | m | 지도 프레임. 로봇 포즈가 이 단위로 들어옴 | `geometry_msgs/Pose` |
+| SLAM 픽셀 | px | SLAM 이미지의 좌하단 모서리. x는 아랫변을 따라, y는 위로. 지도와 함께 θ만큼 기울어 있음 | `__convert_slam_pos`의 `x`, `y` |
+| 매핑 맵 픽셀 | px | 기울어진 SLAM 이미지를 감싸는 동·북 축 직사각형. 왼쪽 아래가 원점임 | 코드 주석의 "GPS Mapping 맵" |
+| 경위도 | ° | 매핑 맵 영역의 왼쪽 아래 LB와 오른쪽 위 RT를 경위도로 보관함 | `lon_lat_LB`, `lon_lat_RT` |
 
-지도 원점을 따로 받는 파라미터는 없다. 미터에 ratio를 곱한 값을 그대로 SLAM 이미지 픽셀로 쓴다. 경위도 점도 같은 `PositionPoint`에 담는다. `x`가 경도, `y`가 위도다.
+지도 원점을 따로 받는 파라미터는 없음. 미터에 ratio를 곱한 값을 그대로 SLAM 이미지 픽셀로 씀. 경위도 점도 같은 `PositionPoint`에 담음. `x`가 경도, `y`가 위도임.
 
 ```mermaid
 flowchart LR
@@ -46,7 +46,7 @@ flowchart LR
 
 ## 입력과 기호
 
-보정에 쓰는 입력은 모두 파라미터다. SLAM 지도 파일은 읽지 않는다. 노드는 시작할 때 파라미터를 한 번 읽고, 보정도 그때 한 번 한다.
+보정에 쓰는 입력은 모두 파라미터임. SLAM 지도 파일은 읽지 않음. 노드는 시작할 때 파라미터를 한 번 읽고, 보정도 그때 한 번 함.
 
 | 기호 | 파라미터 | 의미 |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ flowchart LR
 | shift | `slam_map_shift` | x1, x2, W에서 빼는 픽셀 수 |
 | ratio | `slam_map_resolution` | resolution은 m/px. ratio는 그 역수로 px/m |
 
-노드는 값을 넘기기 전에 아래와 같이 전처리한다.
+노드는 값을 넘기기 전에 아래와 같이 전처리함.
 
 ```
 x1    = std_point_slam_x1 − slam_map_shift
@@ -67,11 +67,11 @@ y1, y2, H 는 그대로
 ratio = SLAM_MAP_DISTANCE / slam_map_resolution      # SLAM_MAP_DISTANCE = 1.0, px/m
 ```
 
-보정이 구하는 값은 θ, xpp, ypp, LB, RT, W_m, H_m, offset이다. 아래에서 차례로 설명한다.
+보정이 구하는 값은 θ, xpp, ypp, LB, RT, W_m, H_m, offset임. 아래에서 차례로 설명함.
 
 ## 보정 순서
 
-보정은 `PositionConverter.initialize` 한 번에 끝난다. 앞 세 단계는 `convert_slam_to_virtual_map_area`가, 마지막 단계는 `init_area`가 맡는다.
+보정은 `PositionConverter.initialize` 한 번에 끝남. 앞 세 단계는 `convert_slam_to_virtual_map_area`가, 마지막 단계는 `init_area`가 맡음.
 
 ```mermaid
 flowchart TB
@@ -86,13 +86,13 @@ flowchart TB
   S5 --> S6["단계 4<br/>매핑 맵 크기 W_m, H_m, offset"]
 ```
 
-보정이 끝나면 `PositionConverter`에는 `map.slam_rotation_angle`(θ), `map.mapping_map_width`(W_m), `map.mapping_map_height`(H_m), `area_offset`, `lon_lat_LB`, `lon_lat_RT`가 남는다. 변환은 이 값만 읽는다.
+보정이 끝나면 `PositionConverter`에는 `map.slam_rotation_angle`(θ), `map.mapping_map_width`(W_m), `map.mapping_map_height`(H_m), `area_offset`, `lon_lat_LB`, `lon_lat_RT`가 남음. 변환은 이 값만 읽음.
 
 ## 단계 1 · 지도 회전각 θ
 
-S와 E는 SLAM 지도 아랫변 위의 두 점이다. 둘을 잇는 방향이 곧 SLAM x축의 방향이다.
+S와 E는 SLAM 지도 아랫변 위의 두 점임. 둘을 잇는 방향이 곧 SLAM x축의 방향임.
 
-방향은 `__get_angle(lon1, lat1, lon2, lat2)`가 구한다.
+방향은 `__get_angle(lon1, lat1, lon2, lat2)`가 구함.
 
 ```
 φ1 = lat1·π/180,   φ2 = lat2·π/180
@@ -105,13 +105,13 @@ angle   = π/2 − bearing        # 동쪽 기준, 반시계 방향
 θ = angle(S, E)
 ```
 
-앞 네 줄은 대권의 초기 방위각 공식이다. 방위각은 북쪽에서 시계 방향으로 잰다. 마지막 줄이 이를 동쪽에서 반시계 방향으로 재는 수학 각으로 바꾼다. 아래 식은 모두 이 수학 각을 사용한다.
+앞 네 줄은 대권의 초기 방위각 공식임. 방위각은 북쪽에서 시계 방향으로 잼. 마지막 줄이 이를 동쪽에서 반시계 방향으로 재는 수학 각으로 바꿈. 아래 식은 모두 이 수학 각을 사용함.
 
-`init_area`는 θ가 0보다 작으면 크기와 상자를 정하지 않고 반환한다. `__convert_slam_pos`는 θ가 0 이하이면 변환하지 않고 `None`을 반환한다. 이 페이지의 설명과 계산 예는 0° < θ < 90°인 경우다.
+`init_area`는 θ가 0보다 작으면 크기와 상자를 정하지 않고 반환함. `__convert_slam_pos`는 θ가 0 이하이면 변환하지 않고 `None`을 반환함. 이 페이지의 설명과 계산 예는 0° < θ < 90°인 경우임.
 
 ## 단계 2 · 기준점 두 개로 축별 축척
 
-기준점은 SLAM 픽셀 좌표와 경위도를 둘 다 아는 점이다. 두 점 사이의 실제 거리를 SLAM 축 방향 성분으로 분해하고, 각 성분을 픽셀 차로 나누면 축마다 m/px가 나온다.
+기준점은 SLAM 픽셀 좌표와 경위도를 둘 다 아는 점임. 두 점 사이의 실제 거리를 SLAM 축 방향 성분으로 분해하고, 각 성분을 픽셀 차로 나누면 축마다 m/px가 나옴.
 
 ```
 d = 1000 · 6371 · acos( sin φ1·sin φ2 + cos φ1·cos φ2·cos(λ1 − λ2) )    # m, 구면 코사인 법칙
@@ -123,16 +123,16 @@ x_slam = abs(x2 − x1)                     # px
 y_slam = abs(y2 − y1)                     # px
 
 if y_gps == 0 or y_slam == 0:             # y 쪽 성분이 없으면
-    y_gps  = x_gps                        # x 쪽 값으로 대신한다
+    y_gps  = x_gps                        # x 쪽 값으로 대신함
     y_slam = x_slam
 
 xpp = x_gps / x_slam                      # m/px, x 축
 ypp = y_gps / y_slam                      # m/px, y 축
 ```
 
-설정한 `slam_map_resolution`은 이 단계에서 사용하지 않는다. 축척은 측량한 두 점에서 축마다 다시 구한다. resolution은 노드가 미터와 픽셀을 변환할 때만 사용한다.
+설정한 `slam_map_resolution`은 이 단계에서 사용하지 않음. 축척은 측량한 두 점에서 축마다 다시 구함. resolution은 노드가 미터와 픽셀을 변환할 때만 사용함.
 
-기준점이 두 개가 된 것은 Python으로 포팅한 다음 날(2023-12-05)이다. 그 전 C++ 버전은 기준점 하나와 미리 정한 m/px 값(0.05)으로 상자를 만들었다.
+기준점이 두 개가 된 것은 Python으로 포팅한 다음 날(2023-12-05)임. 그 전 C++ 버전은 기준점 하나와 미리 정한 m/px 값(0.05)으로 상자를 만들었음.
 
 ```mermaid
 flowchart TB
@@ -153,9 +153,9 @@ flowchart TB
 
 ## 단계 3 · 기울어진 지도의 네 모서리와 경위도 상자
 
-SLAM 이미지의 네 모서리를 경위도로 찾는다. 기준점에서 모서리까지의 거리와 방향을 SLAM 축 기준으로 구한다. 그 방향에 θ를 더하면 실제 방향이 되고, 그만큼 경위도를 이동한다.
+SLAM 이미지의 네 모서리를 경위도로 찾음. 기준점에서 모서리까지의 거리와 방향을 SLAM 축 기준으로 구함. 그 방향에 θ를 더하면 실제 방향이 되고, 그만큼 경위도를 이동함.
 
-코드 주석은 네 모서리를 매핑 맵 상자와 만나는 교점으로 부른다. 좌하단은 하단 교점, 우상단은 상단 교점, 우하단은 우측 교점, 좌상단은 좌측 교점이다.
+코드 주석은 네 모서리를 매핑 맵 상자와 만나는 교점으로 부름. 좌하단은 하단 교점, 우상단은 상단 교점, 우하단은 우측 교점, 좌상단은 좌측 교점임.
 
 ```
 rt_point_angle  = atan2((H − y2)·ypp, (W − x2)·xpp)          # P2 → 우상단, SLAM 축 기준
@@ -173,7 +173,7 @@ LB = (left_top.lon,     left_bottom.lat)
 RT = (right_bottom.lon, right_top.lat)
 ```
 
-LB는 상자의 왼쪽 아래다. 가장 서쪽인 좌측 교점의 경도와 가장 남쪽인 하단 교점의 위도를 묶는다. RT는 오른쪽 위다. 가장 동쪽인 우측 교점의 경도와 가장 북쪽인 상단 교점의 위도를 묶는다.
+LB는 상자의 왼쪽 아래임. 가장 서쪽인 좌측 교점의 경도와 가장 남쪽인 하단 교점의 위도를 묶음. RT는 오른쪽 위임. 가장 동쪽인 우측 교점의 경도와 가장 북쪽인 상단 교점의 위도를 묶음.
 
 ```mermaid
 flowchart TB
@@ -189,7 +189,7 @@ flowchart TB
 
 ### 거리와 방향으로 경위도 옮기기
 
-위의 `move`는 `__get_moving_lon_lat(lon, lat, distance, radian)`이다. 해당 위치의 1° 길이를 haversine으로 계산하고, 거리를 경도·위도 성분으로 나눈 뒤 각이 속한 사분면으로 부호를 정한다.
+위의 `move`는 `__get_moving_lon_lat(lon, lat, distance, radian)`임. 해당 위치의 1° 길이를 haversine으로 계산하고, 거리를 경도·위도 성분으로 나눈 뒤 각이 속한 사분면으로 부호를 정함.
 
 ```
 m_per_deg_lat = haversine((int(lat), lon), (int(lat) + 1, lon))    # 위도 1° 의 길이, m
@@ -201,7 +201,7 @@ lat_move = sqrt(d² − (cos r·d)²) / m_per_deg_lat      # = abs(sin r)·d / m
 haversine = 2 · 6371 · asin( sqrt( sin²(Δφ/2) + cos φ1·cos φ2·sin²(Δλ/2) ) ) · 1000    # m
 ```
 
-부호는 위에서부터 차례로 검사해 정한다.
+부호는 위에서부터 차례로 검사해 정함.
 
 | 조건 | 경도 | 위도 |
 | --- | --- | --- |
@@ -210,7 +210,7 @@ haversine = 2 · 6371 · asin( sqrt( sin²(Δφ/2) + cos φ1·cos φ2·sin²(Δ�
 | r ≤ 3π/2 | − lon_move | − lat_move |
 | 그 밖 | + lon_move | − lat_move |
 
-거리 d는 구면 코사인 법칙으로, 1° 길이는 haversine으로 계산한다. 둘 다 지구 반지름을 6371km로 둔다.
+거리 d는 구면 코사인 법칙으로, 1° 길이는 haversine으로 계산함. 둘 다 지구 반지름을 6371km로 둠.
 
 ```mermaid
 flowchart TB
@@ -227,7 +227,7 @@ flowchart TB
 
 ## 단계 4 · 매핑 맵 크기와 원점 오프셋
 
-`init_area`가 θ로 매핑 맵의 크기와 SLAM 원점의 위치를 정한다.
+`init_area`가 θ로 매핑 맵의 크기와 SLAM 원점의 위치를 정함.
 
 ```
 θ = angle(S, E)                          # map.slam_rotation_angle 에 저장
@@ -239,9 +239,9 @@ offset = (round(sin θ·H), 0)             # area_offset, px
 lon_lat_LB, lon_lat_RT = LB, RT          # 단계 3 의 결과
 ```
 
-W_m과 H_m은 θ만큼 기울어진 W × H 직사각형을 감싸는 동·북 축 상자의 크기다. 회전은 길이를 바꾸지 않으므로 매핑 맵의 1px은 SLAM의 1px과 같다.
+W_m과 H_m은 θ만큼 기울어진 W × H 직사각형을 감싸는 동·북 축 상자의 크기임. 회전은 길이를 바꾸지 않으므로 매핑 맵의 1px은 SLAM의 1px과 같음.
 
-좌측 교점은 원점에서 SLAM +y 방향으로 H만큼 간 곳이다. 따라서 원점보다 sin θ·H만큼 서쪽에 있다. 원점은 매핑 맵 아랫변 위, 왼쪽 끝에서 sin θ·H 떨어진 `(offset_x, 0)`에 놓인다.
+좌측 교점은 원점에서 SLAM +y 방향으로 H만큼 간 곳임. 따라서 원점보다 sin θ·H만큼 서쪽에 있음. 원점은 매핑 맵 아랫변 위, 왼쪽 끝에서 sin θ·H 떨어진 `(offset_x, 0)`에 놓임.
 
 ```mermaid
 flowchart LR
@@ -254,12 +254,12 @@ flowchart LR
 
 ## 정방향 · SLAM → 경위도
 
-`/robot_pose`와 서비스 target `"GPS"`가 이 방향이다.
+`/robot_pose`와 서비스 target `"GPS"`가 이 방향임.
 
 ```
 # 1. 미터 → 픽셀 (노드)
 /robot_pose      : px = int(x · ratio),  py = int(y · ratio)
-서비스 target GPS : px = x · ratio,       py = y · ratio        # 자르지 않는다
+서비스 target GPS : px = x · ratio,       py = y · ratio        # 자르지 않음
 
 # 2. SLAM 픽셀 → 매핑 맵 픽셀 (__convert_slam_pos, WorkType.SLAM)
 a   = atan2(py, px)
@@ -272,7 +272,7 @@ lon = LB.lon + (RT.lon − LB.lon)·(m_x / W_m)
 lat = LB.lat + (RT.lat − LB.lat)·(m_y / H_m)
 ```
 
-2번은 점을 극좌표로 바꾸고 각에 θ를 더하는 회전이다. 회전한 뒤 offset만큼 옮기면 매핑 맵 좌표가 된다. 3번은 상자 안의 비율을 경위도 차에 곱하는 선형 보간이다. 좁은 범위에서 경위도를 평면 좌표처럼 다룬다.
+2번은 점을 극좌표로 바꾸고 각에 θ를 더하는 회전임. 회전한 뒤 offset만큼 옮기면 매핑 맵 좌표가 됨. 3번은 상자 안의 비율을 경위도 차에 곱하는 선형 보간임. 좁은 범위에서 경위도를 평면 좌표처럼 다룸.
 
 ```mermaid
 flowchart LR
@@ -285,7 +285,7 @@ flowchart LR
 
 ## 역방향 · 경위도 → SLAM
 
-`/ublox/fix`와 서비스 target `"SLAM"`이 이 방향이다. 정방향을 거꾸로 밟는다. 보간을 풀고, offset을 빼고, 각에서 θ를 빼서 되돌린다.
+`/ublox/fix`와 서비스 target `"SLAM"`이 이 방향임. 정방향을 거꾸로 밟음. 보간을 풀고, offset을 빼고, 각에서 θ를 빼서 되돌림.
 
 ```
 # 1. 경위도 → 매핑 맵 (convert_gps_to_slam)
@@ -305,7 +305,7 @@ s_y   = sin(b − θ)·len
 서비스 target SLAM  : s / ratio                   # 미터
 ```
 
-매핑 맵 좌표는 정수로 자른 뒤 넘긴다. 거리 len은 반올림한다.
+매핑 맵 좌표는 정수로 자른 뒤 넘김. 거리 len은 반올림함.
 
 ```mermaid
 flowchart LR
@@ -328,9 +328,9 @@ flowchart LR
 
 ## 계산 예
 
-아래 좌표는 설명을 위해 만든 가상 값이다. 경도 100°, 위도 10° 근처의 깔끔한 수로 잡았으며 실제 장소와는 관계없다. 지도는 600 × 400 px, 0.1m/px이다. SLAM x축이 동쪽에서 반시계로 30° 회전해 있도록 S, E, P1, P2를 맞췄다.
+아래 좌표는 설명을 위해 만든 가상 값임. 경도 100°, 위도 10° 근처의 깔끔한 수로 잡았으며 실제 장소와는 관계없음. 지도는 600 × 400 px, 0.1m/px임. SLAM x축이 동쪽에서 반시계로 30° 회전해 있도록 S, E, P1, P2를 맞췄음.
 
-계산은 이 페이지의 수식을 따로 옮겨 적은 스크립트로 수행했다. 저장소 코드를 실행한 결과가 아니다.
+계산은 이 페이지의 수식을 따로 옮겨 적은 스크립트로 수행했음. 저장소 코드를 실행한 결과가 아님.
 
 ### 입력
 
@@ -357,7 +357,7 @@ W = 600, H = 400, shift = 0, resolution = 0.1  →  ratio = 10
          height_distance = 39.999882 m
 ```
 
-위도 10° 부근에서 haversine으로 계산한 1° 길이는 위도 111,194.93m, 경도 109,505.58m다.
+위도 10° 부근에서 haversine으로 계산한 1° 길이는 위도 111,194.93m, 경도 109,505.58m임.
 
 | 모서리 | 출발점 | 거리 | 방향 r | 부호 | 결과 (lon, lat) |
 | --- | --- | --- | --- | --- | --- |
@@ -366,7 +366,7 @@ W = 600, H = 400, shift = 0, resolution = 0.1  →  ratio = 10
 | `right_bottom` | `right_top` | 39.999882 m | 5.235988 rad (300°) | + lon, − lat | (100.000474510, 10.000269797) |
 | `left_top` | `left_bottom` | 39.999882 m | 2.094395 rad (120°) | − lon, + lat | (99.999817361, 10.000311534) |
 
-좌하단은 S와 같은 자리로 돌아온다. 우하단은 E와 마지막 자리만 1 다르다.
+좌하단은 S와 같은 자리로 돌아옴. 우하단은 E와 마지막 자리만 1 다름.
 
 ```
 LB = (99.999817361, 10.000000000)
@@ -404,5 +404,5 @@ s_x, s_y     = cos(0.447147)·276, sin(0.447147)·276         = 248.8649, 119.34
 서비스 target SLAM  →  (24.8865, 11.9341) m
 ```
 
-처음 픽셀 (250, 120)과 비교하면 x는 1.14px, y는 0.66px 작다. 0.1m/px 지도에서 0.114m, 0.066m다. 이 차이는 매핑 맵 좌표를 정수로 자르는 단계와 len을 반올림하는 단계에서 생긴다. 이 예에서는 미터 → 픽셀 단계가 나누어떨어져 그 단계의 잘림은 없다.
+처음 픽셀 (250, 120)과 비교하면 x는 1.14px, y는 0.66px 작음. 0.1m/px 지도에서 0.114m, 0.066m임. 이 차이는 매핑 맵 좌표를 정수로 자르는 단계와 len을 반올림하는 단계에서 생김. 이 예에서는 미터 → 픽셀 단계가 나누어떨어져 그 단계의 잘림은 없음.
 

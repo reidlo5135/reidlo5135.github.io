@@ -13,9 +13,9 @@ parent: ros-vehicle-control
 tab: 시스템 설계
 ---
 
-이 페이지는 저장소의 네 패키지가 어떻게 맞물려 동작하는지 정리한다. `/cmd_vel`이 차량 CAN 명령으로 변환되고 차량의 상태 프레임이 ROS 토픽으로 발행되기까지의 흐름이 중심이다. 기준은 `humble/release/2.1.0` 브랜치의 코드이며, README와 코드가 다른 부분은 코드를 따랐다.
+이 페이지는 저장소의 네 패키지가 어떻게 맞물려 동작하는지 정리함. `/cmd_vel`이 차량 CAN 명령으로 변환되고 차량의 상태 프레임이 ROS 토픽으로 발행되기까지의 흐름이 중심임. 기준은 `humble/release/2.1.0` 브랜치의 코드이며, README와 코드가 다른 부분은 코드를 따랐음.
 
-차량 CAN 정의(DBC)에서 생성한 헤더 패키지 `can_dbc`와 메시지 패키지 `can_msgs`는 비공개 DBC 때문에 저장소에서 제외했다. 따라서 이 페이지에는 CAN ID, 메시지·신호 이름, 계수 값을 적지 않았으며, 프레임은 "가속 명령 프레임", "모터 상태 프레임" 같은 일반 명칭으로 표기한다.
+차량 CAN 정의(DBC)에서 생성한 헤더 패키지 `can_dbc`와 메시지 패키지 `can_msgs`는 비공개 DBC 때문에 저장소에서 제외했음. 따라서 이 페이지에는 CAN ID, 메시지·신호 이름, 계수 값을 적지 않았으며, 프레임은 "가속 명령 프레임", "모터 상태 프레임" 같은 일반 명칭으로 표기함.
 
 ## 한눈에
 
@@ -23,7 +23,7 @@ tab: 시스템 설계
 | --- | --- |
 | 패키지 | 4개 — 노드 3개(`can_manager`, `motion_controller`, `motion_validation`), 공유 라이브러리 1개(`can_utils`) |
 | ROS 엔티티 | 퍼블리셔 5 · 서브스크립션 12 · 타이머 4 · 콜백 그룹 21 |
-| 서비스·액션·TF | 사용하지 않는다 |
+| 서비스·액션·TF | 사용하지 않음 |
 | 선언한 파라미터 | 125개 (`can_manager` 76 · `motion_controller` 43 · `motion_validation` 6) |
 | CAN | SocketCAN raw 소켓. 기본 인터페이스는 가상 CAN `vcan0`. 송신 프레임 3종(가속·조향·제동), 수신 프레임 4종(모터·배터리·구동 상태, 오도미터) |
 | 주기 | 제어 루프 50ms · 상태 발행 50ms(20Hz) · 명령 끊김 판정 1.0s |
@@ -38,7 +38,7 @@ tab: 시스템 설계
 | `motion_controller` | 노드 | 2.0.2 | `/cmd_vel` → 속도 PID·애커만 조향 명령, 지오펜스 자동 감속 | 12 · 1,244 |
 | `motion_validation` | 노드 | 2.1.0 | GPS·CAN 오도미터·바퀴 rpm으로 측정한 주행 거리 비교 | 10 · 528 |
 
-`can_utils`의 2,614줄에는 Linux can-utils의 `lib.c`·`lib.h`를 가져온 922줄이 포함되어 있다. 수신부 `Dump`도 can-utils의 `candump`를 바탕으로 구현했다. 브랜치 이름의 2.1.0은 가장 높은 패키지 버전(`motion_validation`)과 같다.
+`can_utils`의 2,614줄에는 Linux can-utils의 `lib.c`·`lib.h`를 가져온 922줄이 포함되어 있음. 수신부 `Dump`도 can-utils의 `candump`를 바탕으로 구현했음. 브랜치 이름의 2.1.0은 가장 높은 패키지 버전(`motion_validation`)과 같음.
 
 ```mermaid
 flowchart LR
@@ -70,7 +70,7 @@ flowchart LR
     CU --> LNX
 ```
 
-세 노드는 같은 디렉터리 구조를 따른다. `presentation/`에 `rclcpp::Node`를 상속한 노드 클래스, `application/`에 로직, `domain/`에 파라미터와 상태 객체를 둔다. ROS 파라미터 API는 presentation 계층의 노드 클래스에서만 호출한다.
+세 노드는 같은 디렉터리 구조를 따름. `presentation/`에 `rclcpp::Node`를 상속한 노드 클래스, `application/`에 로직, `domain/`에 파라미터와 상태 객체를 둠. ROS 파라미터 API는 presentation 계층의 노드 클래스에서만 호출함.
 
 | 계층 | `can_manager` | `motion_controller` | `motion_validation` |
 | --- | --- | --- | --- |
@@ -78,13 +78,13 @@ flowchart LR
 | application | `R2C`, `C2R` | `Control`, `Motion`, `AckermannDriver` | `Vertification`, `KalmanFilter` |
 | domain | `Parameter`, `Control` | `Parameter`, `Vehicle` | `Parameter` |
 
-패키지마다 launch 파일 하나가 노드 하나를 실행하고 `config/<패키지>.yaml`을 읽는다. YAML의 최상위 키는 노드 이름과 같다. 세 노드는 각자의 launch로 따로 실행한다.
+패키지마다 launch 파일 하나가 노드 하나를 실행하고 `config/<패키지>.yaml`을 읽음. YAML의 최상위 키는 노드 이름과 같음. 세 노드는 각자의 launch로 따로 실행함.
 
 ## 노드 그래프
 
 ```mermaid
 flowchart LR
-    PLAN["주행 계획·원격 조종"]
+    PLAN["경로 생성·원격 조종"]
     SAFE["비상 정지 신호원"]
     MAPM["지도 모듈"]
     MIS["미션 관리자"]
@@ -110,11 +110,11 @@ flowchart LR
     GPS -->|"/gps/fix<br/>NavSatFix"| MV
 ```
 
-- 차량 CAN에 직접 접근하는 노드는 `can_manager` 하나다. 다른 두 노드는 `can_utils`에서 단위 환산(`Math`)과 로그 매크로만 가져다 쓴다.
-- 왼쪽의 신호원들과 `/can/control/body` 발행자는 이 저장소 밖에 있다.
-- `motion_controller`에는 타이머가 없다. `/cmd_vel` 하나가 들어오면 가속 명령 하나와 조향 명령 하나를 발행한다. 차량으로 나가는 일정한 송신 주기는 `can_manager`의 50ms 루프가 만든다.
-- `motion_validation`은 아무것도 발행하지 않는다. 검증 결과는 로그로 출력한다.
-- 실행기: `can_manager`는 `rclcpp::spin`(단일 스레드)에 별도 스레드를 더한다(아래 [스레드](#스레드) 참고). `motion_controller`와 `motion_validation`은 `MultiThreadedExecutor`를 쓰며, 퍼블리셔·서브스크립션·타이머마다 `MutuallyExclusive` 콜백 그룹을 하나씩 둔다. 콜백 그룹은 `can_manager` 8개, `motion_controller` 10개, `motion_validation` 3개다.
+- 차량 CAN에 직접 접근하는 노드는 `can_manager` 하나임. 다른 두 노드는 `can_utils`에서 단위 환산(`Math`)과 로그 매크로만 가져다 씀.
+- 왼쪽의 신호원들과 `/can/control/body` 발행자는 이 저장소 밖에 있음.
+- `motion_controller`에는 타이머가 없음. `/cmd_vel` 하나가 들어오면 가속 명령 하나와 조향 명령 하나를 발행함. 차량으로 나가는 일정한 송신 주기는 `can_manager`의 50ms 루프가 만듦.
+- `motion_validation`은 아무것도 발행하지 않음.
+- 실행기: `can_manager`는 `rclcpp::spin`(단일 스레드)에 별도 스레드를 더함(아래 [스레드](#스레드) 참고). `motion_controller`와 `motion_validation`은 `MultiThreadedExecutor`를 쓰며, 퍼블리셔·서브스크립션·타이머마다 `MutuallyExclusive` 콜백 그룹을 하나씩 둠. 콜백 그룹은 `can_manager` 8개, `motion_controller` 10개, `motion_validation` 3개임.
 
 ## 토픽·메시지·파라미터
 
@@ -130,9 +130,9 @@ flowchart LR
 
 | 타이머 | 주기 | 역할 |
 | --- | --- | --- |
-| 제어 루프 | `vehicle.control.loop.rate` = 50ms | 저장해 둔 최신 명령을 CAN 프레임으로 전송한다 |
-| 명령 워치독 | 50ms (코드에 고정) | 마지막 가속·제동 메시지가 1.0s보다 오래되면 해당 명령의 활성 플래그를 내린다 |
-| 상태 발행 | `vehicle.status.loop.rate` = 50ms | 캐시한 `VehicleStatus`를 발행한다 (20Hz) |
+| 제어 루프 | `vehicle.control.loop.rate` = 50ms | 저장해 둔 최신 명령을 CAN 프레임으로 전송함 |
+| 명령 워치독 | 50ms (코드에 고정) | 마지막 가속·제동 메시지가 1.0s보다 오래되면 해당 명령의 활성 플래그를 내림 |
+| 상태 발행 | `vehicle.status.loop.rate` = 50ms | 캐시한 `VehicleStatus` 발행 (20Hz) |
 
 ### `motion_controller` 토픽
 
@@ -156,11 +156,11 @@ flowchart LR
 | 구독 | `/can/status/vehicle` | `vehicle.status.topic` | `VehicleStatus` | SystemDefaults |
 | 구독 | `/gps/fix` | `position.gps.topic` | `sensor_msgs/NavSatFix` | SensorDataQoS (best effort) |
 
-서비스, 서비스 클라이언트, 액션, TF는 세 노드 모두 사용하지 않는다.
+서비스, 서비스 클라이언트, 액션, TF는 세 노드 모두 사용하지 않음.
 
 ### 메시지
 
-메시지 정의는 비공개 `can_msgs`에 있어 저장소에 `.msg` 파일이 없다. 아래 필드는 코드에서 사용하는 형태를 기준으로 정리했다.
+메시지 정의는 비공개 `can_msgs`에 있어 저장소에 `.msg` 파일이 없음. 아래 필드는 코드에서 사용하는 형태를 기준으로 정리했음.
 
 | 메시지 | 필드 | 흐름 |
 | --- | --- | --- |
@@ -175,7 +175,7 @@ flowchart LR
 
 ### 파라미터
 
-세 노드는 같은 방식으로 파라미터를 선언한다. (키, 기본값) 쌍의 테이블을 `std::variant<std::string, int, bool, double>`로 보관하고, `std::visit`로 순회하며 `declare_parameter<T>`를 호출한다. 그다음 값을 일반 `Parameter` 구조체로 옮겨 로직 객체에 공유 포인터로 넘긴다. 아래는 동작을 결정하는 주요 키다. 차량에 종속된 값(CAN ID, 계수, 기어·모드 코드, 바퀴 치수)은 "비공개"로 표기했다.
+세 노드는 같은 방식으로 파라미터를 선언함. (키, 기본값) 쌍의 테이블을 `std::variant<std::string, int, bool, double>`로 보관하고, `std::visit`로 순회하며 `declare_parameter<T>`를 호출함. 그다음 값을 일반 `Parameter` 구조체로 옮겨 로직 객체에 공유 포인터로 넘김. 아래는 동작을 결정하는 주요 키임. 차량에 종속된 값(CAN ID, 계수, 기어·모드 코드, 바퀴 치수)은 "비공개"로 표기했음.
 
 `can_manager` (76개)
 
@@ -187,11 +187,11 @@ flowchart LR
 | `can.send.steering.max_angle`·`min_angle` | ±30.0 | 조향 프레임 전송 직전 클램프 (도) |
 | `can.dump.<frame>.id`·`factor`·`offset` | 비공개 | 수신 프레임 ID, 디코딩 계수. `<frame>`은 `rpm`·`bms`·`gear`·`odometry` |
 | `can.dump.rpm.correction`·`vehicle.wheel.size` | 비공개 | rpm → 속도 환산 |
-| `vehicle.control.loop.trigger` | `true` | `true`면 루프로 모아 보내고, `false`면 구독 콜백에서 즉시 전송한다 |
+| `vehicle.control.loop.trigger` | `true` | `true`면 루프로 모아 보내고, `false`면 구독 콜백에서 즉시 전송함 |
 | `vehicle.control.loop.rate` | 50 | 제어 루프 주기 (ms) |
 | `vehicle.status.loop.rate` | 50 | 상태 발행 주기 (ms) |
 
-프레임 하나당 `name`·`topic`·`id`·`field`·`factor`·`offset` 여섯 하위 키를 같은 구조로 둔다. `field`는 DBC 신호 이름이다.
+프레임 하나당 `name`·`topic`·`id`·`field`·`factor`·`offset` 여섯 하위 키를 같은 구조로 둠. `field`는 DBC 신호 이름임.
 
 `motion_controller` (43개)
 
@@ -204,53 +204,53 @@ flowchart LR
 | `vehicle.control.accelerate.limit.max` | 6.0 | PID 출력 제한 ±6.0km/h |
 | `vehicle.control.accelerate.limit.min` | 0.5 | 데드밴드. 절댓값이 0.5km/h 이하면 0 |
 | `vehicle.control.steering.limit` | 30.0 | 조향 입력 클램프 ±30.0 |
-| `vehicle.control.deceleration.trigger` | `false` | 지오펜스 감속의 초기값. `/motion/deceleration/activate`로 변경한다 |
+| `vehicle.control.deceleration.trigger` | `false` | 지오펜스 감속의 초기값. `/motion/deceleration/activate`로 변경함 |
 | `vehicle.mcu.gear.position.*` | 비공개 | 가속 명령에 넣는 기어 코드 |
 | `vehicle.mcu.heartbeat.activate`·`deactivate` | 비공개 | 명령의 유효 플래그 값 |
 | `vehicle.mcu.heartbeat.retry` | 10 | 감속·해제 시 리셋 명령을 보내는 횟수 |
 | `vehicle.wheel.base` | 비공개 | 애커만 변환의 휠베이스 |
 | `map.area.geo_fence`·`map.area.road` | 영역 종류 코드 | 지오펜스 판정, 도로 영역 제외 |
 
-`motion_validation`(6개)은 상태 토픽(`vehicle.status.topic`), GPS 토픽(`position.gps.topic` = `/gps/fix`), 바퀴 크기(`vehicle.wheel.size`, 비공개)를 주로 사용한다.
+`motion_validation`(6개)은 상태 토픽(`vehicle.status.topic`), GPS 토픽(`position.gps.topic` = `/gps/fix`), 바퀴 크기(`vehicle.wheel.size`, 비공개)를 주로 사용함.
 
 ## ROS ↔ CAN 브리지
 
-`can_manager`는 양방향 브리지다. R2C(ROS → CAN)와 C2R(CAN → ROS) 두 객체가 `can_utils`의 `Adaptor` 하나를 공유한다.
+`can_manager`는 양방향 브리지임. R2C(ROS → CAN)와 C2R(CAN → ROS) 두 객체가 `can_utils`의 `Adaptor` 하나를 공유함.
 
 |  | R2C · ROS → CAN | C2R · CAN → ROS |
 | --- | --- | --- |
 | 입구 | 명령 토픽 4개 구독 | 등록한 ID의 CAN 프레임 |
-| 처리 | 최신 명령 저장 → 50ms 루프에서 물리값을 raw로 인코딩해 DBC 구조체를 채운다 | 바이트 순서 정리 → raw를 물리값으로 디코딩 → `VehicleStatus` 캐시에 기록 |
+| 처리 | 최신 명령 저장 → 50ms 루프에서 물리값을 raw로 인코딩해 DBC 구조체를 채움 | 바이트 순서 정리 → raw를 물리값으로 디코딩 → `VehicleStatus` 캐시에 기록 |
 | 출구 | 송신 인터페이스로 8바이트 클래식 CAN 프레임 전송 | 50ms마다 `/can/status/vehicle` 발행 |
 | 프레임 | 가속·조향·제동 | 모터 상태·배터리 상태·구동 상태·오도미터 |
 | 스레드 | 실행기 스레드 및 프레임별 송신 스레드 | 수신 스레드가 캐시에 기록, 실행기 스레드의 타이머가 발행 |
 
 ### 채널
 
-DBC 생성 헤더는 두 네임스페이스(`can1`·`can2`)로 나뉜다. 명령 프레임과 오도미터 프레임은 `can1` 쪽이며 송신 채널(`can.send.channel`)을 쓴다. 모터·배터리·구동 상태는 `can2` 쪽이며 수신 채널(`can.dump.channel`)에서 받는다. 두 키의 기본값은 모두 가상 CAN `vcan0`이다. 수신부는 채널을 최대 2개까지 연다.
+DBC 생성 헤더는 두 네임스페이스(`can1`·`can2`)로 나뉨. 명령 프레임과 오도미터 프레임은 `can1` 쪽이며 송신 채널(`can.send.channel`)을 씀. 모터·배터리·구동 상태는 `can2` 쪽이며 수신 채널(`can.dump.channel`)에서 받음. 두 키의 기본값은 모두 가상 CAN `vcan0`임. 수신부는 채널을 최대 2개까지 개방.
 
 ### 인코딩과 디코딩
 
-프레임 하나는 DBC에서 생성한 8바이트 packed 구조체 하나에 대응한다. 송신할 때는 구조체 필드를 채운 뒤 8바이트를 그대로 복사하고, 수신할 때는 8바이트를 구조체로 복사한 뒤 필드를 읽는다. 물리값과 raw 값 사이의 환산은 `can_utils`의 `Math`가 맡고, 계수는 프레임마다 YAML에서 읽는다.
+프레임 하나는 DBC에서 생성한 8바이트 packed 구조체 하나에 대응함. 송신할 때는 구조체 필드를 채운 뒤 8바이트를 그대로 복사하고, 수신할 때는 8바이트를 구조체로 복사한 뒤 필드를 읽음. 물리값과 raw 값 사이의 환산은 `can_utils`의 `Math`가 맡고, 계수는 프레임마다 YAML에서 읽음.
 
 | 방향 | 환산 | 함수 |
 | --- | --- | --- |
 | 수신 raw → 물리값 | `phys = raw × factor + offset` | `apply_dump_factor_offset<T>` |
 | 송신 물리값 → raw | `raw = (phys − offset) / factor`, 필드 폭의 정수로 변환 | `apply_send_factor_offset<T>` |
-| 수신 16비트 필드 | 환산 전에 상위·하위 바이트를 바꾼다 | `to_big_endian` |
+| 수신 16비트 필드 | 환산 전에 상위·하위 바이트를 바꿈 | `to_big_endian` |
 | 속도 단위 | `km/h = m/s × 3.6 × 보정`, 역방향은 나눗셈 | `convert_linear_to_kmh`·`convert_kmh_to_linear` |
 
-차량 속도는 프레임에서 바로 읽지 않는다. 모터 rpm을 디코딩한 뒤 바퀴 크기로 원주 속도를 구해 km/h로 바꾸고, 보정 계수(`can.dump.rpm.correction`)로 나눈다. `battery`는 배터리 상태 프레임의 충전 상태 필드, `gear`는 구동 상태 프레임의 기어 필드다. 오도미터는 네 필드를 각각 디코딩한다.
+차량 속도는 프레임에서 바로 읽지 않음. 모터 rpm을 디코딩한 뒤 바퀴 크기로 원주 속도를 구해 km/h로 바꾸고, 보정 계수(`can.dump.rpm.correction`)로 나눔. `battery`는 배터리 상태 프레임의 충전 상태 필드, `gear`는 구동 상태 프레임의 기어 필드임. 오도미터는 네 필드를 각각 디코딩함.
 
 ### 송신 경로
 
-송신에는 두 가지 모드가 있다. `vehicle.control.loop.trigger`가 `false`면 구독 콜백이 받은 즉시 프레임을 보낸다. 기본 YAML은 `true`다. 이때 콜백은 최신 값을 도메인 객체 `Control`에 저장하기만 하고, 50ms 루프가 아래 순서로 전송한다.
+송신에는 두 가지 모드가 있음. `vehicle.control.loop.trigger`가 `false`면 구독 콜백이 받은 즉시 프레임을 보냄. 기본 YAML은 `true`임. 이때 콜백은 최신 값을 도메인 객체 `Control`에 저장하기만 하고, 50ms 루프가 아래 순서로 전송함.
 
 ```mermaid
 flowchart TD
     T["50ms 틱"] --> Q0{"loop.trigger 켜짐?"}
-    Q0 -->|"아니오"| X0["아무것도 안 함<br/>콜백이 바로 보낸다"]
-    Q0 -->|"예"| Q1{"아직 첫 명령 전?"}
+    Q0 -->|"아니오"| X0["아무것도 안 함<br/>콜백이 바로 송신"]
+    Q0 -->|"예"| Q1{"첫 명령 전?"}
     Q1 -->|"예"| X1["아무것도 안 함"]
     Q1 -->|"아니오"| Q2{"제동 메시지가<br/>1.0s 안에 왔나?"}
     Q2 -->|"예"| B["속도 0 가속 프레임<br/>+ 제동 프레임"]
@@ -263,18 +263,18 @@ flowchart TD
     Q4 -->|"아니오"| X3["이번 틱 끝"]
 ```
 
-- 첫 명령이 들어오기 전에는 아무것도 보내지 않는다. `Control`의 가속 유효 값은 초기 표시값으로 시작한다. 조향·제동 메시지가 오면 활성 값으로, 가속 메시지가 오면 해당 메시지의 값으로 바뀐다.
-- 제동이 활성화돼 있으면 그 틱에서 먼저 속도 0의 가속 프레임과 제동 프레임을 보낸다.
-- 가속·제동 메시지를 받은 시각은 시스템 시계로 기록한다. 50ms 워치독이 1.0s를 넘긴 쪽의 활성 플래그를 내리면, 루프는 그 명령을 더 이상 보내지 않는다.
+- 첫 명령이 들어오기 전에는 아무것도 보내지 않음. `Control`의 가속 유효 값은 초기 표시값으로 시작함. 조향·제동 메시지가 오면 활성 값으로, 가속 메시지가 오면 해당 메시지의 값으로 바뀜.
+- 제동이 활성화돼 있으면 그 틱에서 먼저 속도 0의 가속 프레임과 제동 프레임을 보냄.
+- 가속·제동 메시지를 받은 시각은 시스템 시계로 기록함. 50ms 워치독이 1.0s를 넘긴 쪽의 활성 플래그를 내리면, 루프는 그 명령을 더 이상 보내지 않음.
 
-프레임을 채운 뒤의 경로는 하나다. `Adaptor::post_can_message<T>`가 구조체를 8바이트로 복사하고, `post_message_by_type`이 송신 인터페이스가 살아 있는지(`if_nametoindex`, `SIOCGIFINDEX`, `SIOCGIFMTU`) 확인한다. 살아 있으면 분리된(detached) 스레드 하나를 띄워 `Send::send`를 호출한다. `Send`는 인터페이스 이름 → 소켓 맵을 들고 있으며, `len = 8`인 프레임을 `write(..., CAN_MTU)`로 쓴다. 송신 소켓은 빈 `CAN_RAW_FILTER`를 걸어 아무것도 수신하지 않는다.
+프레임을 채운 뒤의 경로는 하나임. `Adaptor::post_can_message<T>`가 구조체를 8바이트로 복사하고, `post_message_by_type`이 송신 인터페이스가 살아 있는지(`if_nametoindex`, `SIOCGIFINDEX`, `SIOCGIFMTU`) 확인함. 살아 있으면 분리된(detached) 스레드 하나를 띄워 `Send::send`를 호출함. `Send`는 인터페이스 이름 → 소켓 맵을 들고 있으며, `len = 8`인 프레임을 `write(..., CAN_MTU)`로 씀. 송신 소켓은 빈 `CAN_RAW_FILTER`를 걸어 아무것도 수신하지 않음.
 
 ### 수신 경로
 
-1. **핸들러 등록.** C2R가 `Adaptor::set_handler`에 (객체, 멤버 함수, CAN ID, 채널)을 넘긴다. `Adaptor`는 이를 ID → `CanCallback` 맵(`funcs_map_`)에 저장한다. 콜백은 수신한 8바이트를 해당 DBC 구조체로 복사해 타입별 멤버 함수를 호출한다. `set_handler`는 구조체 타입마다 오버로드되어 있다(9개 가운데 C2R가 4개를 사용한다).
-2. **커널 필터.** 채널을 열 때 등록된 ID로 `<채널>,<id>:<mask>,…` 형식의 candump 인자를 만든다. `Dump`가 이를 `CAN_RAW_FILTER`로 커널에 등록한다. 표준 ID는 11비트 마스크(`7FF`), 확장 ID 프레임은 29비트 마스크(`1FFFFFFF`)다. 등록하지 않은 ID는 프로세스까지 올라오지 않는다.
-3. **epoll 루프.** 채널마다 `socket(PF_CAN, SOCK_RAW, CAN_RAW)`를 열어 epoll에 등록한다. `epoll_wait`(타임아웃 없음) → `recvmsg` → 길이 확인(`CAN_MTU` 또는 `CANFD_MTU`) → 확장 ID 마스킹 → `Adaptor::can_receive(data, id)` 순서로 처리한다. 수신한 프레임은 can-utils 형식으로 표준 출력에도 출력한다.
-4. **2단계 콜백.** C2R의 1단계 핸들러는 DBC 구조체를 받아 16비트 필드의 바이트 순서를 바꾸고, 필드 값들을 `std::function` 슬롯(2단계)으로 넘긴다. 2단계는 `std::bind`와 placeholder로 C2R 멤버 함수에 바인딩되어 있다. 여기서 factor/offset으로 디코딩해 `VehicleStatus` 캐시에 기록한다. 구조체 레이아웃을 다루는 계층과 값의 의미를 다루는 계층이 나뉜다.
+1. **핸들러 등록.** C2R가 `Adaptor::set_handler`에 (객체, 멤버 함수, CAN ID, 채널)을 넘김. `Adaptor`는 이를 ID → `CanCallback` 맵(`funcs_map_`)에 저장함. 콜백은 수신한 8바이트를 해당 DBC 구조체로 복사해 타입별 멤버 함수를 호출함. `set_handler`는 구조체 타입마다 오버로드되어 있음(9개 가운데 C2R가 4개를 사용함).
+2. **커널 필터.** 채널을 열 때 등록된 ID로 `<채널>,<id>:<mask>,…` 형식의 candump 인자를 만듦. `Dump`가 이를 `CAN_RAW_FILTER`로 커널에 등록함. 표준 ID는 11비트 마스크(`7FF`), 확장 ID 프레임은 29비트 마스크(`1FFFFFFF`)임. 등록하지 않은 ID는 프로세스까지 올라오지 않음.
+3. **epoll 루프.** 채널마다 `socket(PF_CAN, SOCK_RAW, CAN_RAW)`를 열어 epoll에 등록함. `epoll_wait`(타임아웃 없음) → `recvmsg` → 길이 확인(`CAN_MTU` 또는 `CANFD_MTU`) → 확장 ID 마스킹 → `Adaptor::can_receive(data, id)` 순서로 처리함. 수신한 프레임은 can-utils 형식으로 표준 출력에도 출력함.
+4. **2단계 콜백.** C2R의 1단계 핸들러는 DBC 구조체를 받아 16비트 필드의 바이트 순서를 바꾸고, 필드 값들을 `std::function` 슬롯(2단계)으로 넘김. 2단계는 `std::bind`와 placeholder로 C2R 멤버 함수에 바인딩되어 있음. 여기서 factor/offset으로 디코딩해 `VehicleStatus` 캐시에 기록함. 구조체 레이아웃을 다루는 계층과 값의 의미를 다루는 계층이 나뉨.
 
 ### 스레드
 
@@ -315,20 +315,20 @@ flowchart TB
     VS -->|"읽어 발행"| PUBT
 ```
 
-- **메인.** `main`이 노드를 만들고 1s 뒤 `can_run` 스레드를 띄운 다음 `rclcpp::spin`으로 타이머 3개와 구독 4개를 돌린다. 단일 스레드 실행기라 콜백 그룹 8개의 콜백은 서로 겹치지 않는다.
-- **`can_run`.** C2R의 2단계 콜백을 바인딩하고, `Adaptor::open`이 성공할 때까지 2s마다 다시 시도한다. `open`은 송신 소켓을 열고 수신 스레드를 시작한다.
-- **수신.** 분리된 스레드 하나가 epoll 루프를 돈다.
-- **송신.** 프레임 하나마다 분리된 스레드 하나가 `write`를 수행한다.
+- **메인.** `main`이 노드를 만들고 1s 뒤 `can_run` 스레드를 띄운 다음 `rclcpp::spin`으로 타이머 3개와 구독 4개를 돌림. 단일 스레드 실행기라 콜백 그룹 8개의 콜백은 서로 겹치지 않음.
+- **`can_run`.** C2R의 2단계 콜백을 바인딩하고, `Adaptor::open`이 성공할 때까지 2s마다 다시 시도함. `open`은 송신 소켓을 열고 수신 스레드를 시작함.
+- **수신.** 분리된 스레드 하나가 epoll 루프를 실행.
+- **송신.** 프레임 하나마다 분리된 스레드 하나가 `write`를 수행함.
 
 ## DFD
 
-영구 저장소는 없다. 노드는 YAML 세 개를 읽기만 하고 파일을 쓰지 않는다. 따라서 ERD는 없으며, 데이터 저장소는 YAML과 메모리 캐시뿐이다.
+영구 저장소는 없음. 노드는 YAML 세 개를 읽기만 하고 파일을 쓰지 않음. 따라서 ERD는 없으며, 데이터 저장소는 YAML과 메모리 캐시뿐임.
 
 ### 레벨 0
 
 ```mermaid
 flowchart LR
-    PLAN["주행 계획·원격 조종"]
+    PLAN["경로 생성·원격 조종"]
     SAFE["비상 정지 신호원"]
     MAPM["지도 모듈"]
     MIS["미션 관리자"]
@@ -354,7 +354,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    PLAN["주행 계획·원격 조종"]
+    PLAN["경로 생성·원격 조종"]
     SAFE["비상 정지 신호원"]
     CTX["지도 모듈·미션 관리자·운영자"]
     GPS["GPS 수신기"]
@@ -368,7 +368,7 @@ flowchart TB
     P3(["P3 ROS → CAN 인코딩·송신 주기<br/>can_manager R2C"])
     P4(["P4 CAN 송수신<br/>can_utils"])
     P5(["P5 CAN → ROS 디코딩·집계<br/>can_manager C2R"])
-    P6(["P6 주행 거리 검증<br/>motion_validation"])
+    P6(["P6 주행 거리 비교<br/>motion_validation"])
 
     PLAN -->|"/cmd_vel"| P1
     SAFE -->|"비상 정지"| P1
@@ -384,7 +384,7 @@ flowchart TB
     D3 -->|"/can/status/vehicle 20Hz"| P2
     D3 -->|"/can/status/vehicle"| P6
     GPS -->|"/gps/fix"| P6
-    P6 -->|"검증 결과"| LOG
+    P6 -->|"거리 비교"| LOG
     D1 -.->|"토픽·ID·계수·한계"| P3
     D1 -.-> P5
     D1 -.-> P1
@@ -397,18 +397,18 @@ flowchart TB
 | P3 인코딩·송신 주기 | `can_manager` `R2C` | 명령 토픽 | 8바이트 페이로드와 CAN ID |
 | P4 CAN 송수신 | `can_utils` `Adaptor`·`Send`·`Dump` | 페이로드, CAN 프레임 | CAN 프레임, ID별 페이로드 |
 | P5 디코딩·집계 | `can_manager` `C2R` | ID별 페이로드 | `VehicleStatus` |
-| P6 주행 거리 검증 | `motion_validation` | `VehicleStatus`, `/gps/fix` | 로그의 검증 결과 |
+| P6 주행 거리 비교 | `motion_validation` | `VehicleStatus`, `/gps/fix` | 로그 출력 |
 
 ## 시나리오
 
 ### 1. `/cmd_vel`에서 차량 명령까지
 
-주행 계획이나 원격 조종이 보낸 `/cmd_vel`이 가속·조향 프레임이 되기까지의 흐름이다. 기본 YAML(루프 모드)을 기준으로 설명한다.
+경로 생성 노드나 원격 조종이 보낸 `/cmd_vel`이 가속·조향 프레임이 되기까지의 흐름임. 기본 YAML(루프 모드)을 기준으로 설명함.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant PL as 주행 계획·원격 조종
+    participant PL as 경로 생성·원격 조종
     participant MC as motion_controller Control
     participant R2C as can_manager R2C
     participant CTL as Control 최신 명령
@@ -434,9 +434,9 @@ sequenceDiagram
     Note over R2C,CTL: 가속 메시지가 1.0s 넘게 없으면 워치독이 송신을 멈춘다
 ```
 
-- 속도 제어는 `motion_controller`가, 송신 주기와 끊김 판정은 `can_manager`가 맡는다. `motion_controller`는 메시지가 올 때만 동작하고, 차량으로 나가는 주기는 50ms 루프가 정한다.
-- PID는 km/h 단위로 동작한다. 목표 속도는 `linear.x`를 1.2m/s로 제한하고 km/h로 환산한 값이다. 출력은 누적해 ±6.0km/h로 제한하고, 0.5km/h 이하는 0으로 둔다. 출력 부호에 따라 D·R 기어를 선택한다.
-- 조향각은 보정·제한한 `angular.z`, PID 출력 속도, 휠베이스로 구한다. 회전 반경 `R = v / ω`에서 `δ = atan(L / R)`이다.
+- 속도 제어는 `motion_controller`가, 송신 주기와 끊김 판정은 `can_manager`가 맡음. `motion_controller`는 메시지가 올 때만 동작하고, 차량으로 나가는 주기는 50ms 루프가 정함.
+- PID는 km/h 단위로 동작함. 목표 속도는 `linear.x`를 1.2m/s로 제한하고 km/h로 환산한 값임. 출력은 누적해 ±6.0km/h로 제한하고, 0.5km/h 이하는 0으로 둠. 출력 부호에 따라 D·R 기어를 선택함.
+- 조향각은 보정·제한한 `angular.z`, PID 출력 속도, 휠베이스로 구함. 회전 반경 `R = v / ω`에서 `δ = atan(L / R)`임.
 
 ### 2. 차량 상태에서 ROS로
 
@@ -477,31 +477,31 @@ sequenceDiagram
     end
 ```
 
-프레임마다 `VehicleStatus`의 해당 필드만 갱신된다. 발행은 프레임 도착과 상관없이 50ms마다 그때의 캐시 전체를 내보낸다. 수신 측은 `motion_controller`의 `Motion`(기어·속도·rpm)과 `motion_validation`(속도·rpm·오도미터)이다.
+프레임마다 `VehicleStatus`의 해당 필드만 갱신됨. 발행은 프레임 도착과 상관없이 50ms마다 그때의 캐시 전체를 내보냄. 수신 측은 `motion_controller`의 `Motion`(기어·속도·rpm)과 `motion_validation`(속도·rpm·오도미터)임.
 
 ### 3. 지오펜스 감속과 제어권 인계
 
-운전자가 수동으로 주행하다가 지오펜스에 다가가면, `motion_controller`가 CAN 제어권을 넘겨받아 차를 세우고, 다시 운전자에게 돌려주는 흐름이다. `/map/position` 메시지가 하나 올 때마다 한 번 판정한다. 코드 주석이 단계를 1–5로 나눠 적어 두었으며, 아래 표는 그 번호를 따른다.
+운전자가 수동으로 주행하다가 지오펜스에 다가가면, `motion_controller`가 CAN 제어권을 넘겨받아 차를 세우고, 다시 운전자에게 돌려주는 흐름임. `/map/position` 메시지가 하나 올 때마다 한 번 판정함. 코드 주석이 단계를 1–5로 나눠 적어 두었으며, 아래 표는 그 번호를 따름.
 
-먼저 아래 조건을 순서대로 확인한다.
+먼저 아래 조건을 순서대로 확인함.
 
 | 순서 | 조건 | 결과 |
 | --- | --- | --- |
-| 1 | 감속 기능이 꺼져 있다 (`deceleration.trigger` `false`) | 아무것도 하지 않는다 |
-| 2 | 영역 종류가 도로다 | 아무것도 하지 않는다 |
+| 1 | 감속 기능이 꺼져 있음 (`deceleration.trigger` `false`) | 아무것도 하지 않음 |
+| 2 | 영역 종류가 도로임 | 아무것도 하지 않음 |
 | 3 | 지오펜스까지 거리가 −1 (값 없음) | 오류 로그를 남기고 종료 |
-| 4 | 영역 종류가 지오펜스다 | 감속 필요로 표시. 거리가 0이면 "지오펜스 안에서 출발"로도 표시 |
+| 4 | 영역 종류가 지오펜스임 | 감속 필요로 표시. 거리가 0이면 "지오펜스 안에서 출발"로도 표시 |
 | 5 | 지오펜스 밖이고 거리가 0 | 감속 필요 해제 |
 | 6 | 지오펜스 밖, 거리가 0보다 크고, R 기어 | 감속 필요 해제 후 종료 |
-| 7 | 미션이 진행 중 (`/devices/mission/type`이 0이 아님) | 로그를 남기고 종료 |
+| 7 | 미션이 실행 중 (`/devices/mission/type`이 0이 아님) | 로그를 남기고 종료 |
 
-그다음 단계를 선택한다.
+그다음 단계를 선택함.
 
 | 단계 (코드 주석) | 조건 | 동작 | `/motion/deceleration/status` |
 | --- | --- | --- | --- |
-| 1. 수동 주행에서 CAN 제어권 넘겨받기 | 밖·감속 필요·시작 전·속도가 0이 아님 | 위치 메시지마다 유효 플래그를 끈 리셋 명령을 하나씩, retry번(기본 10)까지 보낸다 | — |
+| 1. 수동 주행에서 CAN 제어권 넘겨받기 | 밖·감속 필요·시작 전·속도가 0이 아님 | 위치 메시지마다 유효 플래그를 끈 리셋 명령을 하나씩, retry번(기본 10)까지 보냄 | — |
 | 2. 감속 (D 기어만) | 시작됨·끝나지 않음·D 기어·속도가 0이 아님 | 속도 0 명령과 제동 100. rpm이 200 이하가 되면 감속 완료 | 1, 완료 시 2 |
-| 3·4. 감속 완료, D 기어가 풀릴 때까지 제동 | 안·감속 필요·(감속 완료 또는 안에서 출발) | D 기어로 아직 굴러가면 정지와 제동 100. 멈췄거나 D가 아니면 제동 0과 리셋 명령 | D로 굴러가는 동안 −1 |
+| 3·4. 감속 완료, D 기어가 풀릴 때까지 제동 | 안·감속 필요·(감속 완료 또는 안에서 출발) | D 기어로 계속 굴러가면 정지와 제동 100. 멈췄거나 D가 아니면 제동 0과 리셋 명령 | D로 굴러가는 동안 −1 |
 | 5. 지오펜스 해제 | 감속 필요가 아님 | 플래그와 재시도 횟수를 초기화 | 3 |
 
 ```mermaid
@@ -524,7 +524,7 @@ sequenceDiagram
         CT->>CM: 가속 명령 (유효 플래그 끔, 속도 0)
         CM->>BUS: 가속 프레임
     end
-    Note over MO,CT: 1단계 · 수동 주행에서 CAN 제어권을 넘겨받는다
+    Note over MO,CT: 1단계 · 수동 주행에서 CAN 제어권 인수
     loop 위치 메시지마다, D 기어이고 속도 있음
         MAP->>MO: /map/position 지오펜스 밖
         MO->>OP: 감속 상태 1 START
@@ -536,61 +536,20 @@ sequenceDiagram
         end
     end
     MAP->>MO: /map/position 영역 종류 지오펜스
-    alt D 기어로 아직 굴러감
+    alt D 기어로 계속 굴러감
         MO->>CT: 정지 + 제동 100
         MO->>OP: 감속 상태 -1 DRIVE_GEAR
     else 멈췄거나 D 기어가 아님
         MO->>CT: 제동 0 + 리셋 명령 (retry 횟수 안에서)
     end
-    Note over MO,OP: 3·4단계 · 운전자가 D를 풀 때까지 제동을 유지한다
+    Note over MO,OP: 3·4단계 · 운전자가 D를 풀 때까지 제동 유지
     MAP->>MO: /map/position 지오펜스 밖, 거리 0
     MO->>MO: 감속 필요 해제
     MO->>OP: 감속 상태 3 RELEASE, 플래그 초기화
 ```
 
-- 이 감속은 `motion_controller` 안에서 완결된다. `Motion`은 직접 토픽을 발행하지 않고 `Control`의 공개 함수 세 개(`control_vehicle_drive`, `control_vehicle_brake`, `control_vehicle_reset`)를 호출한다. 따라서 감속 명령도 `/cmd_vel`에서 온 명령과 같은 토픽, 같은 50ms 루프를 거쳐 차량에 전달된다.
-- 미션이 진행 중이면(`/devices/mission/type`이 0이 아니면) 개입하지 않는다.
-
-### 4. 주행 거리 검증
-
-`motion_validation`은 주행 한 번을 단위로 세 가지 거리를 측정한다. 속도가 0.1km/h를 넘으면 주행 시작, 0.1km/h 이하로 내려오면 주행 종료로 본다.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant CM as can_manager
-    participant GPS as GPS 수신기
-    participant V as Vertification
-    participant KF as KalmanFilter
-    participant LOG as 콘솔 로그
-
-    CM->>V: /can/status/vehicle 첫 메시지
-    V->>V: 시각만 기록
-    CM->>V: speed 0.1km/h 초과
-    V->>V: 시작 시각, CAN 오도미터, rpm 누적 거리 저장
-    V->>KF: init (rpm 누적 거리, rpm 속도)
-    loop 주행 중
-        CM->>V: VehicleStatus
-        V->>V: rpm, 바퀴 크기, 경과 시간으로 거리 증분 누적
-        V->>KF: predict (경과 시간)
-        GPS->>V: /gps/fix
-        V->>V: 직전 fix와의 haversine 거리 누적
-        V->>KF: update (GPS 누적 거리)
-    end
-    CM->>V: speed 0.1km/h 이하
-    V->>V: CAN 오도미터 거리·rpm 누적 거리 계산
-    V->>LOG: Verification Result 블록
-    V->>V: 상태 초기화, 다음 첫 메시지를 기다린다
-```
-
-| 출처 | 측정 방법 |
-| --- | --- |
-| GPS | `/gps/fix`의 연속한 두 점 사이 haversine 거리(지구 반지름 6,371,000m)를 누적한다 |
-| CAN 오도미터 | 주행 시작·종료 시점에 읽은 자율 주행 거리 필드의 차이 |
-| 바퀴 rpm | `VehicleStatus`가 올 때마다 rpm, 바퀴 크기, 경과 시간으로 구한 거리 증분을 누적한다 |
-| 칼만 필터 | 상태 `[위치, 속도]`. 시작 시 rpm 누적 거리와 rpm 속도로 초기화하고, 상태 메시지마다 예측, GPS 누적 거리로 갱신한다 |
-
-칼만 필터는 Eigen으로 구현했다. 상태 전이 `A = [[1, Δt], [0, 1]]`, 공정 잡음 `Q = 0.1·I`, 관측 `H = [1, 0]`, 관측 잡음 `R = 5`, 초기 공분산 `P = I`다. 주행이 끝나면 "Verification Result" 블록 하나를 로그에 출력한다. 속도, 경과 시간, 예상 거리, GPS 거리와 오차율, CAN 오도미터 거리, rpm 거리, 둘의 차이, 칼만 필터 거리가 포함된다.
+- 이 감속은 `motion_controller` 안에서 완결됨. `Motion`은 직접 토픽을 발행하지 않고 `Control`의 공개 함수 세 개(`control_vehicle_drive`, `control_vehicle_brake`, `control_vehicle_reset`)를 호출함. 따라서 감속 명령도 `/cmd_vel`에서 온 명령과 같은 토픽, 같은 50ms 루프를 거쳐 차량에 전달됨.
+- 미션이 실행 중이면(`/devices/mission/type`이 0이 아니면) 개입하지 않음.
 
 ## 클래스 구조
 
@@ -677,11 +636,11 @@ classDiagram
     Dump ..> Adaptor : can_receive 호출
 ```
 
-- `CanManager`가 `Adaptor`, `C2R`, `R2C`를 생성하고, `C2R`와 `R2C`에 같은 `Parameter`와 `Adaptor`를 넘긴다(`can_initialize`).
-- `Adaptor`는 `set_handler`와 `post_can_message`를 템플릿으로 두어, DBC 구조체 타입을 컴파일 시점에 결정한다. 수신은 구조체 타입마다 `std::function` 핸들러 하나씩을 둔다.
-- 여기의 `Control`은 `can_manager`의 도메인 객체(버퍼링된 최신 명령)다. 아래 `motion_controller`의 `Control`과 이름만 같다. getter·setter는 `get__x`·`set__x` 형태로 ROS 메시지와 같은 명명 규칙을 따른다.
+- `CanManager`가 `Adaptor`, `C2R`, `R2C`를 생성하고, `C2R`와 `R2C`에 같은 `Parameter`와 `Adaptor`를 넘김(`can_initialize`).
+- `Adaptor`는 `set_handler`와 `post_can_message`를 템플릿으로 두어, DBC 구조체 타입을 컴파일 시점에 결정함. 수신은 구조체 타입마다 `std::function` 핸들러 하나씩을 둠.
+- 여기의 `Control`은 `can_manager`의 도메인 객체(버퍼링된 최신 명령)임. 아래 `motion_controller`의 `Control`과 이름만 같음. getter·setter는 `get__x`·`set__x` 형태로 ROS 메시지와 같은 명명 규칙을 따름.
 
-### 제어·검증 노드 — `motion_controller`·`motion_validation`
+### 제어 노드 — `motion_controller`
 
 ```mermaid
 classDiagram
@@ -716,21 +675,6 @@ classDiagram
         +convert_trans_rot_vel_to_steering_angle(velocity, angular) float
     }
     class Math
-    class MotionValidation
-    class Vertification {
-        -vehicle_status_subscription_cb(status)
-        -gps_fix_subscription_cb(fix)
-        -haversine(lat1, lon1, lat2, lon2) double
-        -report_vertification_result()
-        -reset_verification_state()
-    }
-    class KalmanFilter {
-        -Vector2d x_
-        -Matrix2d P_
-        +init(pos, vel)
-        +predict(dt, vel)
-        +update(pos)
-    }
     MotionController *-- Control
     MotionController *-- Motion
     MotionController *-- Parameter
@@ -738,32 +682,29 @@ classDiagram
     Motion *-- Vehicle : 현재 상태
     Control ..> AckermannDriver : 호출마다 생성
     Control ..> Math : km/h 환산
-    MotionValidation *-- Vertification
-    Vertification *-- KalmanFilter
 ```
 
-- `MotionController`는 `Parameter`를 채운 뒤 `Control`을 생성하고, 그 `Control`을 `Motion`에 넘긴다. 그래서 `Motion`은 명령 퍼블리셔 없이 `Control`을 거쳐 명령을 발행한다. `Motion`이 직접 발행하는 토픽은 감속 상태 하나다.
-- `Math`는 `can_utils`의 유틸리티 클래스다.
-- 검증 노드의 클래스 이름은 코드 그대로 `Vertification`이다.
+- `MotionController`는 `Parameter`를 채운 뒤 `Control`을 생성하고, 그 `Control`을 `Motion`에 넘김. 그래서 `Motion`은 명령 퍼블리셔 없이 `Control`을 거쳐 명령을 발행함. `Motion`이 직접 발행하는 토픽은 감속 상태 하나임.
+- `Math`는 `can_utils`의 유틸리티 클래스임.
 
 ## 오류 처리와 안전 장치
 
 | 장치 | 위치 | 내용 |
 | --- | --- | --- |
-| 선속도 상한 | `motion_controller` | `linear.x`를 1.2m/s로 제한한다 |
-| PID 출력 제한·데드밴드 | `motion_controller` | 출력을 ±6.0km/h로 제한하고, 0.5km/h 이하는 0으로 둔다 |
-| 조향 제한 | `motion_controller`·`can_manager` | 조향 입력을 ±30.0으로 제한하고, 프레임 전송 직전에 조향각을 `min_angle` ~ `max_angle`(±30.0도)로 한 번 더 제한한다 |
-| 비상 정지 | `motion_controller` | `Emergency.stop`이 `true`면 제동 100, `false`면 제동 0을 발행한다 |
-| 제동 우선 | `can_manager` 루프 | 제동이 활성화돼 있으면 그 틱에서 속도 0 가속 프레임과 제동 프레임을 먼저 보낸다 |
-| 명령 끊김 | `can_manager` 워치독 | 가속·제동 메시지가 1.0s 넘게 없으면 해당 명령을 더 이상 보내지 않는다 |
-| 첫 명령 전 침묵 | `can_manager` | 첫 명령이 오기 전에는 프레임을 하나도 보내지 않는다 |
-| 지오펜스 감속 | `motion_controller` `Motion` | 감속 기능이 꺼져 있거나, 도로 영역이거나, 거리를 모르거나(−1), 미션 중이거나, R 기어로 접근하면 개입하지 않는다 |
-| 송신 전 연결 확인 | `can_utils` `Adaptor` | 송신 인터페이스가 없거나 `ioctl`이 실패하면 프레임을 버리고 오류 로그를 남긴다 |
-| 커널 필터 | `can_utils` `Dump`·`Send` | 등록하지 않은 ID는 커널에서 걸러낸다. 송신 소켓은 아무것도 수신하지 않는다 |
-| 수신 길이 확인·재연결 | `can_utils` `Dump` | 클래식·FD MTU가 아닌 프레임과 인터페이스 조회 실패는 장치 오류로 간주한다. 소켓을 닫고 2s 뒤 다시 연다 |
-| 채널 열기 재시도 | `can_manager` `can_run` | 열릴 때까지 2s마다 다시 시도한다 |
+| 선속도 상한 | `motion_controller` | `linear.x`를 1.2m/s로 제한함 |
+| PID 출력 제한·데드밴드 | `motion_controller` | 출력을 ±6.0km/h로 제한하고, 0.5km/h 이하는 0으로 둠 |
+| 조향 제한 | `motion_controller`·`can_manager` | 조향 입력을 ±30.0으로 제한하고, 프레임 전송 직전에 조향각을 `min_angle` ~ `max_angle`(±30.0도)로 한 번 더 제한함 |
+| 비상 정지 | `motion_controller` | `Emergency.stop`이 `true`면 제동 100, `false`면 제동 0을 발행함 |
+| 제동 우선 | `can_manager` 루프 | 제동이 활성화돼 있으면 그 틱에서 속도 0 가속 프레임과 제동 프레임을 먼저 보냄 |
+| 명령 끊김 | `can_manager` 워치독 | 가속·제동 메시지가 1.0s 넘게 없으면 해당 명령을 더 이상 보내지 않음 |
+| 첫 명령 전 침묵 | `can_manager` | 첫 명령이 오기 전에는 프레임을 하나도 보내지 않음 |
+| 지오펜스 감속 | `motion_controller` `Motion` | 감속 기능이 꺼져 있거나, 도로 영역이거나, 거리를 모르거나(−1), 미션 중이거나, R 기어로 접근하면 개입하지 않음 |
+| 송신 전 연결 확인 | `can_utils` `Adaptor` | 송신 인터페이스가 없거나 `ioctl`이 실패하면 프레임을 버리고 오류 로그를 남김 |
+| 커널 필터 | `can_utils` `Dump`·`Send` | 등록하지 않은 ID는 커널에서 걸러냄. 송신 소켓은 아무것도 수신하지 않음 |
+| 수신 길이 확인·재연결 | `can_utils` `Dump` | 클래식·FD MTU가 아닌 프레임과 인터페이스 조회 실패는 장치 오류로 간주함. 소켓을 닫고 2s 뒤 다시 개방 |
+| 채널 열기 재시도 | `can_manager` `can_run` | 열릴 때까지 2s마다 다시 시도함 |
 
-- 장치 오류는 `Dump` 안에서 정수 예외로 던지고 같은 함수에서 잡는다. 예외를 잡으면 소켓을 모두 닫고, 2s 대기한 뒤 처음부터 다시 연다. 이 재시도는 수신 스레드 안에서 완결되며 실행기 스레드에는 영향을 주지 않는다.
-- `epoll_wait`가 `EINTR` 외의 오류를 반환하면 수신 루프를 종료한다.
-- `can_manager` 생성자는 `can_initialize()`가 실패하면 오류 로그를 남기고 더 이상 진행하지 않는다.
-- `can_utils`의 `logger.hpp`가 로그 매크로(`RCL_*`, `RCUTILS_*`)를 정의한다. 매크로는 로그 앞에 함수 이름과 줄 번호를 붙인다.
+- 장치 오류는 `Dump` 안에서 정수 예외로 던지고 같은 함수에서 잡음. 예외를 잡으면 소켓을 모두 닫고, 2s 대기한 뒤 처음부터 다시 개방. 이 재시도는 수신 스레드 안에서 완결되며 실행기 스레드에는 영향을 주지 않음.
+- `epoll_wait`가 `EINTR` 외의 오류를 반환하면 수신 루프를 종료함.
+- `can_manager` 생성자는 `can_initialize()`가 실패하면 오류 로그를 남기고 더 이상 진행하지 않음.
+- `can_utils`의 `logger.hpp`가 로그 매크로(`RCL_*`, `RCUTILS_*`)를 정의함. 매크로는 로그 앞에 함수 이름과 줄 번호를 붙임.

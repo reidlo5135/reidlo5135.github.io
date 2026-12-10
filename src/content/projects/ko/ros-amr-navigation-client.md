@@ -1,6 +1,6 @@
 ---
 title: "ros-amr-navigation · 화면 · 연동"
-summary: "Qt6 운영 앱 AMR Visualization의 화면 정의와, 스택이 외부와 연결되는 세 경로 — RViz 목표 브리지, MQTT 로봇 API, 로컬 LLM을 연동한 AI 명령 처리기(MCP) — 의 설계를 정리한다."
+summary: "Qt6 운영 앱 AMR Visualization의 화면 정의와, 스택이 외부와 연결되는 세 경로 — RViz 목표 브리지, MQTT 로봇 API, 로컬 LLM을 연동한 AI 명령 처리기(MCP) — 의 설계를 정리함."
 period: 2026-03 ~ 2026-07
 role: 혼자 설계·구현 (Qt 운영 화면·MQTT 로봇 API·AI 명령 처리기)
 kind: personal
@@ -13,20 +13,20 @@ parent: ros-amr-navigation
 tab: 화면 · 연동
 ---
 
-이 탭은 운영자와 외부 프로그램이 스택을 다루는 접점을 정리한다. 운영 PC의 Qt6 앱 AMR Visualization, RViz의 목표 도구를 액션으로 이어주는 브리지, ROS 외부 프로그램이 연동하는 MQTT 로봇 API, 자연어 문장을 주행 명령으로 변환하는 AI 명령 처리기다. 코스트맵·플래너·행동 트리 같은 내비게이션 코어는 다른 탭에서 다룬다.
+이 탭은 운영자와 외부 프로그램이 스택을 다루는 접점을 정리함. 운영 PC의 Qt6 앱 AMR Visualization, RViz의 목표 도구를 액션으로 이어주는 브리지, ROS 외부 프로그램이 연동하는 MQTT 로봇 API, 자연어 문장을 주행 명령으로 변환하는 AI 명령 처리기임. 코스트맵·플래너·행동 트리 같은 내비게이션 코어는 다른 탭에서 다룸.
 
-기준은 `humble/develop/0.19.5` 브랜치의 마지막 커밋(2026-07-15) 코드다. README와 코드가 다른 곳은 코드를 따랐다.
+기준은 `humble/develop/0.19.5` 브랜치의 마지막 커밋(2026-07-15) 코드임. README와 코드가 다른 곳은 코드를 따랐음.
 
 ## 한눈에
 
 | 항목 | 값 |
 |---|---|
 | 패키지 | `amr_visualization` 0.19.4 · `amr_mqtt_server` 0.6.0 · `amr_mcp_server` 0.1.0 · `amr_rviz` 0.1.0 |
-| 운영 화면 | Qt 6 Widgets 창 하나, 모드 둘(MANUAL·AI), 대화상자 하나. 그리기는 QPainter만 사용한다. QML·OpenGL은 없다 |
+| 운영 화면 | Qt 6 Widgets 창 하나, 모드 둘(MANUAL·AI), 대화상자 하나. 그리기는 QPainter만 사용함. QML·OpenGL은 없음 |
 | 화면의 ROS 연결 | 구독 21개, 발행 2개, 서비스 클라이언트 1개, 액션 클라이언트 3개, 파라미터 36개 |
-| 레이어 토글 | 15개, 셋은 구독까지 끊는다 |
+| 레이어 토글 | 15개, 셋은 구독까지 끊음 |
 | MQTT 로봇 API | 텔레메트리 엔드포인트 21개, 들어오는 명령·요청 토픽 9개 |
-| AI 명령 처리기 | 명령 종류 12개, 그중 문장으로 도달하는 것 8개. LLM은 규칙이 맞지 않을 때만 호출한다 |
+| AI 명령 처리기 | 명령 종류 12개, 그중 문장으로 도달하는 것 8개. LLM은 규칙이 맞지 않을 때만 호출함 |
 | C++ 규모 | 화면 13개 파일 6,254줄 · MQTT 3개 파일 2,401줄 · AI 처리기 12개 파일 1,505줄 · RViz 브리지 1개 파일 221줄 |
 | 커밋 | 이 네 패키지를 건드린 커밋 13 · 11 · 2 · 5개 |
 
@@ -61,12 +61,12 @@ flowchart LR
     MQ <-->|"텔레메트리 21개·명령 9개"| NAV
 ```
 
-- **운영 화면은 그 자체가 ROS 노드다.** 앱 안에 `amr_visualization` 노드가 있고, 토픽·액션·서비스로 스택과 직접 통신한다. 중간 중계 서버가 없다.
-- **MQTT는 로봇 측 경계다.** ROS 외부 프로그램이 붙는 자리이며, 별도 운영 앱 [ros-rcs](/projects/ros-rcs/)가 이 계약으로 연동된다. 내비게이션 launch의 `mqtt` 인자로 켜며, 기본값은 꺼짐이다.
-- **AI 명령 처리기도 ROS 노드다.** 화면과는 `AiChat` 서비스 하나로만 통신한다. 내비게이션 launch의 `mcp` 인자나 화면 launch의 `with_mcp_server` 인자로 켜며, 둘 다 기본값은 꺼짐이다.
-- **RViz는 가벼운 두 번째 경로다.** 목표 도구가 내는 토픽을 액션 목표로 변환해 준다.
+- **운영 화면은 그 자체가 ROS 노드임.** 앱 안에 `amr_visualization` 노드가 있고, 토픽·액션·서비스로 스택과 직접 통신함. 중간 중계 서버가 없음.
+- **MQTT는 로봇 측 경계임.** ROS 외부 프로그램이 붙는 자리이며, 별도 운영 앱 [ros-rcs](/projects/ros-rcs/)가 이 계약으로 연동됨. 내비게이션 launch의 `mqtt` 인자로 켜며, 기본값은 꺼짐임.
+- **AI 명령 처리기도 ROS 노드임.** 화면과는 `AiChat` 서비스 하나로만 통신함. 내비게이션 launch의 `mcp` 인자나 화면 launch의 `with_mcp_server` 인자로 켜며, 둘 다 기본값은 꺼짐임.
+- **RViz는 가벼운 두 번째 경로임.** 목표 도구가 내는 토픽을 액션 목표로 변환해 줌.
 
-연동 계약은 이렇게 쌓였다.
+연동 계약은 이렇게 쌓였음.
 
 | 날짜 | 내용 |
 |---|---|
@@ -80,7 +80,7 @@ flowchart LR
 
 ## 화면 정의 — AMR Visualization
 
-로봇 한 대의 지도와 주행 상태를 보면서 목표를 주고, 필요하면 직접 주행·제어하고, 문장으로 명령을 내리는 창이다. 창은 `AMR Visualization` 하나이고 초기 크기는 1500 × 900이다. 메뉴, 툴바, 상태 표시줄, 도킹 창, 키보드 단축키는 없다. 탭처럼 보이는 것은 모드 전환 두 버튼뿐이고, 별도로 뜨는 창은 AI 연결 설정 대화상자 하나뿐이다.
+로봇 한 대의 지도와 주행 상태를 보면서 목표를 주고, 필요하면 직접 주행·제어하고, 문장으로 명령을 내리는 창임. 창은 `AMR Visualization` 하나이고 초기 크기는 1500 × 900임. 메뉴, 툴바, 상태 표시줄, 도킹 창, 키보드 단축키는 없음. 탭처럼 보이는 것은 모드 전환 두 버튼뿐이고, 별도로 뜨는 창은 AI 연결 설정 대화상자 하나뿐임.
 
 ### 창의 영역
 
@@ -104,7 +104,7 @@ flowchart TB
 | 영역 | 크기 | 내용 |
 |---|---|---|
 | 상단 막대 | 전체 폭 | 왼쪽 브랜드 `AMR`, 가운데 MANUAL·AI 전환, 오른쪽 `Fixed Frame: map`·Pose·배터리 배지 |
-| AI 패널 | AI 모드에서 창 폭의 절반을 520–820px로 자른 값 | AI MISSION CONTROL. MANUAL 모드에서는 폭 0으로 숨는다 |
+| AI 패널 | AI 모드에서 창 폭의 절반을 520–820px로 자른 값 | AI MISSION CONTROL. MANUAL 모드에서는 폭 0으로 숨음 |
 | 왼쪽 패널 | 268px | COMMAND(경유점 편집, 주행 버튼 넷), VISUALIZATION(레이어 15개) |
 | 장면 | 나머지, 최소 620 × 480px | 지도·코스트맵·경로·스캔·TF·로봇. 오른쪽 위에 카메라 버튼 둘 |
 | 오른쪽 패널 | 330px | NAVIGATION STATUS 7줄, EVENTS / FEEDBACK 목록, JOYSTICK |
@@ -114,25 +114,25 @@ flowchart TB
 | 자리 | 컨트롤 | 보이는 것 |
 |---|---|---|
 | 왼쪽 | `AMR` | 브랜드 글자. 주황 굵은 15px |
-| 가운데 | `MANUAL`·`AI` | 두 칸짜리 전환. 누른 쪽이 켜지고 화면 구성이 바뀐다 |
+| 가운데 | `MANUAL`·`AI` | 두 칸짜리 전환. 누른 쪽이 켜지고 화면 구성이 바뀜 |
 | 오른쪽 | `Fixed Frame: map` | 기준 프레임 |
 | 오른쪽 | `Pose x, y, yaw` | 로봇 포즈와 조준 포즈 가운데 마지막으로 들어온 유효한 값. 소수 둘째 자리. 유효한 값이 없으면 `Pose --, --, --` |
-| 오른쪽 | 배터리 | 30 × 12px 막대와 `NN%`. `/battery_state`의 비율이 1 이하면 100을 곱한다. 80 이상 high, 30 이상 mid, 그 아래 low, 값이 없으면 `--%` |
+| 오른쪽 | 배터리 | 30 × 12px 막대와 `NN%`. `/battery_state`의 비율이 1 이하면 100을 곱함. 80 이상 high, 30 이상 mid, 그 아래 low, 값이 없으면 `--%` |
 
-로봇 포즈는 `/pose`를 구독하되, 그 토픽이 없으면 TF에서 만든다. `base_footprint`, `base_link`, 이름이 `/base_footprint`·`/base_link`로 끝나는 프레임 순으로 찾는다. 화면은 tf2 버퍼를 쓰지 않는다. `/tf`와 `/tf_static`을 자식 프레임별로 담아 두고 평면 포즈를 직접 합성한다. 합성 깊이는 16단에서 멈춘다.
+로봇 포즈는 `/pose`를 구독하되, 그 토픽이 없으면 TF에서 만듦. `base_footprint`, `base_link`, 이름이 `/base_footprint`·`/base_link`로 끝나는 프레임 순으로 찾음. 화면은 tf2 버퍼를 쓰지 않음. `/tf`와 `/tf_static`을 자식 프레임별로 담아 두고 평면 포즈를 직접 합성함. 합성 깊이는 16단에서 멈춤.
 
 ### 왼쪽 패널 — COMMAND
 
 | 컨트롤 | 하는 일 | 보내는 것 |
 |---|---|---|
 | `+ Add Waypoint` | 장면을 경유점 추가 모드로. 주행 중에는 꺼지고 비활성 | — |
-| 경유점 목록 | 행마다 `i  x X.XX  y Y.YY  yaw Z.ZZ`. 행을 고르면 장면에서도 선택되고, 장면에서 고르면 행이 따라온다 | — |
-| `Up`·`Down` | 고른 경유점의 순서를 한 칸 바꾼다 | — |
-| `Delete` | 고른 경유점을 지운다 | — |
-| `Send` | 경유점 수에 따라 액션 하나를 보낸다. 아래 그림 | `/navigate_to_unknown_pose`·`/navigate_to_pose`·`/navigate_to_poses` |
-| `Cancel` | 세 액션 클라이언트의 목표를 모두 취소하고 편집 잠금을 푼다 | 액션 취소 |
-| `Clear` | 조준 포즈와 경유점을 모두 지운다 | — |
-| `Init Pose` | 장면의 조준 포즈를 초기 위치로 보낸다 | `/initialpose` (`PoseWithCovarianceStamped`, 공분산 x 0.25 · y 0.25 · yaw 0.0685) |
+| 경유점 목록 | 행마다 `i  x X.XX  y Y.YY  yaw Z.ZZ`. 행을 고르면 장면에서도 선택되고, 장면에서 고르면 행이 따라옴 | — |
+| `Up`·`Down` | 고른 경유점의 순서를 한 칸 바꿈 | — |
+| `Delete` | 고른 경유점을 지움 | — |
+| `Send` | 경유점 수에 따라 액션 하나를 보냄. 아래 그림 | `/navigate_to_unknown_pose`·`/navigate_to_pose`·`/navigate_to_poses` |
+| `Cancel` | 세 액션 클라이언트의 목표를 모두 취소하고 편집 잠금 해제 | 액션 취소 |
+| `Clear` | 조준 포즈와 경유점을 모두 지움 | — |
+| `Init Pose` | 장면의 조준 포즈를 초기 위치로 보냄 | `/initialpose` (`PoseWithCovarianceStamped`, 공분산 x 0.25 · y 0.25 · yaw 0.0685) |
 
 ```mermaid
 flowchart TD
@@ -145,13 +145,13 @@ flowchart TD
     U -->|"아니오"| G["/navigate_to_pose<br/>NavigateToPose"]
 ```
 
-목표가 하나면 먼저 미지 목표 액션을 사용한다. 이 액션은 지도에서 아직 모르는 칸에 놓인 목표도 받는다. 그 서버가 없으면 일반 `NavigateToPose`로 내려간다. 보낸 뒤에는 Goal 줄이 `Sending` → `Accepted` 또는 `Rejected` → `Running i/n`(경유 경로) 또는 `Frontier <단계> #k`(미지 목표) → `Finished (<코드>)`로 바뀐다. 주행이 성공하면 경로·frontier 오버레이·경유점·조준 포즈를 지우고 "Navigation overlays cleared"를 남긴다.
+목표가 하나면 먼저 미지 목표 액션을 사용함. 이 액션은 지도에서 모르는 칸에 놓인 목표도 받음. 그 서버가 없으면 일반 `NavigateToPose`로 내려감. 보낸 뒤에는 Goal 줄이 `Sending` → `Accepted` 또는 `Rejected` → `Running i/n`(경유 경로) 또는 `Frontier <단계> #k`(미지 목표) → `Finished (<코드>)`로 바뀜. 주행이 성공하면 경로·frontier 오버레이·경유점·조준 포즈를 지우고 "Navigation overlays cleared"를 남김.
 
 ### 경유점 만들기
 
-`+ Add Waypoint`를 켜면 마우스 왼쪽 버튼이 지도 이동 대신 경유점 찍기로 바뀐다. 기존 경유점 12px 안을 누르면 그 점을 선택한다. 빈 곳을 누르면 그 자리에 조준 포즈를 놓고, 드래그하는 방향으로 머리를 돌린 뒤(`yaw = atan2(Δy, Δx)`), 놓으면 경유점 하나가 추가된다. `Send`를 누르면 추가 모드가 꺼진다.
+`+ Add Waypoint`를 켜면 마우스 왼쪽 버튼이 지도 이동 대신 경유점 찍기로 바뀜. 기존 경유점 12px 안을 누르면 그 점을 선택함. 빈 곳을 누르면 그 자리에 조준 포즈를 놓고, 드래그하는 방향으로 머리를 돌린 뒤(`yaw = atan2(Δy, Δx)`), 놓으면 경유점 하나가 추가됨. `Send`를 누르면 추가 모드가 꺼짐.
 
-주행 중에는 경유점을 추가할 수 없다. `/motion_status`가 active이고 도착·완료·정체·막힘이 모두 아니면 `+ Add Waypoint`를 끄고 잠근다. 취소, 주행 결과, 또는 실행 관찰의 `action_status`가 aborted·canceled·succeeded이거나 `runtime_state`가 idle이 되면 풀린다. `Up`·`Down`·`Delete`는 잠그지 않는다.
+주행 중에는 경유점을 추가할 수 없음. `/motion_status`가 active이고 도착·완료·정체·막힘이 모두 아니면 `+ Add Waypoint`를 끄고 잠금. 취소, 주행 결과, 또는 실행 관찰의 `action_status`가 aborted·canceled·succeeded이거나 `runtime_state`가 idle이 되면 풀림. `Up`·`Down`·`Delete`는 잠그지 않음.
 
 ```mermaid
 stateDiagram-v2
@@ -173,7 +173,7 @@ stateDiagram-v2
 
 ### 왼쪽 패널 — VISUALIZATION
 
-레이어 15개가 체크박스, 그린 16px 아이콘, 이름 한 줄씩이다. 처음에는 모두 켜져 있다. 세 레이어는 끄면 그리기만 멈추지 않고 ROS 구독을 없앤다. 다시 켜면 구독을 새로 만든다. 코스트맵 두 장과 스캔이 그 셋이다. 나머지 열둘은 그리기만 끈다.
+레이어 15개가 체크박스, 그린 16px 아이콘, 이름 한 줄씩임. 처음에는 모두 켜져 있음. 세 레이어는 끄면 그리기만 멈추지 않고 ROS 구독을 없앰. 다시 켜면 구독을 새로 만듦. 코스트맵 두 장과 스캔이 그 셋임. 나머지 열둘은 그리기만 끔.
 
 | # | 라벨 | 그리는 것 | 끄면 |
 |---|---|---|---|
@@ -193,22 +193,22 @@ stateDiagram-v2
 | 14 | LaserScan | `/scan` | 구독도 끊고 점을 지움 |
 | 15 | TF | 프레임 축과 이름 | 그리기만 |
 
-구독을 끊고 다시 만들 때마다 이벤트 목록에 "… subscription disabled"·"… subscription enabled"가 남는다.
+구독을 끊고 다시 만들 때마다 이벤트 목록에 "… subscription disabled"·"… subscription enabled"가 남음.
 
 ### 장면
 
-RViz의 위에서 내려다보는 2D 뷰를 QPainter로 다시 구현했다. 카메라는 yaw·pitch·배율·초점을 갖는 2.5D 투영이다. 화면 좌표는 초점에서의 변위를 카메라의 오른쪽·위쪽 축에 내적해 배율을 곱한다. 클릭은 카메라 평면에서 쏜 광선을 z = 0 바닥과 교차시켜 지도 좌표로 변환한다.
+RViz의 위에서 내려다보는 2D 뷰를 QPainter로 다시 구현했음. 카메라는 yaw·pitch·배율·초점을 갖는 2.5D 투영임. 화면 좌표는 초점에서의 변위를 카메라의 오른쪽·위쪽 축에 내적해 배율을 곱함. 클릭은 카메라 평면에서 쏜 광선을 z = 0 바닥과 교차시켜 지도 좌표로 변환함.
 
 | 입력 | 동작 |
 |---|---|
 | Shift + 드래그 | 궤도 회전. 픽셀당 0.006 rad, pitch 0.15 ~ π/2 |
-| 오른쪽·가운데 드래그, 추가 모드가 아닐 때 왼쪽 드래그 | 이동. 로봇 따라가기가 꺼진다 |
+| 오른쪽·가운데 드래그, 추가 모드가 아닐 때 왼쪽 드래그 | 이동. 로봇 따라가기가 꺼짐 |
 | 휠 | 한 칸에 ×1.12 또는 ×0.89. 18–540 px/m |
 | 추가 모드에서 왼쪽 누르기·드래그·놓기 | 경유점과 방향 |
 | `F` 버튼 (Follow robot) | 로봇 따라가기 켬·끔 |
 | `R` 버튼 (Reset camera) | 90 px/m, 원점, yaw 0, 바로 위(pitch π/2), 따라가기 끔 |
 
-그리는 순서와 색은 다음과 같다. 코드의 RGB 값을 16진수로 옮겼고, α는 0–255 불투명도다.
+그리는 순서와 색은 다음과 같음. 코드의 RGB 값을 16진수로 옮겼고, α는 0–255 불투명도임.
 
 | 순서 | 레이어 | 색·모양 |
 |---|---|---|
@@ -224,14 +224,14 @@ RViz의 위에서 내려다보는 2D 뷰를 QPainter로 다시 구현했다. 카
 | 9 | frontier 지역 경로 | <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#5fff98;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#5fff98` 3px 점선 |
 | 10 | 공간 분할 | 흰 6px(α135) 테두리 위에 검은 3.4px(α245) 선. 점은 4.5px 검은 점 |
 | 11 | 실제 footprint | <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(88 150 255 / 82%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#5896ff` α210 1.5px 대시. `base_footprint` 둘레 x ±0.10 m · y ±0.09 m |
-| 12 | 로봇 | 상자 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(205 209 214 / 51%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#cdd1d6` α130, 원기둥 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(182 188 196 / 47%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#b6bcc4` α120, 구 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(168 196 224 / 51%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#a8c4e0` α130, 바퀴·라이다 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(24 28 32 / 92%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#181c20` α235. 높이 있는 부품은 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(62 110 255 / 47%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#3e6eff` α120 대시로 바닥까지 내려긋는다 |
+| 12 | 로봇 | 상자 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(205 209 214 / 51%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#cdd1d6` α130, 원기둥 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(182 188 196 / 47%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#b6bcc4` α120, 구 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(168 196 224 / 51%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#a8c4e0` α130, 바퀴·라이다 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(24 28 32 / 92%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#181c20` α235. 높이 있는 부품은 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(62 110 255 / 47%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#3e6eff` α120 대시로 바닥까지 내려그음 |
 | 13 | 경유점 경로 | <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(255 210 64 / 90%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#ffd240` α230 2.5px 대시 꺾은선 |
 | 14 | 경유점 | 반지름 7px 원. 보통 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#ff6040;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#ff6040`, 고른 점 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#ffb400;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#ffb400` 3px. 0.22 m 방향 눈금과 번호 |
 | 15 | 조준 포즈 | <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#ffb400;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#ffb400` 화살표, 길이 0.22 m |
 | 16 | 원래 목표·알려진 목표 | <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#ff46d2;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#ff46d2` · <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#5fff98;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#5fff98` 화살표 |
 | 17 | TF | 프레임마다 0.18 m 축. X <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#e63c30;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#e63c30` · Y <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#50be60;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#50be60` · Z <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#3e6eff;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#3e6eff` 4px, 가운데 점 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(70 125 255 / 86%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#467dff` α220, 이름 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(255 214 102 / 90%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#ffd666` α230 |
 
-코스트맵은 비용을 다섯 구간으로 나눠 칠한다.
+코스트맵은 비용을 다섯 구간으로 나눠 칠함.
 
 | 비용 | 색 |
 |---|---|
@@ -242,9 +242,9 @@ RViz의 위에서 내려다보는 2D 뷰를 QPainter로 다시 구현했다. 카
 | 0 초과 | <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(184 160 232 / 57%);vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#b8a0e8` α145 |
 | 0 이하·미지 | 투명 |
 
-로봇 모형은 `/robot_description`의 URDF를 `QXmlStreamReader`로 읽어 만든다. 링크마다 `<visual>`을, 없으면 `<collision>`을 쓰고, 상자·원기둥·구·메시를 구분한다. 링크 위치는 TF에서, 없으면 조인트 사슬(32단까지)에서 얻는다. 이름에 `base_link`·`base_footprint`·`base_plate`, `wheel`·`tire`, `scan`·`lidar`·`lds`, `caster`가 들어간 프레임은 정해 둔 모양으로 그린다. STL 메시를 읽어 면을 그리는 코드도 있지만 상수 하나로 비활성화해 두었고, 현재는 기본 도형만 그린다.
+로봇 모형은 `/robot_description`의 URDF를 `QXmlStreamReader`로 읽어 만듦. 링크마다 `<visual>`을, 없으면 `<collision>`을 쓰고, 상자·원기둥·구·메시를 구분함. 링크 위치는 TF에서, 없으면 조인트 사슬(32단까지)에서 얻음. 이름에 `base_link`·`base_footprint`·`base_plate`, `wheel`·`tire`, `scan`·`lidar`·`lds`, `caster`가 들어간 프레임은 정해 둔 모양으로 그림. STL 메시를 읽어 면을 그리는 코드도 있지만 상수 하나로 비활성화해 두었고, 현재는 기본 도형만 그림.
 
-공간 분할 오버레이는 마커 이름공간 넷(`spatial_corridors`, `spatial_area_boxes`, `spatial_doors`, `spatial_labels`)만 받는다. 모든 마커로 만든 서명이 지난번과 같으면 변환을 다시 하지 않는다.
+공간 분할 오버레이는 마커 이름공간 넷(`spatial_corridors`, `spatial_area_boxes`, `spatial_doors`, `spatial_labels`)만 받음. 모든 마커로 만든 서명이 지난번과 같으면 변환을 다시 하지 않음.
 
 ### 오른쪽 패널 — NAVIGATION STATUS
 
@@ -258,11 +258,11 @@ RViz의 위에서 내려다보는 2D 뷰를 QPainter로 다시 구현했다. 카
 | Recovery | `idle` | `recovery_phase` | `/observation/runtime/summary` |
 | Frontier | `IDLE` | 단계, 반복 횟수 `#n`, 원래 목표가 알려졌으면 `known`, 남은 거리 `X.XX m`, 멈췄으면 `inactive` | `/frontier/status` |
 
-Motion은 도착(`goal_reached` 또는 `command_completed`)을 가장 먼저 본다. 정체와 막힘은 그다음이다. 라벨은 값이 바뀔 때만 다시 쓴다.
+Motion은 도착(`goal_reached` 또는 `command_completed`)을 가장 먼저 봄. 정체와 막힘은 그다음임. 라벨은 값이 바뀔 때만 다시 씀.
 
 ### 오른쪽 패널 — EVENTS / FEEDBACK
 
-한 줄에 `HH:mm:ss  <요약>` 형식이다. 줄바꿈을 지원하며, 100줄을 넘으면 오래된 줄부터 버리고, 새 줄이 추가되면 아래로 스크롤된다. 실행 관찰의 JSON 이벤트는 `event_type`, `runtime_state`, `action_status_label`, `goal i/n`, `blocked_context`, `recovery_phase`, `local_escape`, `recoveries n`을 세로 막대로 이어 한 줄로 축약한다.
+한 줄에 `HH:mm:ss  <요약>` 형식임. 줄바꿈을 지원하며, 100줄을 넘으면 오래된 줄부터 버리고, 새 줄이 추가되면 아래로 스크롤됨. 실행 관찰의 JSON 이벤트는 `event_type`, `runtime_state`, `action_status_label`, `goal i/n`, `blocked_context`, `recovery_phase`, `local_escape`, `recoveries n`을 세로 막대로 이어 한 줄로 축약함.
 
 | 이벤트 | 언제 |
 |---|---|
@@ -278,12 +278,12 @@ Motion은 도착(`goal_reached` 또는 `command_completed`)을 가장 먼저 본
 
 ### 오른쪽 패널 — JOYSTICK
 
-동그란 패드 하나와 `Linear X 0.000 m/s`, `Angular Z 0.000 rad/s` 두 줄로 구성된다. 패드는 기본 크기 168 × 168px이며 136 × 136px까지 줄어든다.
+동그란 패드 하나와 `Linear X 0.000 m/s`, `Angular Z 0.000 rad/s` 두 줄로 구성됨. 패드는 기본 크기 168 × 168px이며 136 × 136px까지 줄어듦.
 
-- 누른 점을 패드 중심에서의 변위로 바꾸고 반지름으로 나눈다. 길이가 1을 넘으면 1로 자른다. 0.05 안쪽은 0이다.
-- `linear.x = −n.y × 0.22`, `angular.z = −n.x × 1.8`이다. 위가 전진, 왼쪽이 반시계 회전이다. 두 최댓값과 주기는 노드 파라미터에서 온다.
-- 누르는 순간 명령 하나를 보내고, 드래그하는 동안 20 Hz 정밀 타이머로 발행한다. 받는 쪽은 최댓값으로 한 번 더 자르고, 유한하지 않은 값은 0으로 바꿔 `/cmd_vel`에 발행한다.
-- 놓을 때, 포인터가 패드를 벗어날 때, 패드가 꺼질 때, AI 모드로 바꿀 때, 창을 닫을 때, ROS를 멈출 때 0 Twist를 한 번 보낸다.
+- 누른 점을 패드 중심에서의 변위로 바꾸고 반지름으로 나눔. 길이가 1을 넘으면 1로 자름. 0.05 안쪽은 0임.
+- `linear.x = −n.y × 0.22`, `angular.z = −n.x × 1.8`임. 위가 전진, 왼쪽이 반시계 회전임. 두 최댓값과 주기는 노드 파라미터에서 옴.
+- 누르는 순간 명령 하나를 보내고, 드래그하는 동안 20 Hz 정밀 타이머로 발행함. 받는 쪽은 최댓값으로 한 번 더 자르고, 유한하지 않은 값은 0으로 바꿔 `/cmd_vel`에 발행함.
+- 놓을 때, 포인터가 패드를 벗어날 때, 패드가 꺼질 때, AI 모드로 바꿀 때, 창을 닫을 때, ROS를 멈출 때 0 Twist를 한 번 보냄.
 
 ```mermaid
 sequenceDiagram
@@ -305,7 +305,7 @@ sequenceDiagram
 
 ### MANUAL · AI 모드
 
-초기 상태는 MANUAL이다. 두 모드는 같은 장면을 쓰고, 옆 패널만 바뀐다. MANUAL은 왼쪽 268px·오른쪽 330px 패널을 펴고 AI 패널을 0으로 접는다. AI는 그 반대다. 폭은 230ms 동안 OutCubic 곡선으로 함께 움직이고, 0이 된 패널은 숨긴다. 애니메이션이 끝나면 창 크기와 위치를 원래대로 돌린다.
+초기 상태는 MANUAL임. 두 모드는 같은 장면을 쓰고, 옆 패널만 바뀜. MANUAL은 왼쪽 268px·오른쪽 330px 패널을 펴고 AI 패널을 0으로 접음. AI는 그 반대임. 폭은 230ms 동안 OutCubic 곡선으로 함께 움직이고, 0이 된 패널은 숨김. 애니메이션이 끝나면 창 크기와 위치를 원래대로 돌림.
 
 ```mermaid
 stateDiagram-v2
@@ -325,40 +325,40 @@ stateDiagram-v2
 
 ### AI 모드 — AI MISSION CONTROL
 
-운영자가 문장으로 지시하는 패널이다. 코드 주석에 따르면 [ros-rcs](/projects/ros-rcs/) 앱의 AI 패널을 Qt로 다시 구현한 것이다. 추천 문장도 그쪽에서 가져왔다. 패널은 문장을 직접 해석하지 않고 AI 명령 처리기에 그대로 넘긴 뒤 응답을 말풍선으로 보여준다.
+운영자가 문장으로 지시하는 패널임. 코드 주석에 따르면 [ros-rcs](/projects/ros-rcs/) 앱의 AI 패널을 Qt로 다시 구현한 것임. 추천 문장도 그쪽에서 가져왔음. 패널은 문장을 직접 해석하지 않고 AI 명령 처리기에 그대로 넘긴 뒤 응답을 말풍선으로 보여줌.
 
 | 자리 | 컨트롤 | 하는 일 |
 |---|---|---|
 | 머리 | `AI MISSION CONTROL` | 22px 제목 |
 | 머리 | 상태 배지 `OFFLINE`·`ONLINE` | 처리기 서비스가 준비됐는지 |
-| 머리 | `Clear` | 대화를 지우고 첫 안내 말풍선을 다시 넣는다 |
+| 머리 | `Clear` | 대화를 지우고 첫 안내 말풍선을 다시 넣음 |
 | 머리 | `⚙` | AI Connection Settings 대화상자 |
 | 요약 | 한 줄 | 로봇 ID, 기준 프레임, MCP 서비스(준비됐으면 `서비스 준비됨`, 아니면 서비스 이름), provider |
-| 도구 줄 | `맵에서 좌표 가져오기`와 버튼 다섯 | 장면의 상태를 그대로 쓴다. 아래 표 |
-| 추천 | `추천 AI Prompt` 버튼 둘 | 누르면 문장을 입력칸에 옮기고 초점을 준다. 바로 보내지는 않는다 |
+| 도구 줄 | `맵에서 좌표 가져오기`와 버튼 다섯 | 장면의 상태를 그대로 씀. 아래 표 |
+| 추천 | `추천 AI Prompt` 버튼 둘 | 누르면 문장을 입력칸에 옮기고 초점을 줌. 바로 보내지는 않음 |
 | 대화 | 말풍선 목록 | 머리줄 SYSTEM·YOU·provider. 최대 폭 680px, 내 말은 오른쪽. 텍스트 선택 가능 |
-| 입력 | 여러 줄 입력칸, 높이 92–112px | 서식 없는 글만 받는다 |
-| 보내기 | `Ollama에게 보내기` | 버튼 글자에 provider 이름이 들어간다 |
+| 입력 | 여러 줄 입력칸, 높이 92–112px | 서식 없는 글만 받음 |
+| 보내기 | `Ollama에게 보내기` | 버튼 글자에 provider 이름이 들어감 |
 
 | 도구 버튼 | 하는 일 |
 |---|---|
-| `초기 위치` | 왼쪽 `Init Pose`와 같다. 조준 포즈를 `/initialpose`로 발행 |
-| `목표` | 왼쪽 `Send`와 같다 |
-| `경유` | 조준 포즈를 경유점으로 추가한다. 편집이 잠겼으면 실행하지 않는다 |
-| `취소` | 주행을 취소하고 편집 잠금을 푼다. 위험 색 |
-| `지우기` | 조준 포즈와 경유점을 지운다 |
+| `초기 위치` | 왼쪽 `Init Pose`와 같음. 조준 포즈를 `/initialpose`로 발행 |
+| `목표` | 왼쪽 `Send`와 같음 |
+| `경유` | 조준 포즈를 경유점으로 추가함. 편집이 잠겼으면 실행하지 않음 |
+| `취소` | 주행을 취소하고 편집 잠금 해제. 위험 색 |
+| `지우기` | 조준 포즈와 경유점을 지움 |
 
-추천 문장은 둘이다. "로봇을 map 기준 x=0.00, y=0.00으로 보내줘."와 "주행을 취소해줘."이다. 입력칸의 자리표시 문장은 "활성 로봇에 대해 Ollama에게 물어보거나, 실행할 작업을 적어보세요."이다.
+추천 문장은 둘임. "로봇을 map 기준 x=0.00, y=0.00으로 보내줘."와 "주행을 취소해줘."임. 입력칸의 자리표시 문장은 "활성 로봇에 대해 Ollama에게 물어보거나, 실행할 작업을 적어보세요."임.
 
-말풍선은 셋으로 나뉜다.
+말풍선은 셋으로 나뉨.
 
 - **YOU** — 운영자가 보낸 문장.
-- **assistant** — 처리기의 응답. 머리에 `[amr-mcp-1 | NavigateToPose executed]`처럼 요청 ID와 명령 종류를 붙이고, 실행했으면 `executed`를 단다.
+- **assistant** — 처리기의 응답. 머리에 `[amr-mcp-1 | NavigateToPose executed]`처럼 요청 ID와 명령 종류를 붙이고, 실행했으면 `executed`를 붙임.
 - **SYSTEM** — 첫 안내, 연결 오류, 실패한 응답, 그리고 `/mcp/feedback`으로 온 주행 결과(`MCP EVENT` 머리).
 
-상태 배지는 주기적으로 폴링하지 않는다. 노드를 시작할 때, 보낼 때마다, 서비스 이름을 바꿀 때 서비스 준비 여부로 갱신하고, 응답이 오면 요청 ID가 있을 때 `ONLINE`으로 둔다. 보낼 때 서비스가 준비되지 않았으면 요청을 보내지 않고 "amr_mcp_server가 실행 중인지 확인하세요."라는 실패 말풍선을 바로 띄운다.
+상태 배지는 주기적으로 폴링하지 않음. 노드를 시작할 때, 보낼 때마다, 서비스 이름을 바꿀 때 서비스 준비 여부로 갱신하고, 응답이 오면 요청 ID가 있을 때 `ONLINE`으로 둠. 보낼 때 서비스가 준비되지 않았으면 요청을 보내지 않고 "amr_mcp_server가 실행 중인지 확인하세요."라는 실패 말풍선을 바로 띄움.
 
-AI Connection Settings 대화상자에는 칸이 넷 있다.
+AI Connection Settings 대화상자에는 칸이 넷 있음.
 
 | 칸 | 기본값 |
 |---|---|
@@ -367,11 +367,11 @@ AI Connection Settings 대화상자에는 칸이 넷 있다.
 | Robot ID | 기본 로봇 ID |
 | Default frame | `map` |
 
-`Apply`는 값을 저장하고(빈 칸은 기본값), 요약 줄을 갱신하고, 서비스 클라이언트를 새 이름으로 다시 만든 뒤 `MCP service 설정: <이름>` 말풍선을 남긴다. `Close`는 닫기만 한다.
+`Apply`는 값을 저장하고(빈 칸은 기본값), 요약 줄을 갱신하고, 서비스 클라이언트를 새 이름으로 다시 만든 뒤 `MCP service 설정: <이름>` 말풍선을 남김. `Close`는 닫기만 함.
 
 ### 색과 스타일
 
-전체가 어두운 테마 하나이고, 앱 전체에 QSS 한 벌을 적용한다. 글꼴은 "Noto Sans", "DejaVu Sans", sans-serif 13px이다. 버튼 색은 바탕 / 테두리 / 글자 순으로 적었다.
+전체가 어두운 테마 하나이고, 앱 전체에 QSS 한 벌을 적용함. 글꼴은 "Noto Sans", "DejaVu Sans", sans-serif 13px임. 버튼 색은 바탕 / 테두리 / 글자 순으로 적었음.
 
 | 요소 | 색 |
 |---|---|
@@ -394,7 +394,7 @@ AI Connection Settings 대화상자에는 칸이 넷 있다.
 | 말풍선 | SYSTEM <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#141c2b;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#141c2b` / <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#384a65;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#384a65`. YOU <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#122a23;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#122a23` / <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#2e8460;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#2e8460` / <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#e0fff0;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#e0fff0`. assistant <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#14203a;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#14203a` / <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#3d70d0;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#3d70d0` / <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#e2edff;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#e2edff`. 모서리 12px |
 | AI 입력·보내기 | 입력 바탕 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#03050b;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#03050b`, 테두리 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#2d62c8;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#2d62c8`(초점 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#4f8fb8;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#4f8fb8`). 보내기 <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#123d30;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#123d30` / <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#2a8565;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#2a8565` / <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#8ff3c8;vertical-align:middle;box-shadow:inset 0 0 0 1px rgb(128 128 128 / 40%)"></span>&nbsp;`#8ff3c8` |
 
-조이스틱 패드는 QSS가 아니라 직접 그린다.
+조이스틱 패드는 QSS가 아니라 직접 그림.
 
 | 부분 | 색 |
 |---|---|
@@ -407,7 +407,7 @@ AI Connection Settings 대화상자에는 칸이 넷 있다.
 
 ### 갱신 주기
 
-화면은 고정 프레임률로 돌지 않는다. 데이터 시그널이 오면 `update()`를 호출하고, 다시 그리기는 Qt가 모아서 처리한다.
+화면은 고정 프레임률로 돌지 않음. 데이터 시그널이 오면 `update()`를 호출하고, 다시 그리기는 Qt가 모아서 처리함.
 
 | 대상 | 주기 |
 |---|---|
@@ -447,11 +447,11 @@ flowchart LR
     SL -->|"발행·액션·서비스"| ROS
 ```
 
-`RosWorker`가 ROS 통신을 모두 맡는다. 노드와 `MultiThreadedExecutor`를 갖고 실행기를 `std::thread` 하나에서 돌린다. 콜백은 ROS 메시지를 Qt 값 타입으로 변환해 시그널로 내보낸다. 받는 위젯은 GUI 스레드에 있어서 Qt가 시그널을 큐로 전달한다. 조이스틱에서 `RosWorker`로 가는 연결은 처음부터 `Qt::QueuedConnection`으로 지정했다. `RosWorker`에는 시그널 26개와 공개 슬롯 11개가 있고, `MainWindow`가 `connect` 70번으로 전체를 이어준다.
+`RosWorker`가 ROS 통신을 모두 맡음. 노드와 `MultiThreadedExecutor`를 갖고 실행기를 `std::thread` 하나에서 돌림. 콜백은 ROS 메시지를 Qt 값 타입으로 변환해 시그널로 내보냄. 받는 위젯은 GUI 스레드에 있어서 Qt가 시그널을 큐로 전달함. 조이스틱에서 `RosWorker`로 가는 연결은 처음부터 `Qt::QueuedConnection`으로 지정했음. `RosWorker`에는 시그널 26개와 공개 슬롯 11개가 있고, `MainWindow`가 `connect` 70번으로 전체를 이어줌.
 
 ### 화면의 ROS 입출력
 
-토픽·액션·서비스 이름은 모두 노드 파라미터다. 파라미터는 36개이고 launch는 파라미터 파일 없이 기본값으로 실행한다.
+토픽·액션·서비스 이름은 모두 노드 파라미터임. 파라미터는 36개이고 launch는 파라미터 파일 없이 기본값으로 실행함.
 
 | 묶음 | 토픽 | 타입 | QoS |
 |---|---|---|---|
@@ -487,25 +487,25 @@ flowchart LR
 
 ## RViz 연결 — `amr_rviz`
 
-RViz2로 다루고 싶은 사용자를 위한 경량 경로다. `rviz.launch.py`가 `rviz_bridge` 노드와 `amr_light.rviz` 설정의 RViz2를 함께 실행한다.
+RViz2로 다루고 싶은 사용자를 위한 경량 경로임. `rviz.launch.py`가 `rviz_bridge` 노드와 `amr_light.rviz` 설정의 RViz2를 함께 실행함.
 
 | RViz 쪽 | 브리지가 하는 일 |
 |---|---|
-| `2D Goal Pose` 도구 → `/rviz/goal` (`PoseStamped`) | `/navigate_to_pose` 목표로 보낸다 |
-| `/rviz/goals` (`PoseArray`) | `/navigate_to_poses` 목표로 보낸다 |
-| 프레임이 비어 있음 | `map`으로 채운다 |
-| 시각이 0 | 현재 시각으로 채운다 |
-| 액션 서버 | 1초까지 기다린다 |
+| `2D Goal Pose` 도구 → `/rviz/goal` (`PoseStamped`) | `/navigate_to_pose` 목표로 보냄 |
+| `/rviz/goals` (`PoseArray`) | `/navigate_to_poses` 목표로 보냄 |
+| 프레임이 비어 있음 | `map`으로 채움 |
+| 시각이 0 | 현재 시각으로 채움 |
+| 액션 서버 | 1초까지 기다림 |
 
-`amr_light.rviz`는 위에서 내려다보는 직교 뷰 하나다. 격자, TF, 지도(`/map`, `/map_updates`), 추정 포즈(`/pose`), 전역 경로, 지역 경로를 보여주고, 도구는 초기 위치(`/initialpose`), 목표(`/rviz/goal`), 점 찍기(`/clicked_point`)다.
+`amr_light.rviz`는 위에서 내려다보는 직교 뷰 하나임. 격자, TF, 지도(`/map`, `/map_updates`), 추정 포즈(`/pose`), 전역 경로, 지역 경로를 보여주고, 도구는 초기 위치(`/initialpose`), 목표(`/rviz/goal`), 점 찍기(`/clicked_point`)임.
 
 ## MQTT 로봇 API — `amr_mqtt_server`
 
-로봇 측에서 도는 `mqtt_server` 노드 하나다. ROS 토픽을 MQTT로 내보내고, MQTT로 온 명령을 ROS 발행·서비스 호출·액션으로 변환한다. 클라이언트는 Eclipse Paho MQTT C의 동기 API다. 이 API는 ROS를 모르는 원격 앱과 로봇 사이의 계약이다.
+로봇 측에서 도는 `mqtt_server` 노드 하나임. ROS 토픽을 MQTT로 내보내고, MQTT로 온 명령을 ROS 발행·서비스 호출·액션으로 변환함. 클라이언트는 Eclipse Paho MQTT C의 동기 API임. 이 API는 ROS를 모르는 원격 앱과 로봇 사이의 계약임.
 
 ### 토픽 구조
 
-모든 토픽은 `<root>/<robot_id>/<이름>`이다. `root`의 기본값은 `/navigation`이다. 앞의 `/`는 하나로 맞추고 끝의 `/`는 제거한다. 로봇 ID는 `[A-Za-z0-9_-]+`만 허용한다.
+모든 토픽은 `<root>/<robot_id>/<이름>`임. `root`의 기본값은 `/navigation`임. 앞의 `/`는 하나로 맞추고 끝의 `/`는 제거함. 로봇 ID는 `[A-Za-z0-9_-]+`만 허용함.
 
 ```mermaid
 flowchart LR
@@ -521,9 +521,9 @@ flowchart LR
     ROOT --> RO["route/request → route/response"]
 ```
 
-- **텔레메트리는 두 갈래다.** `viz/<이름>`에는 JSON을 항상 보낸다. `telemetry/<이름>`에는 `rclcpp::Serialization`으로 만든 CDR 바이트를 보내는데, `mqtt.raw_telemetry_enabled`가 켜졌을 때만이다. 기본값은 꺼짐이다.
-- **QoS는 모두 0이다.** 텔레메트리·명령·서비스 셋을 따로 지정할 수 있지만 기본값은 모두 0이다. retained는 지도, `tf_static`, `robot_description` 셋뿐이다.
-- **간격은 엔드포인트마다 따로 제한한다.** 단조 시계의 ms 기준으로 마지막 발행 뒤 최소 간격을 지킨다.
+- **텔레메트리는 두 갈래임.** `viz/<이름>`에는 JSON을 항상 보냄. `telemetry/<이름>`에는 `rclcpp::Serialization`으로 만든 CDR 바이트를 보내는데, `mqtt.raw_telemetry_enabled`가 켜졌을 때만임. 기본값은 꺼짐임.
+- **QoS는 모두 0임.** 텔레메트리·명령·서비스 셋을 따로 지정할 수 있지만 기본값은 모두 0임. retained는 지도, `tf_static`, `robot_description` 셋뿐임.
+- **간격은 엔드포인트마다 따로 제한함.** 단조 시계의 ms 기준으로 마지막 발행 뒤 최소 간격을 지킴.
 
 ### 텔레메트리 (ROS → MQTT)
 
@@ -551,9 +551,9 @@ flowchart LR
 | `observation/runtime/summary` | `/observation/runtime/summary` | 200ms | JSON을 그대로 |
 | `observation/runtime/events` | `/observation/runtime/events` | 50ms | JSON을 그대로 |
 
-`map`은 처음 한 번만 보내고 retained로 남긴다. 계속 바뀌는 지도는 `temp_map/*` 두 엔드포인트로 흐른다.
+`map`은 처음 한 번만 보내고 retained로 남김. 계속 바뀌는 지도는 `temp_map/*` 두 엔드포인트로 흐름.
 
-JSON은 메시지 타입마다 `snprintf`로 직접 쓴다. 숫자는 소수 여섯 자리다. 쿼터니언이 있는 곳에는 `yaw`를 계산해 덧붙인다.
+JSON은 메시지 타입마다 `snprintf`로 직접 씀. 숫자는 소수 여섯 자리임. 쿼터니언이 있는 곳에는 `yaw`를 계산해 덧붙임.
 
 ```text
 PoseStamped      {"frame", "position":{x,y,z}, "orientation":{x,y,z,w,yaw}}
@@ -574,9 +574,9 @@ BatteryState     {"frame", "voltage", "current", "percentage", "power_supply_sta
                   "power_supply_health", "power_supply_technology", "present"}
 ```
 
-- 스캔의 무한대·NaN 거리는 `null`이 된다.
-- 배터리 `percentage`는 1 이하면 100을 곱하고, 유한하지 않으면 −1이다.
-- `String`으로 오는 JSON 토픽은 손대지 않고 넘긴다.
+- 스캔의 무한대·NaN 거리는 `null`이 됨.
+- 배터리 `percentage`는 1 이하면 100을 곱하고, 유한하지 않으면 −1임.
+- `String`으로 오는 JSON 토픽은 손대지 않고 넘김.
 
 ### 명령과 요청 (MQTT → ROS)
 
@@ -585,18 +585,18 @@ BatteryState     {"frame", "voltage", "current", "percentage", "power_supply_sta
 | `motion/command` | `{"linear":{x,y,z},"angular":{x,y,z}}` 또는 평평한 `linear_x` … `angular_z`. 첫 바이트가 `{`가 아니면 CDR `Twist`로 읽음 | `/cmd_vel` 발행 | 없음 |
 | `pose/set` | `request_id`, `frame` 또는 `frame_id`(기본 `map`), `x`, `y`, `yaw`, 선택 `covariance_x`·`covariance_y`·`covariance_yaw` | `/initialpose` 발행. 공분산 기본 0.25 · 0.25 · 0.0685 | `pose/result` |
 | `navigation/command` | `request_id`, `goal_poses[]` | `/navigate_to_poses` 목표 | `navigation/result`·`feedback`·`status` |
-| `navigation/cancel` | `request_id` | 진행 중인 목표 취소 | `navigation/result` |
+| `navigation/cancel` | `request_id` | 실행 중인 목표 취소 | `navigation/result` |
 | `map/save` | `request_id`, `basename` | 마지막 정제 지도를 PGM + YAML로 저장 | `map/result` |
 | `system/ping` | `request_id`, `sent_at_ms` | 없음 | `system/result` — `sent_at_ms`를 되돌리고 `bridge_time_ms`, `pong` 반환 |
 | `system/robot` | `request_id`, `robot_id` | 200ms 타이머가 토픽을 다시 구성하고 브로커에 재연결. 실패하면 되돌림 | `system/result` |
 | `segment/request` | `request_id`, `start`, `goal` | `/plan_segment` 비동기 호출 (서비스를 1초 기다림) | `segment/response` — 보냈다는 확인 |
 | `route/request` | `request_id`, `start`, `waypoints[]` | `/plan_route` 비동기 호출 | `route/response` — 보냈다는 확인 |
 
-응답은 모두 `request_id`, `success`, `message`를 갖는다. 필수 키가 없거나, 로봇 ID·파일 이름이 허용 문자를 벗어나면 `success: false`와 사유를 반환한다.
+응답은 모두 `request_id`, `success`, `message`를 가짐. 필수 키가 없거나, 로봇 ID·파일 이름이 허용 문자를 벗어나면 `success: false`와 사유를 반환함.
 
 ### 경로 주행 세션
 
-MQTT로 시작한 주행은 한 번에 하나다. 주행 중에 새 `navigation/command`가 오면 거절한다.
+MQTT로 시작한 주행은 한 번에 하나임. 주행 중에 새 `navigation/command`가 오면 거절함.
 
 ```mermaid
 sequenceDiagram
@@ -622,13 +622,13 @@ sequenceDiagram
     B->>C: 응답 토픽들
 ```
 
-- **피드백**은 `goal_id`(32자리 16진), `current_goal_index`, `goal_count`, `distance_remaining`, `number_of_recoveries`, `navigation_time`, `estimated_time_remaining`, `current_pose`다.
-- **상태**는 `status_list: [{goal_id, status}]`이고, MQTT로 시작한 목표가 살아 있는 동안만 보낸다.
-- **결과**의 `status_code`는 4 성공, 5 취소, 6 중단·기타다. `success`는 SUCCEEDED이고 `error_code`가 NONE일 때만 참이다. `error_msg`가 비면 메시지는 `succeeded`·`canceled`·`aborted`다.
+- **피드백**은 `goal_id`(32자리 16진), `current_goal_index`, `goal_count`, `distance_remaining`, `number_of_recoveries`, `navigation_time`, `estimated_time_remaining`, `current_pose`임.
+- **상태**는 `status_list: [{goal_id, status}]`이고, MQTT로 시작한 목표가 살아 있는 동안만 보냄.
+- **결과**의 `status_code`는 4 성공, 5 취소, 6 중단·기타임. `success`는 SUCCEEDED이고 `error_code`가 NONE일 때만 참임. `error_msg`가 비면 메시지는 `succeeded`·`canceled`·`aborted`임.
 
 ### 맵 저장
 
-`map/save`는 `temp_map/refined`로 들어온 마지막 지도를 파일 둘로 저장한다. 파일 이름은 `[A-Za-z0-9_.-]+`만 받고, 저장 폴더는 설정 파일의 `ros.save.directory`다. 폴더가 없으면 권한 0775로 생성한다.
+`map/save`는 `temp_map/refined`로 들어온 마지막 지도를 파일 둘로 저장함. 파일 이름은 `[A-Za-z0-9_.-]+`만 받고, 저장 폴더는 설정 파일의 `ros.save.directory`임. 폴더가 없으면 권한 0775로 생성함.
 
 | 파일 | 내용 |
 |---|---|
@@ -637,14 +637,14 @@ sequenceDiagram
 
 ### 연결과 수신
 
-- **연결.** 클라이언트 ID는 `<접두어>_<robot_id>`다. keep-alive 300초, clean session 꺼짐, 영속 저장 없음. 사용자 이름·비밀번호 설정 항목은 있다.
-- **재연결.** 발행과 폴링 전마다 연결을 확인한다. 끊겼으면 1초에 한 번까지만 재연결을 시도하고, 연결되면 명령 토픽을 다시 구독한다.
-- **발행.** 메시지를 보내고 완료를 1000ms까지 기다린다. 실패하면 끊긴 것으로 간주한다.
-- **수신.** 20ms 타이머가 한 번에 최대 8개 메시지를 꺼내 처리한다. 노드는 단일 스레드로 동작한다.
+- **연결.** 클라이언트 ID는 `<접두어>_<robot_id>`임. keep-alive 300초, clean session 꺼짐, 영속 저장 없음. 사용자 이름·비밀번호 설정 항목은 있음.
+- **재연결.** 발행과 폴링 전마다 연결을 확인함. 끊겼으면 1초에 한 번까지만 재연결을 시도하고, 연결되면 명령 토픽을 다시 구독함.
+- **발행.** 메시지를 보내고 완료를 1000ms까지 기다림. 실패하면 끊긴 것으로 간주함.
+- **수신.** 20ms 타이머가 한 번에 최대 8개 메시지를 꺼내 처리함. 노드는 단일 스레드로 동작함.
 
 ## AI 명령 처리기 — `amr_mcp_server`
 
-이 저장소의 MCP는 Mission/Command Processor다. Model Context Protocol이 아니다. JSON-RPC도, 도구 레지스트리도, stdio·SSE 전송도 없다. "도구"는 `RosToolExecutor`의 C++ 메서드다. README는 이를 예전의 TypeScript·WebSocket·MQTT 방식 설계와 비교한다. 현재 구조는 Node.js 런타임 없이 ROS 그래프 안에서 직접 토픽·액션·서비스를 호출하는 rclcpp 노드다.
+이 저장소의 MCP는 Mission/Command Processor임. Model Context Protocol이 아님. JSON-RPC도, 도구 레지스트리도, stdio·SSE 전송도 없음. "도구"는 `RosToolExecutor`의 C++ 메서드임. README는 이를 예전의 TypeScript·WebSocket·MQTT 방식 설계와 비교함. 현재 구조는 Node.js 런타임 없이 ROS 그래프 안에서 직접 토픽·액션·서비스를 호출하는 rclcpp 노드임.
 
 ### 인터페이스
 
@@ -673,7 +673,7 @@ string request_id
 string error_message
 ```
 
-요청 ID는 `amr-mcp-<n>`이다. 처리기는 요청을 받을 때마다 `chat.request`, 답할 때 `chat.response` 이벤트를 발행한다. 도구는 `navigate_to_pose.goal_response`, `navigate_to_pose.result`, `navigate_route.goal_response`, `navigate_route.result`, `cancel_navigation`, `set_initial_pose`, `send_motion_command`를 발행한다. 주행 결과는 `/mcp/feedback`에도 "NavigateToPose 주행 결과: 성공"처럼 한 줄로 나간다. 결과 문구는 성공·실패·취소·알 수 없음이다.
+요청 ID는 `amr-mcp-<n>`임. 처리기는 요청을 받을 때마다 `chat.request`, 답할 때 `chat.response` 이벤트를 발행함. 도구는 `navigate_to_pose.goal_response`, `navigate_to_pose.result`, `navigate_route.goal_response`, `navigate_route.result`, `cancel_navigation`, `set_initial_pose`, `send_motion_command`를 발행함. 주행 결과는 `/mcp/feedback`에도 "NavigateToPose 주행 결과: 성공"처럼 한 줄로 나감. 결과 문구는 성공·실패·취소·알 수 없음임.
 
 ```mermaid
 classDiagram
@@ -710,13 +710,13 @@ classDiagram
     AmrMcpNode *-- TopicSnapshot
     AmrMcpNode *-- OllamaClient
     AmrMcpNode *-- RosToolExecutor
-    PromptInterpreter ..> AiCommandType : 만든다
-    RosToolExecutor ..> AiCommandType : 실행한다
+    PromptInterpreter ..> AiCommandType : 생성
+    RosToolExecutor ..> AiCommandType : 실행
 ```
 
 ### 문장이 명령이 되는 길
 
-해석은 LLM이 아니라 규칙이 담당한다. 문장을 소문자로 변환하고, 아래 순서로 처음 일치하는 규칙 하나를 고른다.
+해석은 LLM이 아니라 규칙이 담당함. 문장을 소문자로 변환하고, 아래 순서로 처음 일치하는 규칙 하나를 고름.
 
 ```mermaid
 flowchart TD
@@ -750,20 +750,20 @@ flowchart TD
 | 7 | 상태, 요약, 배터리, 현재, 어때, 막힘, 장애물 | — | `RequestStatus` |
 | 8 | 어느 것도 아님 | — | `ChatOnly` → Ollama |
 
-좌표는 정규식으로 추출한다. 먼저 `x=1.0, y=0.5, yaw=0.0`처럼 키가 붙은 좌표를 문장에서 모두 찾는다. 대소문자는 가리지 않고 `yaw`는 생략할 수 있다. 키가 붙은 좌표가 하나도 없고 문장에 `x=`도 없으면, `1.0, 0.5` 같은 숫자 두세 개 묶음을 좌표로 인식한다. 취소 규칙이 맨 앞이라서, "목표 취소"처럼 이동 키워드 "목표"가 함께 있어도 취소가 먼저 일치한다.
+좌표는 정규식으로 추출함. 먼저 `x=1.0, y=0.5, yaw=0.0`처럼 키가 붙은 좌표를 문장에서 모두 찾음. 대소문자는 가리지 않고 `yaw`는 생략할 수 있음. 키가 붙은 좌표가 하나도 없고 문장에 `x=`도 없으면, `1.0, 0.5` 같은 숫자 두세 개 묶음을 좌표로 인식함. 취소 규칙이 맨 앞이라서, "목표 취소"처럼 이동 키워드 "목표"가 함께 있어도 취소가 먼저 일치함.
 
 ### 도구
 
 | 명령 | 문장 호출 | 하는 일 |
 |---|---|---|
-| `RequestStatus` | 예 | 스냅샷만으로 한국어 상태 보고를 만든다. 받은 적 없는 값은 "수신된 데이터 없음" |
-| `NavigateToPose` | 예 | `/navigate_to_pose` 목표. 프레임은 요청 값, yaw는 문장의 값 또는 0. 보내자마자 "목표 좌표로 이동 명령을 전송했습니다."로 답한다 |
+| `RequestStatus` | 예 | 스냅샷만으로 한국어 상태 보고를 만듦. 받은 적 없는 값은 "수신된 데이터 없음" |
+| `NavigateToPose` | 예 | `/navigate_to_pose` 목표. 프레임은 요청 값, yaw는 문장의 값 또는 0. 보내자마자 "목표 좌표로 이동 명령을 전송했습니다."로 답함 |
 | `NavigateRoute` | 예 | 좌표 2개 이상으로 `/navigate_to_poses` 목표 |
 | `CancelNavigation` | 예 | 두 액션 클라이언트의 목표를 모두 취소 |
 | `SetInitialPose` | 예 | `/initialpose` 발행, 공분산 0.25 · 0.25 · 0.0685 |
 | `SendMotionCommand` | 예 | 기본은 꺼짐. 켜면 속도를 제한해 발행하고, 500ms 뒤 0 Twist 발행 |
-| `SaveMap` | 예 | MQTT `map/save`로 저장하라는 안내 문장을 반환한다. 실제 저장은 MQTT `map/save` 명령이 맡는다 |
-| `ChatOnly` | 예 | Ollama에 질의하고 답을 텍스트로만 반환한다 |
+| `SaveMap` | 예 | MQTT `map/save`로 저장하라는 안내 문장을 반환함. 실제 저장은 MQTT `map/save` 명령이 맡음 |
+| `ChatOnly` | 예 | Ollama에 질의하고 답을 텍스트로만 반환함 |
 | `ChangeRobotId` | 아니오 | 요청을 확인했다는 문장만 |
 | `Unknown` | — | `ChatOnly`와 같이 Ollama로 전달 |
 
@@ -804,23 +804,23 @@ sequenceDiagram
     end
 ```
 
-`NavigateToPose` 도구는 목표를 보내고 바로 응답한다. 주행이 끝나기를 기다리지 않는다. 결과는 나중에 `/mcp/feedback`을 거쳐 같은 대화창에 시스템 말풍선으로 붙는다. 그동안 장면은 평소의 토픽으로 경로와 상태를 그린다.
+`NavigateToPose` 도구는 목표를 보내고 바로 응답함. 주행이 끝나기를 기다리지 않음. 결과는 나중에 `/mcp/feedback`을 거쳐 같은 대화창에 시스템 말풍선으로 붙음. 그동안 장면은 평소의 토픽으로 경로와 상태를 그림.
 
 ### 안전 장치
 
 | 장치 | 어떻게 |
 |---|---|
-| 규칙이 먼저 | `rule_based_first: true`. 규칙에 맞은 문장만 도구가 된다 |
-| LLM의 답은 실행하지 않는다 | Ollama의 답은 명령으로 해석하지 않고 텍스트로만 반환한다 |
-| 직접 속도 명령은 꺼 둔다 | `enable_direct_cmd_vel: false`. 그러면 "목표 좌표 기반 navigation 명령을 사용하세요"라고 답한다 |
-| 켜도 짧고 느리게 | 0.12 m/s · 0.8 rad/s로 제한하고, 500ms 뒤 0 Twist를 보낸다 |
-| 모르는 값은 모른다고 | 스냅샷에 없는 값은 "수신된 데이터 없음". LLM에도 스냅샷 한 줄만 전달한다 |
-| 서버가 없으면 보내지 않는다 | 액션 서버가 준비되지 않았으면 목표를 보내지 않고 오류 문장을 반환한다 |
-| 좌표가 없으면 움직이지 않는다 | 이동·경유·초기 위치에 좌표가 없으면 "목표 좌표 x/y를 찾지 못했습니다." 같은 오류 반환 |
-| 리허설 | `dry_run: true`면 로봇에 닿는 동작을 모두 건너뛰고 "dry_run 모드"라고 답한다 |
-| 화면 쪽 문 | 서비스가 준비되지 않았으면 화면이 요청을 보내지 않는다 |
+| 규칙이 먼저 | `rule_based_first: true`. 규칙에 맞은 문장만 도구가 됨 |
+| LLM의 답은 실행하지 않음 | Ollama의 답은 명령으로 해석하지 않고 텍스트로만 반환함 |
+| 직접 속도 명령은 꺼 둠 | `enable_direct_cmd_vel: false`. 그러면 "목표 좌표 기반 navigation 명령을 사용하세요"라고 답함 |
+| 켜도 짧고 느리게 | 0.12 m/s · 0.8 rad/s로 제한하고, 500ms 뒤 0 Twist를 보냄 |
+| 모르는 값은 모른다고 | 스냅샷에 없는 값은 "수신된 데이터 없음". LLM에도 스냅샷 한 줄만 전달함 |
+| 서버가 없으면 보내지 않음 | 액션 서버가 준비되지 않았으면 목표를 보내지 않고 오류 문장을 반환함 |
+| 좌표가 없으면 움직이지 않음 | 이동·경유·초기 위치에 좌표가 없으면 "목표 좌표 x/y를 찾지 못했습니다." 같은 오류 반환 |
+| 리허설 | `dry_run: true`면 로봇에 닿는 동작을 모두 건너뛰고 "dry_run 모드"라고 답함 |
+| 화면 쪽 문 | 서비스가 준비되지 않았으면 화면이 요청을 보내지 않음 |
 
-README의 안전 정책도 같은 원칙을 따른다. 내비게이션 액션을 직접 속도 명령보다 우선시하고, 모르거나 모호한 요청은 로봇 명령으로 실행하지 않는다.
+README의 안전 정책도 같은 원칙을 따름. 내비게이션 액션을 직접 속도 명령보다 우선시하고, 모르거나 모호한 요청은 로봇 명령으로 실행하지 않음.
 
 ### 로컬 LLM — Ollama
 
@@ -833,8 +833,8 @@ README의 안전 정책도 같은 원칙을 따른다. 내비게이션 액션을
 | 메시지 | system 하나 + user 하나 |
 | 응답 | 본문의 첫 `content` 문자열. 없으면 본문 전체 |
 
-user 메시지는 두 줄이다. 첫 줄은 스냅샷을 한 줄로 줄인 `topic snapshot: battery=…, pose=…, motion_active=…, blocked=…, runtime_state=…`이고, 둘째 줄이 `operator request: <문장>`이다.
+user 메시지는 두 줄임. 첫 줄은 스냅샷을 한 줄로 줄인 `topic snapshot: battery=…, pose=…, motion_active=…, blocked=…, runtime_state=…`이고, 둘째 줄이 `operator request: <문장>`임.
 
-system 메시지는 소스에 한국어로 하드코딩되어 있다. 요지는 다음과 같다. ROS 2 Humble AMR의 운영 보조로서 한국어로 짧게 답한다. 로봇 명령은 허용된 명령 틀 안에서만 판단한다. 좌표는 별도 언급이 없으면 map 프레임이다. 불확실한 좌표나 위험한 직접 속도 명령은 거절하고 확인을 구한다. 상태 질문에는 주어진 스냅샷으로만 답하고 센서 값이나 토픽 상태를 지어내지 않는다.
+system 메시지는 소스에 한국어로 하드코딩되어 있음. 요지는 다음과 같음. ROS 2 Humble AMR의 운영 보조로서 한국어로 짧게 답함. 로봇 명령은 허용된 명령 틀 안에서만 판단함. 좌표는 별도 언급이 없으면 map 프레임임. 불확실한 좌표나 위험한 직접 속도 명령은 거절하고 확인을 구함. 상태 질문에는 주어진 스냅샷으로만 답하고 센서 값이나 토픽 상태를 지어내지 않음.
 
-JSON 라이브러리는 쓰지 않는다. 요청 본문은 문자열을 이어 붙여 만들고, 응답은 첫 `"content"`를 찾아 이스케이프를 풀며 읽는다. 오류는 curl의 오류 문장이나 `Ollama HTTP status <코드>`로 돌아와, 화면에 "Ollama 응답을 가져오지 못했습니다: …" 시스템 말풍선으로 표시된다. README에 따르면 Ollama가 꺼져 있어도 상태·취소·초기 위치·좌표 이동은 규칙으로 그대로 응답한다.
+JSON 라이브러리는 쓰지 않음. 요청 본문은 문자열을 이어 붙여 만들고, 응답은 첫 `"content"`를 찾아 이스케이프를 풀며 읽음. 오류는 curl의 오류 문장이나 `Ollama HTTP status <코드>`로 돌아와, 화면에 "Ollama 응답을 가져오지 못했습니다: …" 시스템 말풍선으로 표시됨. README에 따르면 Ollama가 꺼져 있어도 상태·취소·초기 위치·좌표 이동은 규칙으로 그대로 응답함.

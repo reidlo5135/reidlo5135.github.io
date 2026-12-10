@@ -54,7 +54,7 @@ The GUI (res_app) talks to three kinds of server. The only address baked into th
 | `artifacts` | Artifacts, versions, provenance, releases, drift | 14 |
 | `worlds` | SLAM maps, annotation versions, baking 3D worlds, glb | 11 |
 | `system` | The server's own `/healthz` | 1 |
-| `configuration` · `res-db` · `gateway-db` | Validate the environment at boot · RES DB pool · read-only pool for VRR's run database | – |
+| `configuration` · `res-db` · VRR DB | Validate the environment at boot · RES DB pool · read-only pool for VRR's run database | – |
 | VRR client · `addressing` · `errors` · `openapi` | The only place that knows VRR's HTTP shape · address assembly · error catalogue · API document | – |
 
 ### API surface
@@ -109,7 +109,7 @@ These are held in the process, not in the database.
 
 - **Registry cache.** Reloaded every 30 s, and immediately after a registration or retirement. A failed reload keeps the previous answer: a database blip must not make the whole fleet look like it vanished.
 - **Per-robot observations.** Health, the last time it answered (`lastSeenAt`), which path shape its VRR speaks (robot-prefixed, legacy bare, or unknown), the identity observation, and configuration authority (FREE · HELD · UNKNOWN).
-- A `robot_gateway_observation` table exists for these, but only as schema; nothing writes it yet. The runtime serves the same values from memory.
+- A robot observation table exists for these, but only as schema; nothing writes it yet. The runtime serves the same values from memory.
 
 ## ERD
 
@@ -118,7 +118,7 @@ The RES DB is the only database this server can write. All 13 tables in the ship
 ```mermaid
 erDiagram
     robot ||--o{ robot_prior_identity : "former names"
-    robot ||--o| robot_gateway_observation : "last observation (unused)"
+    robot ||--o| robot_observation : "last observation (unused)"
     robot ||--o{ artifact_release : "release target"
     robot ||--o{ artifact_version_provenance : "measured on"
     artifact ||--o{ artifact_version : "versions"
@@ -149,12 +149,9 @@ erDiagram
         text reason
         timestamptz recorded_at
     }
-    robot_gateway_observation {
+    robot_observation["robot runtime observation"] {
         text robot_id PK, FK
         text declared_robot_id
-        text gateway_instance_id
-        text gateway_commit
-        bool gateway_dirty
         text map_name
         timestamptz observed_at
         timestamptz last_reachable_at
@@ -205,7 +202,6 @@ erDiagram
         bigserial provenance_id PK
         text artifact_id FK
         int version FK
-        text gateway_run_id "one row per run per version"
         text robot_id FK
         timestamptz run_started_at
         timestamptz run_ended_at
@@ -419,7 +415,7 @@ sequenceDiagram
         opt 404 — older build
             API->>VRR: GET /v1/api/robot/identity (bare path)
         end
-        VRR-->>API: robot_id · gateway_instance_id · config authority
+        VRR-->>API: robot_id · VRR instance ID · config authority
         API->>API: judge CONFIRMED / ASSUMED / CONFLICT across the fleet
     end
 ```
@@ -433,7 +429,7 @@ The 409 code is picked by constraint name: `res_robot_already_registered`, `res_
 - **The cache reloads right after a registration.** A card that appears 30 s later reads as a failed registration.
 - **Identity is judged fleet-wide.** Two VRRs claiming the same name each look perfectly consistent on their own; only the pair reveals it. So both sides of a duplicate go into CONFLICT, including the one whose registry entry agrees. Reasons rank `duplicate_declaration` → `stale_identity` (declaring a former name) → `declared_mismatch`.
 - **Liveness is polled.** The failure that matters most, the whole robot controller PC going dark, produces no message at all; only an unanswered probe reveals it. Any HTTP status, even a 404, means the process is up. Only silence counts as a failure, and it takes two in a row for OFFLINE. A card that flickers is a card nobody trusts.
-- **Path shapes differ by VRR build.** Newer builds put the robot's name in the path; older ones do not. The server learns which one each VRR speaks while probing, and forgets it when `gateway_instance_id` changes, since a new process may be a different build.
+- **Path shapes differ by VRR build.** Newer builds put the robot's name in the path; older ones do not. The server learns which one each VRR speaks while probing, and forgets it when the VRR instance ID changes, since a new process may be a different build.
 - **Discovery only runs when asked, over a narrow range.** A management plane that sweeps the network on a timer is something to argue about with a security team every year, and adding a robot is rare. The range is limited to /22–/30 (the README measured 3.2 s for 254 hosts and 12.9 s for 1022). And only a person's registration admits a robot to the fleet, so a simulator someone starts at the next desk cannot walk in on its own and land in the fleet statistics.
 
 ### 2. Fleet home — snapshot and activity feed
@@ -500,7 +496,7 @@ sequenceDiagram
     and Stream
         GUI->>WS: open WebSocket (expected robot_id = registered id from the snapshot)
         GUI->>WS: op subscribe (map · costmap · pose · plan · scan · odom …)
-        WS-->>GUI: op subscribed (robot_id · gateway_instance_id)
+        WS-->>GUI: op subscribed (robot_id · VRR instance ID)
         alt robot_id differs
             GUI->>GUI: close the socket for good, show an address error
         else Same robot
@@ -515,7 +511,7 @@ sequenceDiagram
 **Why it is built this way**
 
 - **Identity is checked again on the stream.** The server's identity check asks over HTTP, so a registration with only the WebSocket address wrong gets past it. The GUI therefore compares the `robot_id` in the `subscribed` ack. If it differs, no retry will change the answer, so the socket is closed for good. Every frame's `robot_id` is also compared at one dispatch point, and a stranger's frame is dropped before any store sees it.
-- **`gateway_instance_id` names the VRR process.** If it changes across a reconnect, VRR restarted while the GUI was away, and the GUI lets go of that robot's session state (such as a run it believed was in progress).
+- **The VRR instance ID names the VRR process.** If it changes across a reconnect, VRR restarted while the GUI was away, and the GUI lets go of that robot's session state (such as a run it believed was in progress).
 
 ### 4. Missions — AMR goal and AGV route run
 
@@ -679,7 +675,7 @@ sequenceDiagram
     C->>API: GET /v1/api/fleet/robots/:robotId/drift
     API->>VRR: GET /v1/api/navigation/configuration/fingerprint
     alt No answer
-        API-->>C: 503 res_gateway_silent
+        API-->>C: 503 VRR silent
     else Answer
         API->>DB: latest APPLIED release per artifact (DISTINCT ON)
         API->>API: compare plugin_id · fingerprint pairs per role
@@ -706,7 +702,7 @@ sequenceDiagram
 - Every error leaves through one global filter (`@Catch()`) in the same shape: `{ error, message, detail, source, request_id }`.
 - `error` is a catalogue code. There are 36: five shared, unprefixed codes spelled the same as VRR's (`not_found`, `method_not_allowed`, `invalid_request_body`, `invalid_parameter`, `internal_error`) and 31 RES-specific `res_` codes. The code alone tells a client which server to ask about it.
 - The catalogue holds the status, the fixed wording and the `source`; a call site holds only the code and a `detail` that is true of that one occurrence. A code that is not in the catalogue is a type error and does not compile.
-- `source` says where to look: the request, RES itself, VRR, the robot, or infrastructure. It is what lets the GUI tell apart two 503s: `res_gateway_silent` (VRR did not answer) and `res_gateway_database_unavailable` (VRR's run database could not be reached).
+- `source` says where to look: the request, RES itself, VRR, the robot, or infrastructure. It is what lets the GUI tell apart two 503s: VRR silent (VRR did not answer) and VRR run database unavailable (VRR's run database could not be reached).
 - Postgres unique violations (23505) are turned into catalogue codes by constraint name. An unanticipated constraint still answers a catalogued code rather than a 500, with the constraint name in `detail`. A foreign-key violation (23503) when recording an artifact version's provenance or release answers "robot not registered" if the constraint name contains `robot`, otherwise "version not found".
 - An unhandled exception returns only `500 internal_error` and a `request_id`. The stack goes to the log under the same `request_id`.
 - Errors Nest raises on its own (an unknown path, an unreadable body) are reshaped too. Left alone, their `error` field holds an HTTP phrase such as "Not Found" that looks like a code and matches none.
@@ -740,8 +736,8 @@ stateDiagram-v2
 ### Failure modes
 
 - **RES DB.** If the registry cannot be read at boot, the server does not start: serving an empty fleet looks exactly like a fleet that is switched off. A failed periodic reload keeps the previous answer.
-- **VRR's run database.** Without a read-only account configured, only fleet history and statistics answer `503 res_gateway_database_unavailable`; everything else runs. That beats a server that refuses to start over a missing statistics account. The connection uses an account granted SELECT only, and the session also sets `default_transaction_read_only=on` and a statement timeout.
-- **VRR.** A silent VRR leaves an OFFLINE card and no further calls. A direct query such as drift answers `503 res_gateway_silent`. Probes go to every robot concurrently, so one dark robot's timeout (2 s) never delays the report on the others.
+- **VRR's run database.** Without a read-only account configured, only fleet history and statistics answer 503 (VRR run database unavailable); everything else runs. That beats a server that refuses to start over a missing statistics account. The connection uses an account granted SELECT only, and the session also sets `default_transaction_read_only=on` and a statement timeout.
+- **VRR.** A silent VRR leaves an OFFLINE card and no further calls. A direct query such as drift answers 503 (VRR silent). Probes go to every robot concurrently, so one dark robot's timeout (2 s) never delays the report on the others.
 - **Environment.** If validation fails at boot, the server logs one line and exits with code 1.
 
 ### GUI side (summary of the state and exception spec)
@@ -760,7 +756,7 @@ The `docs/06` state and exception spec, in the parent repository, covers the GUI
 - Authentication and sessions.
 - A health transition log (`robot_health_event`) and alerting. When it is built, it is to record transitions, not a sample every 5 s.
 - DEGRADED and INOPERATIVE health, and dependency reporting from VRR's `/healthz`. The reader exists but is not wired into the probe, so every card's dependency list is empty ("not reported", not "nothing is wrong").
-- Persisting `robot_gateway_observation`.
+- Persisting the robot observation table.
 - Periodic drift checks, payload validation, an approval step.
 - Artifact and release screens in the GUI, and glb loading in the GUI.
 - `@res/world-builder`'s builder-version constant is kept in sync by hand and has fallen behind the package version; `world_id` is computed from that constant.

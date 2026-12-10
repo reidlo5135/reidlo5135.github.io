@@ -1,6 +1,6 @@
 ---
 title: "ros-mqtt-bridge · 설계 · 통신 규약"
-summary: 브리지가 ROS 그래프에서 무엇을 찾아 어떤 규칙으로 MQTT와 연결하는지, MQTT 위로는 무엇이 어떤 형태로 오가는지 정리한 페이지. 탐색 루프, 방향별 바인딩 규칙, 토픽 템플릿, 직렬화, 서비스 봉투, 바인딩 수명, 파라미터, 클래스 구조, DFD, 오류 처리를 다룬다.
+summary: 브리지가 ROS 그래프에서 무엇을 찾아 어떤 규칙으로 MQTT와 연결하는지, MQTT 위로는 무엇이 어떤 형태로 오가는지 정리한 페이지. 탐색 루프, 방향별 바인딩 규칙, 토픽 템플릿, 직렬화, 서비스 봉투, 바인딩 수명, 파라미터, 클래스 구조, DFD, 오류 처리를 다룸.
 period: 2026-04
 role: 단독 설계·구현 (탐색·바인딩 규칙·MQTT 통신 규약)
 kind: personal
@@ -13,9 +13,9 @@ parent: ros-mqtt-bridge
 tab: 설계 · 통신 규약
 ---
 
-`dynamic_bridge` 노드는 고정된 publisher나 subscriber를 하나도 갖지 않는다. 주기마다 ROS 그래프를 읽고, 그때 보이는 토픽과 서비스에 맞춰 ROS 엔티티와 MQTT 구독을 생성하고 제거한다. 이 페이지는 그 판단 규칙과 MQTT 위로 오가는 바이트 구조를 정리한다. 패키지의 역할은 [개요](/projects/ros-mqtt-bridge/)에 있다.
+`dynamic_bridge` 노드는 고정된 publisher나 subscriber를 하나도 갖지 않음. 주기마다 ROS 그래프를 읽고, 그때 보이는 토픽과 서비스에 맞춰 ROS 엔티티와 MQTT 구독을 생성하고 제거함. 이 페이지는 그 판단 규칙과 MQTT 위로 오가는 바이트 구조를 정리함. 패키지의 역할은 [개요](/projects/ros-mqtt-bridge/)에 있음.
 
-기준은 `ros_mqtt_bridge` 0.1.0의 코드(단일 커밋, `bb27d90`)다. README와 코드가 다른 부분은 코드를 따랐다.
+기준은 `ros_mqtt_bridge` 0.1.0의 코드(단일 커밋, `bb27d90`)임. README와 코드가 다른 부분은 코드를 따랐음.
 
 ## 한눈에
 
@@ -24,26 +24,26 @@ tab: 설계 · 통신 규약
 | 노드 | `dynamic_bridge` 하나. 실행 파일도 같은 이름 하나 |
 | 브리지 방향 | 4개. ROS 토픽 → MQTT, MQTT → ROS 토픽, MQTT → ROS 서비스 요청, ROS 서비스 응답 → MQTT |
 | 탐색 | ROS 그래프 폴링. 기본 2.0초마다, 노드가 뜰 때 한 번 더 |
-| 토픽 페이로드 | ROS 직렬화 바이트(CDR) 그대로. JSON이 아니다 |
-| 서비스 페이로드 | UTF-8 JSON 봉투 안에 base64로 감싼 직렬화 바이트. `request_id`로 요청과 응답을 짝짓는다 |
+| 토픽 페이로드 | ROS 직렬화 바이트(CDR) 그대로. JSON이 아님 |
+| 서비스 페이로드 | UTF-8 JSON 봉투 안에 base64로 감싼 직렬화 바이트. `request_id`로 요청과 응답을 짝지음 |
 | MQTT | paho-mqtt, MQTT 3.1.1, TCP. 기본 QoS 1, retain 끔 |
 | 파라미터 | 19개 (토픽 쪽 15, 서비스 쪽 4) |
 | 클래스 | 5개. 바인딩 데이터클래스 3개, 브리지 2개 |
-| 사용자 정의 메시지 | 0개. 타입은 런타임에 이름으로 불러온다 |
+| 사용자 정의 메시지 | 0개. 타입은 런타임에 이름으로 불러옴 |
 | 코드 | `bridge/topic.py` 565줄, `bridge/service.py` 382줄, `main.py` 34줄 |
 
 ## 탐색 루프
 
 ### 한 번의 스캔
 
-타이머가 `_refresh_bindings`를 호출한다. 주기는 `scan_period_sec`이고 기본값은 2.0초다. 생성자 끝에서도 한 번 바로 호출한다.
+타이머가 `_refresh_bindings`를 호출함. 주기는 `scan_period_sec`이고 기본값은 2.0초임. 생성자 끝에서도 한 번 바로 호출함.
 
-1. `get_topic_names_and_types()`로 모든 토픽과 타입을 조회한다.
-2. 토픽마다 필터링 규칙을 적용하고 타입이 정확히 하나인지 확인한다.
-3. 해당 토픽의 publisher 정보와 subscriber 정보를 읽고 브리지 자신의 엔드포인트를 제외한다.
-4. 외부 publisher가 있으면 ROS → MQTT 목록에, 외부 subscriber가 있으면 MQTT → ROS 목록에 넣는다. ROS 쪽 QoS도 이때 결정한다.
-5. 두 목록을 현재 바인딩과 동기화한다.
-6. 서비스 쪽도 같은 작업을 `get_service_names_and_types()`로 수행한다.
+1. `get_topic_names_and_types()`로 모든 토픽과 타입을 조회함.
+2. 토픽마다 필터링 규칙을 적용하고 타입이 정확히 하나인지 확인함.
+3. 해당 토픽의 publisher 정보와 subscriber 정보를 읽고 브리지 자신의 엔드포인트를 제외함.
+4. 외부 publisher가 있으면 ROS → MQTT 목록에, 외부 subscriber가 있으면 MQTT → ROS 목록에 넣음. ROS 쪽 QoS도 이때 결정함.
+5. 두 목록을 현재 바인딩과 동기화함.
+6. 서비스 쪽도 같은 작업을 `get_service_names_and_types()`로 수행함.
 
 ```mermaid
 flowchart TB
@@ -77,13 +77,13 @@ flowchart TB
     PER --> R1 --> R2 --> SV
 ```
 
-### 외부 엔드포인트만 센다
+### 외부 엔드포인트만 셈
 
-"외부"는 노드 이름과 네임스페이스가 브리지 자신과 다른 엔드포인트다. 브리지가 만든 subscription과 publisher도 그래프에 그대로 보인다. 이것까지 세면 바인딩이 자기 자신 때문에 살아남는다. 브리지의 subscription을 subscriber로 치면 반대 방향 바인딩이 생기고, 그 바인딩의 publisher가 다시 첫 바인딩을 붙잡는다. 외부 노드가 모두 떠나도 둘 다 사라지지 않는다. 그래서 스캔은 엔드포인트 목록에서 브리지 자신을 먼저 제외한다.
+"외부"는 노드 이름과 네임스페이스가 브리지 자신과 다른 엔드포인트임. 브리지가 만든 subscription과 publisher도 그래프에 그대로 보임. 이것까지 세면 바인딩이 자기 자신 때문에 살아남음. 브리지의 subscription을 subscriber로 치면 반대 방향 바인딩이 생기고, 그 바인딩의 publisher가 다시 첫 바인딩을 붙잡음. 외부 노드가 모두 떠나도 둘 다 사라지지 않음. 그래서 스캔은 엔드포인트 목록에서 브리지 자신을 먼저 제외함.
 
-### 서비스는 이름으로만 고른다
+### 서비스는 이름으로만 고름
 
-서비스는 서버가 외부 노드인지 따로 확인하지 않는다. 그래프에 보이고, 이름 규칙을 통과하며, 타입이 하나면 바인딩한다. 브리지 자신의 서비스는 이름 규칙에서 빠진다. 브리지 노드 이름(네임스페이스 포함)으로 시작하는 서비스는 모두 건너뛴다.
+서비스는 서버가 외부 노드인지 따로 확인하지 않음. 그래프에 보이고, 이름 규칙을 통과하며, 타입이 하나면 바인딩함. 브리지 자신의 서비스는 이름 규칙에서 빠짐. 브리지 노드 이름(네임스페이스 포함)으로 시작하는 서비스는 모두 건너뜀.
 
 ## 바인딩 규칙
 
@@ -96,9 +96,9 @@ flowchart TB
 | MQTT → ROS 서비스 요청 | 서비스가 그래프에 보임 | `create_client` (기본 QoS) | 요청 템플릿 토픽을 subscribe (연결돼 있을 때) | 서비스 이름, 요청 MQTT 토픽 두 곳 |
 | ROS 서비스 응답 → MQTT | 위 요청의 호출이 끝남 | 같은 client의 future | 응답 템플릿 토픽에 publish | 위 서비스 바인딩을 사용 |
 
-네 방향 모두 앞에 공통 조건이 붙는다. 이름이 필터링 규칙을 통과해야 하고, 해당 이름에 타입이 정확히 하나여야 한다.
+네 방향 모두 앞에 공통 조건이 붙음. 이름이 필터링 규칙을 통과해야 하고, 해당 이름에 타입이 정확히 하나여야 함.
 
-MQTT → ROS 바인딩은 MQTT 토픽을 키로 둔다. 메시지가 도착하면 그 MQTT 토픽 이름으로 바로 조회한다. 서비스 바인딩도 요청 토픽을 키로 한 번 더 등록해 같은 방식으로 조회한다.
+MQTT → ROS 바인딩은 MQTT 토픽을 키로 둠. 메시지가 도착하면 그 MQTT 토픽 이름으로 바로 조회함. 서비스 바인딩도 요청 토픽을 키로 한 번 더 등록해 같은 방식으로 조회함.
 
 ### 필터링 순서
 
@@ -112,7 +112,7 @@ MQTT → ROS 바인딩은 MQTT 토픽을 키로 둔다. 메시지가 도착하�
 | 서비스 | 3 | 이름에 `/_action/`이 포함됨 | 코드에 고정 |
 | 서비스 | 4 | `excluded_service_prefixes`의 접두사로 시작 | `/_` |
 
-이름 규칙을 통과하면 타입 수를 확인한다. 0개면 조용히 건너뛰고, 2개 이상이면 경고를 남기고 건너뛴다. 스캔마다 다시 판단한다.
+이름 규칙을 통과하면 타입 수를 확인함. 0개면 조용히 건너뛰고, 2개 이상이면 경고를 남기고 건너뜀. 스캔마다 다시 판단함.
 
 ```mermaid
 flowchart TB
@@ -171,13 +171,13 @@ flowchart TB
 
 ### 한 토픽에 두 방향 — echo 막기
 
-`/cmd_vel`처럼 외부 publisher와 외부 subscriber가 둘 다 있는 토픽은 바인딩 두 개를 갖는다. 두 바인딩은 MQTT 주소가 다르다. 나가는 쪽은 `bridge/ros/cmd_vel`, 들어오는 쪽은 `bridge/mqtt/cmd_vel`이다.
+`/cmd_vel`처럼 외부 publisher와 외부 subscriber가 둘 다 있는 토픽은 바인딩 두 개를 가짐. 두 바인딩은 MQTT 주소가 다름. 나가는 쪽은 `bridge/ros/cmd_vel`, 들어오는 쪽은 `bridge/mqtt/cmd_vel`임.
 
-주소가 같다면 브리지가 MQTT로 발행한 메시지를 브리지 자신의 MQTT 구독이 다시 받아 ROS로 되돌린다. 방향마다 접두사를 나눠 나가는 메시지가 들어오는 구독에 닿지 않게 했다. README와 CHANGELOG는 ROS 토픽 이름을 MQTT에 1:1로 쓰지 않고 템플릿으로 바꾸는 이유로 이 echo 루프를 든다.
+주소가 같다면 브리지가 MQTT로 발행한 메시지를 브리지 자신의 MQTT 구독이 다시 받아 ROS로 되돌림. 방향마다 접두사를 나눠 나가는 메시지가 들어오는 구독에 닿지 않게 했음. README와 CHANGELOG는 ROS 토픽 이름을 MQTT에 1:1로 쓰지 않고 템플릿으로 바꾸는 이유로 이 echo 루프를 듦.
 
 ### QoS 맞추기
 
-ROS 쪽 QoS는 파라미터가 아니라 그래프에서 결정한다. 스캔이 읽은 외부 엔드포인트의 QoS를 모아 바인딩마다 프로필 하나를 만든다. history는 언제나 KEEP_LAST다. depth는 10과 KEEP_LAST인 엔드포인트들의 depth 가운데 큰 값이다.
+ROS 쪽 QoS는 파라미터가 아니라 그래프에서 결정함. 스캔이 읽은 외부 엔드포인트의 QoS를 모아 바인딩마다 프로필 하나를 만듦. history는 언제나 KEEP_LAST임. depth는 10과 KEEP_LAST인 엔드포인트들의 depth 가운데 큰 값임.
 
 | 정책 | ROS → MQTT (브리지의 subscription) | MQTT → ROS (브리지의 publisher) |
 | --- | --- | --- |
@@ -185,13 +185,13 @@ ROS 쪽 QoS는 파라미터가 아니라 그래프에서 결정한다. 스캔이
 | reliability | 하나라도 BEST_EFFORT면 BEST_EFFORT, 아니면 RELIABLE | 하나라도 RELIABLE이면 RELIABLE, 아니면 BEST_EFFORT |
 | durability | 하나라도 VOLATILE이면 VOLATILE, 아니면 TRANSIENT_LOCAL | 하나라도 TRANSIENT_LOCAL이면 TRANSIENT_LOCAL, 아니면 VOLATILE |
 
-subscription은 모든 publisher와 호환되는 가장 느슨한 쪽을 고르고, publisher는 모든 subscriber를 만족하는 가장 엄격한 쪽을 고른다. publisher가 모두 TRANSIENT_LOCAL이면 subscription도 TRANSIENT_LOCAL이 되어 latched 토픽의 마지막 메시지를 받는다.
+subscription은 모든 publisher와 호환되는 가장 느슨한 쪽을 고르고, publisher는 모든 subscriber를 만족하는 가장 엄격한 쪽을 고름. publisher가 모두 TRANSIENT_LOCAL이면 subscription도 TRANSIENT_LOCAL이 되어 latched 토픽의 마지막 메시지를 받음.
 
-바인딩은 생성 시점의 프로필을 보관한다. 스캔마다 새로 계산한 프로필과 `(history, depth, reliability, durability)` 네 값을 비교하고, 다르면 바인딩을 다시 만든다. MQTT 쪽 QoS는 이와 별개로 `mqtt_qos` 하나다.
+바인딩은 생성 시점의 프로필을 보관함. 스캔마다 새로 계산한 프로필과 `(history, depth, reliability, durability)` 네 값을 비교하고, 다르면 바인딩을 다시 만듦. MQTT 쪽 QoS는 이와 별개로 `mqtt_qos` 하나임.
 
 ## MQTT 토픽 템플릿
 
-MQTT 토픽 이름은 파라미터로 받은 템플릿 문자열에서 나온다.
+MQTT 토픽 이름은 파라미터로 받은 템플릿 문자열에서 나옴.
 
 | 파라미터 | 기본값 | 예 |
 | --- | --- | --- |
@@ -207,9 +207,9 @@ MQTT 토픽 이름은 파라미터로 받은 템플릿 문자열에서 나온다
 | `{service}` | 서비스 이름 전체 | 서비스 |
 | `{service_trimmed}` | 맨 앞 `/`를 뗀 서비스 이름 | 서비스 |
 
-- 치환은 Python `str.format`을 사용한다. 치환 후 `//`가 남지 않을 때까지 `/` 하나로 줄인다. 그래서 `bridge/ros/{topic}`으로 써도 `bridge/ros//cmd_vel`이 아니라 `bridge/ros/cmd_vel`이 된다.
-- 맨 앞 `/`만 떼므로 네임스페이스의 슬래시는 그대로 남아 MQTT 토픽 계층이 된다.
-- 서비스 템플릿에서는 `{topic}`·`{topic_trimmed}`도 서비스 이름으로 채워진다.
+- 치환은 Python `str.format`을 사용함. 치환 후 `//`가 남지 않을 때까지 `/` 하나로 줄임. 그래서 `bridge/ros/{topic}`으로 써도 `bridge/ros//cmd_vel`이 아니라 `bridge/ros/cmd_vel`이 됨.
+- 맨 앞 `/`만 떼므로 네임스페이스의 슬래시는 그대로 남아 MQTT 토픽 계층이 됨.
+- 서비스 템플릿에서는 `{topic}`·`{topic_trimmed}`도 서비스 이름으로 채워짐.
 
 ```mermaid
 flowchart LR
@@ -243,18 +243,18 @@ flowchart LR
 
 ### 토픽 — 바이트 그대로
 
-ROS → MQTT 쪽은 subscription 콜백이 받은 메시지 객체를 `rclpy.serialization.serialize_message`로 직렬화해 바이트로 만든다. 그 바이트가 그대로 MQTT 페이로드가 되며, 앞에 타입이나 헤더를 붙이지 않는다.
+ROS → MQTT 쪽은 subscription 콜백이 받은 메시지 객체를 `rclpy.serialization.serialize_message`로 직렬화해 바이트로 만듦. 그 바이트가 그대로 MQTT 페이로드가 되며, 앞에 타입이나 헤더를 붙이지 않음.
 
-MQTT → ROS 쪽은 페이로드를 `deserialize_message(bytes, 메시지 타입)`으로 메시지 객체로 복원한 뒤 바인딩의 publisher로 발행한다.
+MQTT → ROS 쪽은 페이로드를 `deserialize_message(bytes, 메시지 타입)`으로 메시지 객체로 복원한 뒤 바인딩의 publisher로 발행함.
 
-메시지 타입 클래스는 `rosidl_runtime_py.utilities`의 `get_message`가 `geometry_msgs/msg/Twist` 같은 타입 문자열에서 불러온다. 서비스는 `get_service`로 같은 작업을 한다. `rosidl_runtime_py`는 이 타입 로딩에만 사용하며, 메시지를 dict·JSON·YAML로 변환하는 기능은 쓰지 않는다.
+메시지 타입 클래스는 `rosidl_runtime_py.utilities`의 `get_message`가 `geometry_msgs/msg/Twist` 같은 타입 문자열에서 불러옴. 서비스는 `get_service`로 같은 작업을 함. `rosidl_runtime_py`는 이 타입 로딩에만 사용하며, 메시지를 dict·JSON·YAML로 변환하는 기능은 쓰지 않음.
 
-- 브리지는 메시지 필드를 들여다보지 않는다. 그래서 어떤 타입이든 같은 코드로 옮긴다. 사용자 정의 메시지도 해당 패키지가 브리지 실행 환경에 설치되어 있으면 그대로 동작한다.
-- MQTT 쪽 소비자는 같은 직렬화 규약을 알아야 한다. README에는 같은 브리지나 같은 직렬화 계약을 이해하는 소비자와 함께 사용하라고 안내되어 있다.
+- 브리지는 메시지 필드를 들여다보지 않음. 그래서 어떤 타입이든 같은 코드로 옮김. 사용자 정의 메시지도 해당 패키지가 브리지 실행 환경에 설치되어 있으면 그대로 동작함.
+- MQTT 쪽 소비자는 같은 직렬화 규약을 알아야 함. README에는 같은 브리지나 같은 직렬화 계약을 이해하는 소비자와 함께 사용하라고 안내되어 있음.
 
 ### 서비스 — JSON 봉투 안의 base64
 
-서비스는 요청과 응답을 짝지어야 한다. 그래서 직렬화 바이트를 그대로 보내지 않고 UTF-8 JSON 봉투에 넣는다. 바이트는 JSON 문자열에 들어가도록 base64로 인코딩한다. 봉투에는 `request_id`가 함께 실린다.
+서비스는 요청과 응답을 짝지어야 함. 그래서 직렬화 바이트를 그대로 보내지 않고 UTF-8 JSON 봉투에 넣음. 바이트는 JSON 문자열에 들어가도록 base64로 인코딩함. 봉투에는 `request_id`가 함께 실림.
 
 ```mermaid
 flowchart LR
@@ -295,7 +295,7 @@ flowchart LR
 
 ### 요청 봉투 (MQTT → 브리지)
 
-요청 토픽 `bridge/service/request/<서비스 이름>`에 다음과 같은 JSON을 보낸다. 예시는 README의 것이다.
+요청 토픽 `bridge/service/request/<서비스 이름>`에 다음과 같은 JSON을 보냄. 예시는 README의 것임.
 
 ```json
 {
@@ -308,14 +308,14 @@ flowchart LR
 | 필드 | 타입 | 필수 | 규칙 |
 | --- | --- | --- | --- |
 | `request_id` | string | 예 | 앞뒤 공백을 자른 뒤 비어 있으면 `request_id is required` 오류 |
-| `service_type` | string | 아니오 | 없으면 바인딩의 타입으로 본다. 있으면 바인딩의 타입과 같아야 하고, 다르면 `service_type mismatch` 오류 |
+| `service_type` | string | 아니오 | 없으면 바인딩의 타입으로 봄. 있으면 바인딩의 타입과 같아야 하고, 다르면 `service_type mismatch` 오류 |
 | `payload_base64` | string | 예 | 서비스 `Request`를 직렬화한 바이트의 base64. 비어 있으면 `payload_base64 is required` 오류 |
 
-필드를 확인한 뒤 `client.service_is_ready()`를 검사한다. 서버가 아직 준비되지 않았으면 `service is not ready` 오류를 반환한다.
+필드를 확인한 뒤 `client.service_is_ready()`를 검사함. 서버가 준비되지 않았으면 `service is not ready` 오류를 반환함.
 
 ### 응답 봉투 (브리지 → MQTT)
 
-응답 토픽 `bridge/service/response/<서비스 이름>`으로 발행된다.
+응답 토픽 `bridge/service/response/<서비스 이름>`으로 발행됨.
 
 ```json
 {
@@ -337,13 +337,13 @@ flowchart LR
 | `payload_base64` | string | 서비스 `Response` 직렬화 바이트의 base64. 실패면 빈 문자열 |
 | `error` | string | 실패면 예외 메시지, 성공이면 빈 문자열 |
 
-봉투는 `json.dumps` 후 UTF-8로 인코딩한다. publish의 QoS와 retain은 토픽과 같은 `mqtt_qos`, `mqtt_retain`이다.
+봉투는 `json.dumps` 후 UTF-8로 인코딩함. publish의 QoS와 retain은 토픽과 같은 `mqtt_qos`, `mqtt_retain`임.
 
 ### `request_id`로 짝짓기
 
-- 브리지는 대기 중인 요청을 담는 표를 따로 두지 않는다. `call_async`가 반환한 future에 완료 콜백을 등록할 때 `request_id`와 바인딩을 람다의 기본 인자로 묶는다. 응답이 오면 그 값을 응답 봉투에 다시 넣는다.
-- `call_async`는 블로킹하지 않으므로 같은 서비스에 여러 요청이 동시에 걸려 있을 수 있다. 요청마다 자기 `request_id`를 들고 간다.
-- 응답 토픽은 서비스마다 하나다. 같은 서비스를 호출하는 요청자는 같은 응답 토픽을 구독하고, 자기 `request_id`에 해당하는 응답만 고른다. `request_id`가 겹치지 않게 관리하는 일은 요청자 몫이다.
+- 브리지는 대기 중인 요청을 담는 표를 따로 두지 않음. `call_async`가 반환한 future에 완료 콜백을 등록할 때 `request_id`와 바인딩을 람다의 기본 인자로 묶음. 응답이 오면 그 값을 응답 봉투에 다시 넣음.
+- `call_async`는 블로킹하지 않으므로 같은 서비스에 여러 요청이 동시에 걸려 있을 수 있음. 요청마다 자기 `request_id`를 들고 감.
+- 응답 토픽은 서비스마다 하나임. 같은 서비스를 호출하는 요청자는 같은 응답 토픽을 구독하고, 자기 `request_id`에 해당하는 응답만 고름. `request_id`가 겹치지 않게 관리하는 일은 요청자 몫임.
 
 ```mermaid
 sequenceDiagram
@@ -358,7 +358,7 @@ sequenceDiagram
     C->>B: publish bridge/service/request/example_service, 요청 봉투
     B->>P: on_message
     P->>S: handle_mqtt_message
-    Note over S: 요청 토픽 레지스트리에서 바인딩을 찾는다
+    Note over S: 요청 토픽 레지스트리에서 바인딩 조회
     S->>S: json.loads, 필드 확인, service_is_ready
     alt 검증 통과
         S->>S: b64decode, deserialize_message
@@ -375,19 +375,19 @@ sequenceDiagram
         S-->>P: True
     end
     B->>C: 응답 봉투
-    Note over C: 자기 request_id인 응답만 고른다
+    Note over C: 자기 request_id인 응답만 선택
 ```
 
 ## 바인딩 수명
 
 ### 두 단계 맞추기
 
-스캔이 만든 목록과 현재 바인딩을 두 단계로 동기화한다. 토픽 두 방향과 서비스가 같은 방식이다.
+스캔이 만든 목록과 현재 바인딩을 두 단계로 동기화함. 토픽 두 방향과 서비스가 같은 방식임.
 
-1. 현재 바인딩을 순회하며 이번 목록에 없거나 타입이 달라진 것을 제거한다. 토픽은 QoS가 달라져도 제거한다.
-2. 목록에 있는데 레지스트리에 없는 것을 새로 만든다.
+1. 현재 바인딩을 순회하며 이번 목록에 없거나 타입이 달라진 것을 제거함. 토픽은 QoS가 달라져도 제거함.
+2. 목록에 있는데 레지스트리에 없는 것을 새로 만듦.
 
-따라서 타입이나 QoS가 바뀐 바인딩은 한 스캔 안에서 제거됐다가 새 값으로 다시 생성된다. 외부 노드가 떠난 토픽의 바인딩은 다음 스캔에서 정리된다.
+따라서 타입이나 QoS가 바뀐 바인딩은 한 스캔 안에서 제거됐다가 새 값으로 다시 생성됨. 외부 노드가 떠난 토픽의 바인딩은 다음 스캔에서 정리됨.
 
 | 바인딩 | 만들 때 | 지울 때 |
 | --- | --- | --- |
@@ -395,7 +395,7 @@ sequenceDiagram
 | MQTT → ROS | `get_message` → `create_publisher` → 등록 → 연결돼 있으면 MQTT subscribe | 빼기 → 연결돼 있으면 MQTT unsubscribe → `destroy_publisher` |
 | 서비스 | `get_service` → `create_client` → 서비스 이름·요청 토픽 두 곳에 등록 → 연결돼 있으면 subscribe | 두 곳에서 빼기 → 연결돼 있으면 unsubscribe → `destroy_client` |
 
-생성하고 제거할 때마다 info 로그를 한 줄씩 남긴다. 예를 들면 `Bound ROS->MQTT ...`, `Removed MQTT->ROS binding ...`이다.
+생성하고 제거할 때마다 info 로그를 한 줄씩 남김. 예를 들면 `Bound ROS->MQTT ...`, `Removed MQTT->ROS binding ...`임.
 
 ```mermaid
 stateDiagram-v2
@@ -415,9 +415,9 @@ stateDiagram-v2
     }
 ```
 
-안쪽의 구독 상태는 MQTT를 구독하는 바인딩(MQTT → ROS, 서비스)에만 있다. ROS → MQTT 바인딩은 MQTT에 publish만 한다.
+안쪽의 구독 상태는 MQTT를 구독하는 바인딩(MQTT → ROS, 서비스)에만 있음. ROS → MQTT 바인딩은 MQTT에 publish만 함.
 
-노드를 종료할 때 `destroy_node`는 서비스 바인딩을 하나씩 제거한다. 그다음 MQTT 루프를 멈추고 연결을 끊는다. 남은 토픽 바인딩의 rclpy 엔티티는 `Node.destroy_node`가 정리한다.
+노드를 종료할 때 `destroy_node`는 서비스 바인딩을 하나씩 제거함. 그다음 MQTT 루프를 멈추고 연결을 끊음. 남은 토픽 바인딩의 rclpy 엔티티는 `Node.destroy_node`가 정리함.
 
 ### MQTT 연결과 다시 구독
 
@@ -426,13 +426,13 @@ stateDiagram-v2
 | 프로토콜 | MQTT 3.1.1, TCP |
 | client id | `mqtt_client_id`, 기본 `ros_mqtt_dynamic_bridge` |
 | clean session | `mqtt_clean_session`, 기본 true |
-| 인증 | `mqtt_username`이 비어 있지 않을 때만 사용자 이름·비밀번호를 설정한다 |
-| 연결 | `connect_async` 후 `loop_start`. 생성자는 연결을 기다리지 않는다 |
+| 인증 | `mqtt_username`이 비어 있지 않을 때만 사용자 이름·비밀번호를 설정함 |
+| 연결 | `connect_async` 후 `loop_start`. 생성자는 연결을 기다리지 않음 |
 | 재연결 간격 | 1–10초 (`reconnect_delay_set`) |
-| paho 버전 | `CallbackAPIVersion`이 있으면 VERSION1 콜백을 선택한다. paho 1.x와 2.x에서 같은 콜백 시그니처를 사용한다 |
+| paho 버전 | `CallbackAPIVersion`이 있으면 VERSION1 콜백을 선택함. paho 1.x와 2.x에서 같은 콜백 시그니처를 사용함 |
 | QoS·retain | 모든 subscribe·publish에 `mqtt_qos`(1)·`mqtt_retain`(false) |
 
-생성자는 연결을 기다리지 않고 첫 스캔을 실행한다. 이때 아직 연결 전이면 바인딩은 MQTT 구독을 건너뛴다. 연결이 되면 `on_connect`가 현재 등록된 MQTT → ROS 토픽과 서비스 요청 토픽을 전부 다시 구독한다. 재연결 때도 같다.
+생성자는 연결을 기다리지 않고 첫 스캔을 실행함. 이때 연결 전이면 바인딩은 MQTT 구독을 건너뜀. 연결이 되면 `on_connect`가 현재 등록된 MQTT → ROS 토픽과 서비스 요청 토픽을 전부 다시 구독함. 재연결 때도 같음.
 
 ```mermaid
 stateDiagram-v2
@@ -452,7 +452,7 @@ stateDiagram-v2
 
 ## 파라미터
 
-19개 모두 생성자에서 한 번 읽는다. 토픽 쪽 15개는 `DynamicBridge`가, 서비스 쪽 4개는 `DynamicServiceBridge`가 같은 노드에 선언한다. `params/bridge.yaml`의 값은 코드 기본값과 같고, 최상위 키는 노드 이름 `dynamic_bridge`다.
+19개 모두 생성자에서 한 번 읽음. 토픽 쪽 15개는 `DynamicBridge`가, 서비스 쪽 4개는 `DynamicServiceBridge`가 같은 노드에 선언함. `params/bridge.yaml`의 값은 코드 기본값과 같고, 최상위 키는 노드 이름 `dynamic_bridge`임.
 
 | 파라미터 | 타입 | 기본값 | 뜻 |
 | --- | --- | --- | --- |
@@ -470,11 +470,11 @@ stateDiagram-v2
 | `mqtt_to_ros_template` | string | `bridge/mqtt/{topic_trimmed}` | MQTT 토픽 → ROS 토픽 이름 |
 | `mqtt_to_ros_service_request_template` | string | `bridge/service/request/{service_trimmed}` | 서비스 요청 MQTT 토픽 |
 | `ros_to_mqtt_service_response_template` | string | `bridge/service/response/{service_trimmed}` | 서비스 응답 MQTT 토픽 |
-| `include_hidden_topics` | bool | `false` | false면 `/_`로 시작하는 토픽을 건너뛴다 |
-| `excluded_topics` | string[] | `/parameter_events`, `/rosout` | 이름이 정확히 같은 토픽을 건너뛴다 |
-| `excluded_prefixes` | string[] | `/_` | 이 접두사로 시작하는 토픽을 건너뛴다 |
-| `excluded_services` | string[] | `/parameter_events`, `/dynamic_bridge/` 아래 파라미터 서비스 6개 | 이름이 정확히 같은 서비스를 건너뛴다 |
-| `excluded_service_prefixes` | string[] | `/_` | 이 접두사로 시작하는 서비스를 건너뛴다 |
+| `include_hidden_topics` | bool | `false` | false면 `/_`로 시작하는 토픽을 건너뜀 |
+| `excluded_topics` | string[] | `/parameter_events`, `/rosout` | 이름이 정확히 같은 토픽을 건너뜀 |
+| `excluded_prefixes` | string[] | `/_` | 이 접두사로 시작하는 토픽을 건너뜀 |
+| `excluded_services` | string[] | `/parameter_events`, `/dynamic_bridge/` 아래 파라미터 서비스 6개 | 이름이 정확히 같은 서비스를 건너뜀 |
+| `excluded_service_prefixes` | string[] | `/_` | 이 접두사로 시작하는 서비스를 건너뜀 |
 
 ## 클래스 구조
 
@@ -549,10 +549,10 @@ classDiagram
     DynamicServiceBridge ..> DynamicBridge : node, lock, getter 3개
 ```
 
-- `DynamicBridge`는 rclpy `Node`이고 MQTT 클라이언트를 하나 가진다. 토픽 두 방향을 직접 맡는다. 메서드 27개와 내부 콜백 함수 1개로 구성된다.
-- `DynamicServiceBridge`는 Node가 아닌 일반 클래스다. 같은 노드, 같은 MQTT 클라이언트, 같은 `RLock`, 그리고 MQTT QoS·retain·연결 여부를 읽는 getter 세 개를 생성자로 받는다. 메서드는 15개다.
-- 바인딩 세 종류는 `dataclass(slots=True)`다. 각자 rclpy 핸들 하나(`Subscription`, `Publisher`, `Client`)와 직렬화에 쓸 타입 클래스를 들고 있다.
-- MQTT 메시지는 `DynamicBridge`가 먼저 받아 서비스 쪽에 넘긴다. 서비스 요청 토픽이면 서비스 쪽이 처리하고 `True`를 반환한다. 아니면 MQTT → ROS 바인딩에서 찾는다. 어느 쪽에도 없는 토픽은 무시한다.
+- `DynamicBridge`는 rclpy `Node`이고 MQTT 클라이언트를 하나 가짐. 토픽 두 방향을 직접 맡음. 메서드 27개와 내부 콜백 함수 1개로 구성됨.
+- `DynamicServiceBridge`는 Node가 아닌 일반 클래스임. 같은 노드, 같은 MQTT 클라이언트, 같은 `RLock`, 그리고 MQTT QoS·retain·연결 여부를 읽는 getter 세 개를 생성자로 받음. 메서드는 15개임.
+- 바인딩 세 종류는 `dataclass(slots=True)`임. 각자 rclpy 핸들 하나(`Subscription`, `Publisher`, `Client`)와 직렬화에 쓸 타입 클래스를 들고 있음.
+- MQTT 메시지는 `DynamicBridge`가 먼저 받아 서비스 쪽에 넘김. 서비스 요청 토픽이면 서비스 쪽이 처리하고 `True`를 반환함. 아니면 MQTT → ROS 바인딩에서 찾음. 어느 쪽에도 없는 토픽은 무시함.
 
 ### 스레드와 잠금
 
@@ -561,14 +561,14 @@ classDiagram
 | executor 스레드 (`MultiThreadedExecutor`, 기본 스레드 수) | 스캔 타이머, ROS subscription 콜백(→ MQTT publish), 서비스 응답 완료 콜백(→ MQTT publish) |
 | paho 네트워크 스레드 (`loop_start`) | `on_connect`(다시 구독), `on_disconnect`, `on_message`(→ ROS publish, `call_async`) |
 
-- 콜백 그룹은 따로 지정하지 않았다. 타이머, subscription, client가 모두 노드의 기본 그룹에 속한다.
-- 레지스트리 dict 네 개는 `RLock` 하나로 보호한다. 서비스 쪽도 같은 잠금을 받아 쓴다. 잠금은 dict를 읽고 쓰는 동안만 잡으며, ROS 엔티티를 생성·제거하거나 MQTT를 호출하는 동안에는 잡지 않는다.
+- 콜백 그룹은 따로 지정하지 않았음. 타이머, subscription, client가 모두 노드의 기본 그룹에 속함.
+- 레지스트리 dict 네 개는 `RLock` 하나로 보호함. 서비스 쪽도 같은 잠금을 받아 씀. 잠금은 dict를 읽고 쓰는 동안만 잡으며, ROS 엔티티를 생성·제거하거나 MQTT를 호출하는 동안에는 잡지 않음.
 
 ## DFD
 
 ### 레벨 0
 
-시스템은 노드 하나다. 외부에는 ROS 2 그래프, MQTT 브로커(와 그 너머의 MQTT 클라이언트), 파라미터 파일을 지정하는 운영자가 있다.
+시스템은 노드 하나임. 외부에는 ROS 2 그래프, MQTT 브로커(와 그 너머의 MQTT 클라이언트), 파라미터 파일을 지정하는 운영자가 있음.
 
 ```mermaid
 flowchart LR
@@ -593,7 +593,7 @@ flowchart LR
 
 ### 레벨 1
 
-DB나 파일에 쓰는 것은 없다. 저장소는 모두 프로세스 메모리의 dict이고, 읽는 파일은 파라미터 YAML 하나다.
+DB나 파일에 쓰는 것은 없음. 저장소는 모두 프로세스 메모리의 dict이고, 읽는 파일은 파라미터 YAML 하나임.
 
 ```mermaid
 flowchart TB
@@ -645,25 +645,25 @@ flowchart TB
 
 | 상황 | 동작 | 로그 |
 | --- | --- | --- |
-| 타입을 불러올 수 없음 (그 메시지 패키지가 브리지 환경에 없음) | 그 바인딩만 만들지 않는다. 아무것도 남기지 않으므로 다음 스캔에 다시 시도한다 | warning |
-| 한 이름에 타입이 둘 이상 | 그 이름을 건너뛴다. 이미 있던 바인딩은 다음 맞추기에서 제거한다 | warning, 스캔마다 |
-| MQTT → ROS 페이로드를 역직렬화하지 못함 | 그 메시지를 버린다 | error |
-| ROS → MQTT 직렬화나 publish에서 예외 | 그 메시지를 버린다 | error |
-| MQTT publish·subscribe 결과 코드가 성공이 아님 | 기록하고 넘어간다 | warning |
-| 등록되지 않은 MQTT 토픽에서 메시지가 옴 | 무시한다 | 없음 |
-| 서비스 요청 봉투가 틀림, 서비스가 준비 안 됨 | `success: false`와 `error`를 담은 응답 봉투를 보낸다 | 없음. 봉투로 알린다 |
-| 서비스 호출 결과에서 예외, 응답 직렬화 실패 | 같은 실패 응답 봉투를 보낸다 | 없음. 봉투로 알린다 |
-| 브로커 접속 거절 (`on_connect` rc 0 아님) | 연결 플래그를 내린다 | error |
-| 브로커 연결이 끊김 | ROS → MQTT 메시지는 버리고 쌓아 두지 않는다. 서비스 응답은 보내지 않는다. 스캔은 계속 돌며 바인딩을 생성·제거하되 MQTT 구독과 해지는 건너뛴다. 다시 연결되면 전부 다시 구독한다 | 예상 밖 끊김 warning, 응답을 보내지 못할 때 warning |
+| 타입을 불러올 수 없음 (그 메시지 패키지가 브리지 환경에 없음) | 그 바인딩만 만들지 않음. 아무것도 남기지 않으므로 다음 스캔에 다시 시도함 | warning |
+| 한 이름에 타입이 둘 이상 | 그 이름을 건너뜀. 이미 있던 바인딩은 다음 맞추기에서 제거함 | warning, 스캔마다 |
+| MQTT → ROS 페이로드를 역직렬화하지 못함 | 그 메시지를 버림 | error |
+| ROS → MQTT 직렬화나 publish에서 예외 | 그 메시지를 버림 | error |
+| MQTT publish·subscribe 결과 코드가 성공이 아님 | 기록하고 넘어감 | warning |
+| 등록되지 않은 MQTT 토픽에서 메시지가 옴 | 무시함 | 없음 |
+| 서비스 요청 봉투가 틀림, 서비스가 준비 안 됨 | `success: false`와 `error`를 담은 응답 봉투를 보냄 | 없음. 봉투로 알림 |
+| 서비스 호출 결과에서 예외, 응답 직렬화 실패 | 같은 실패 응답 봉투를 보냄 | 없음. 봉투로 알림 |
+| 브로커 접속 거절 (`on_connect` rc 0 아님) | 연결 플래그를 내림 | error |
+| 브로커 연결이 끊김 | ROS → MQTT 메시지는 버리고 쌓아 두지 않음. 서비스 응답은 보내지 않음. 스캔은 계속 돌며 바인딩을 생성·제거하되 MQTT 구독과 해지는 건너뜀. 다시 연결되면 전부 다시 구독함 | 예상 밖 끊김 warning, 응답을 보내지 못할 때 warning |
 
-- 예외 처리 블록은 8곳이다. 서비스 요청 처리에서 명시적으로 발생시키는 오류는 4가지(`request_id` 없음, `payload_base64` 없음, 타입 불일치, 서비스 준비 안 됨)다.
-- 로그 호출은 26곳이다. info 9, warning 13, error 3, warn 1이다. 런치 파일이 `output="screen"`으로 실행하므로 모두 화면에 출력된다.
+- 예외 처리 블록은 8곳임. 서비스 요청 처리에서 명시적으로 발생시키는 오류는 4가지(`request_id` 없음, `payload_base64` 없음, 타입 불일치, 서비스 준비 안 됨)임.
+- 로그 호출은 26곳임. info 9, warning 13, error 3, warn 1임. 런치 파일이 `output="screen"`으로 실행하므로 모두 화면에 출력됨.
 
 ## 규약이 다루는 범위
 
 | 항목 | 동작 |
 | --- | --- |
-| 토픽 페이로드 | 직렬화 바이트만 간다. 받는 쪽은 토픽마다 타입을 알고 읽는다 |
-| 액션 | 이름에 `/_action/`이 포함된 서비스는 건너뛴다 |
-| 브로커 연결 | TCP로 붙고, 사용자 이름·비밀번호는 선택으로 받는다 |
-| 대상 선택 | 그래프에서 찾은 대상 가운데 제외 목록과 제외 접두사에 걸린 것을 뺀다 |
+| 토픽 페이로드 | 직렬화 바이트만 감. 받는 쪽은 토픽마다 타입을 알고 읽음 |
+| 액션 | 이름에 `/_action/`이 포함된 서비스는 건너뜀 |
+| 브로커 연결 | TCP로 붙고, 사용자 이름·비밀번호는 선택으로 받음 |
+| 대상 선택 | 그래프에서 찾은 대상 가운데 제외 목록과 제외 접두사에 걸린 것을 뺌 |

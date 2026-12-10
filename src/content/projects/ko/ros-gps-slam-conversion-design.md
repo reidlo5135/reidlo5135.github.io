@@ -1,6 +1,6 @@
 ---
 title: "ros-gps-slam-conversion · 설계"
-summary: "SLAM 지도 좌표와 GPS 경위도를 오가는 변환 노드의 설계. 패키지와 설치 구조, 실행 모델, 클래스, 변환 시나리오 시퀀스, DFD, 그리고 C++ → Python, Foxy → Humble 브랜치로 이어진 이력을 정리한다."
+summary: "SLAM 지도 좌표와 GPS 경위도를 오가는 변환 노드의 설계. 패키지와 설치 구조, 실행 모델, 클래스, 변환 시나리오 시퀀스, DFD, 그리고 C++ → Python, Foxy → Humble 브랜치로 이어진 이력을 정리함."
 period: 2023-10 ~ 2024-05
 role: "회사 업무 — 설계·구현 (변환 노드, 서비스 인터페이스, 보정 계산)"
 kind: work
@@ -13,7 +13,7 @@ parent: ros-gps-slam-conversion
 tab: 설계
 ---
 
-이 페이지는 `gps_slam_conversion`의 내부 설계를 정리한다. 패키지와 설치 구조, 노드의 실행 모델, 클래스, 변환 시나리오, 데이터 흐름, 그리고 C++에서 Python으로, Foxy에서 Humble 브랜치로 이어진 이력을 다룬다. 기준은 v1.0.0 릴리스 브랜치의 동결 커밋 `ae58983`이다. 패키지의 역할과 변환 경로의 큰 그림은 [개요](/projects/ros-gps-slam-conversion/) 탭에 있다.
+이 페이지는 `gps_slam_conversion`의 내부 설계를 정리함. 패키지와 설치 구조, 노드의 실행 모델, 클래스, 변환 시나리오, 데이터 흐름, 그리고 C++에서 Python으로, Foxy에서 Humble 브랜치로 이어진 이력을 다룸. 기준은 v1.0.0 릴리스 브랜치의 동결 커밋 `ae58983`임. 패키지의 역할과 변환 경로의 큰 그림은 [개요](/projects/ros-gps-slam-conversion/) 탭에 있음.
 
 ## 패키지와 설치 구조
 
@@ -21,22 +21,22 @@ tab: 설계
 
 | 패키지 | 빌드 | 버전 | 구성 |
 | --- | --- | --- | --- |
-| `gps_slam_conversion` | `ament_cmake` | 0.1.0 | 메타패키지. 나머지 둘을 `exec_depend`로 건다 |
-| `gps_slam_conversion_msgs` | `ament_cmake` + `rosidl` | 1.0.0 | `srv/Conversion.srv` 하나. `std_msgs`·`geometry_msgs`·`sensor_msgs` 타입으로 구성한다 |
+| `gps_slam_conversion` | `ament_cmake` | 0.1.0 | 메타패키지. 나머지 둘을 `exec_depend`로 연결 |
+| `gps_slam_conversion_msgs` | `ament_cmake` + `rosidl` | 1.0.0 | `srv/Conversion.srv` 하나. `std_msgs`·`geometry_msgs`·`sensor_msgs` 타입으로 구성함 |
 | `gps_slam_converter` | `ament_python` | 0.1.3 (`setup.py`) | 노드, launch 파일, 파라미터 YAML |
 
-노드 패키지 안에서는 ROS 입출력과 기하 계산을 모듈로 분리했다.
+노드 패키지 안에서는 ROS 입출력과 기하 계산을 모듈로 분리했음.
 
 | 모듈 | 역할 |
 | --- | --- |
 | `main.py` | `rclpy.init`, `ConverterNode` 생성, `MultiThreadedExecutor`에 올려 spin, 종료 시 노드 정리와 `rclpy.shutdown` |
 | `node/converter_node.py` | `ConverterNode`. 파라미터 선언·읽기, 미터 ↔ 픽셀 환산, 구독·발행·서비스, `Header`·`NavSatFix`·`Pose` 조립 |
-| `position/converter.py` | `PositionConverter`. 회전각, 거리, 보정, 좌표 변환. 표준 라이브러리 `math`로만 계산하고 ROS 메시지 타입은 쓰지 않는다. 노드 참조는 로그를 남길 때만 사용한다 |
+| `position/converter.py` | `PositionConverter`. 회전각, 거리, 보정, 좌표 변환. 표준 라이브러리 `math`로만 계산하고 ROS 메시지 타입은 쓰지 않음. 노드 참조는 로그를 남길 때만 사용함 |
 | `position/domain.py` | `PositionPoint`·`Map` 데이터 클래스와 `WorkType` 열거형 |
 
 ### 설치 위치
 
-`setup.py`와 `setup.cfg`가 설치 위치를 정한다. 실행 파일은 콘솔 스크립트 하나(`gps_slam_converter = gps_slam_converter.main:main`)이고, launch 파일과 YAML은 패키지 share 디렉터리에 설치된다.
+`setup.py`와 `setup.cfg`가 설치 위치를 정함. 실행 파일은 콘솔 스크립트 하나(`gps_slam_converter = gps_slam_converter.main:main`)이고, launch 파일과 YAML은 패키지 share 디렉터리에 설치됨.
 
 ```mermaid
 flowchart LR
@@ -62,12 +62,12 @@ flowchart LR
 
 ### launch와 설정
 
-- 릴리스의 launch 파일 세 개는 구조가 같다. `get_package_share_directory`로 `config/`의 YAML 하나를 찾아 `launch_ros.actions.Node` 하나에 `parameters`로 넘긴다.
-- 노드 이름과 실행 파일 이름은 둘 다 `gps_slam_converter`다. 로그는 `screen`으로 출력한다.
-- 네임스페이스와 리매핑은 없다. 따라서 토픽과 서비스는 코드에 적은 이름 그대로 등록된다.
-- launch와 YAML은 한 쌍이다. 릴리스에는 시험용 `test.launch.py`·`test.yaml` 한 쌍과 현장 지도별 두 쌍이 있다. 지도를 바꾸는 일은 다른 launch 파일을 선택하는 일이다.
+- 릴리스의 launch 파일 세 개는 구조가 같음. `get_package_share_directory`로 `config/`의 YAML 하나를 찾아 `launch_ros.actions.Node` 하나에 `parameters`로 넘김.
+- 노드 이름과 실행 파일 이름은 둘 다 `gps_slam_converter`임. 로그는 `screen`으로 출력함.
+- 네임스페이스와 리매핑은 없음. 따라서 토픽과 서비스는 코드에 적은 이름 그대로 등록됨.
+- launch와 YAML은 한 쌍임. 릴리스에는 시험용 `test.launch.py`·`test.yaml` 한 쌍과 현장 지도별 두 쌍이 있음. 지도를 바꾸는 일은 다른 launch 파일을 선택하는 일임.
 
-YAML은 노드 이름 아래 `ros__parameters` 한 블록으로 구성된다. 값은 현장마다 다르므로 여기서는 구조만 보여준다.
+YAML은 노드 이름 아래 `ros__parameters` 한 블록으로 구성됨. 값은 현장마다 다르므로 여기서는 구조만 보여줌.
 
 ```yaml
 /gps_slam_converter:
@@ -78,26 +78,26 @@ YAML은 노드 이름 아래 `ros__parameters` 한 블록으로 구성된다. �
     slam_map_resolution: 0.0    # 픽셀당 미터
     std_point_lon1: 0.0         # 기준점 1, 경도
     start_point_lon: 0.0        # 지도 아래 변 시작점, 경도
-    # ... 16개 가운데 일부만 적었다
+    # ... 16개 가운데 일부만 적음
 ```
 
 ## 파라미터
 
-16개 모두 `__declare_parameters`에서 한꺼번에 선언한다. `__initialize_mapping_map`이 생성자 안에서 한 번 읽어 `PositionConverter.initialize`에 넘긴다.
+16개 모두 `__declare_parameters`에서 한꺼번에 선언함. `__initialize_mapping_map`이 생성자 안에서 한 번 읽어 `PositionConverter.initialize`에 넘김.
 
 | 파라미터 | 타입 | 선언 기본값 | 용도 |
 | --- | --- | --- | --- |
 | `slam_map_width`·`slam_map_height` | int | 0 | 보정. SLAM 지도 이미지의 너비·높이(픽셀) |
-| `slam_map_shift` | int | 0 | 보정. `std_point_slam_x1`·`x2`와 지도 너비에서 이 픽셀 수를 뺀다 |
-| `slam_map_resolution` | double | 0.0 | 단위 환산. `1.0 / slam_map_resolution`을 미터당 픽셀 비율로 쓴다 |
+| `slam_map_shift` | int | 0 | 보정. `std_point_slam_x1`·`x2`와 지도 너비에서 이 픽셀 수를 뺌 |
+| `slam_map_resolution` | double | 0.0 | 단위 환산. `1.0 / slam_map_resolution`을 미터당 픽셀 비율로 씀 |
 | `std_point_slam_x1`·`y1`·`x2`·`y2` | int | 0 | 보정. 기준점 두 개의 지도 픽셀 좌표 |
 | `std_point_lon1`·`lat1`·`lon2`·`lat2` | double | 0.0 | 보정. 같은 두 점을 현장에서 측량한 경위도 |
 | `start_point_lon`·`start_point_lat` | double | 0.0 | 보정. SLAM 지도 아래 변이 시작하는 곳의 경위도 |
-| `end_point_lon`·`end_point_lat` | double | 0.0 | 보정. 아래 변이 끝나는 곳의 경위도. 시작점과 함께 회전각 θ를 정한다 |
+| `end_point_lon`·`end_point_lat` | double | 0.0 | 보정. 아래 변이 끝나는 곳의 경위도. 시작점과 함께 회전각 θ를 정함 |
 
-- 선언 기본값은 자리만 채운다. 실제 값은 현장 YAML이 제공한다.
-- 파라미터 변경 콜백이 없다. 값을 바꾸면 노드를 다시 실행해야 한다.
-- 축척은 `slam_map_resolution`이 아니라 두 기준점의 측량값에서 x·y 축마다 따로 구한다. 해상도 비율은 `/robot_pose`와 서비스 포즈의 미터 ↔ 픽셀 환산에만 사용한다.
+- 선언 기본값은 자리만 채움. 실제 값은 현장 YAML이 제공함.
+- 파라미터 변경 콜백이 없음. 값을 바꾸면 노드를 다시 실행해야 함.
+- 축척은 `slam_map_resolution`이 아니라 두 기준점의 측량값에서 x·y 축마다 따로 구함. 해상도 비율은 `/robot_pose`와 서비스 포즈의 미터 ↔ 픽셀 환산에만 사용함.
 
 ## 노드와 실행 모델
 
@@ -111,9 +111,9 @@ YAML은 노드 이름 아래 `ros__parameters` 한 블록으로 구성된다. �
 | 발행 | `/gps_to_slam` | `geometry_msgs/msg/Pose` | `qos_profile_sensor_data` | — |
 | 서비스 | `/gps_slam_converter/conversion` | `gps_slam_conversion_msgs/srv/Conversion` | `qos_profile_services_default` | `__gps_slam_conversion_service_cb` |
 
-- 토픽 이름은 `/`로 시작하는 절대 이름이다. 서비스 이름은 `self.get_name() + "/conversion"`으로 만든다.
-- 노드가 생성하는 `NavSatFix`의 `header.frame_id`는 `slam_to_gps`다.
-- 토픽 네 개와 서비스 이름은 C++ 첫 커밋(2023-10-24)에 정한 그대로다.
+- 토픽 이름은 `/`로 시작하는 절대 이름임. 서비스 이름은 `self.get_name() + "/conversion"`으로 만듦.
+- 노드가 생성하는 `NavSatFix`의 `header.frame_id`는 `slam_to_gps`임.
+- 토픽 네 개와 서비스 이름은 C++ 첫 커밋(2023-10-24)에 정한 그대로임.
 
 ### 스레드와 콜백 그룹
 
@@ -141,10 +141,10 @@ flowchart TB
     G2 -->|"publish"| G3
 ```
 
-- 구독 두 개, 발행 두 개, 서비스 하나가 저마다 `MutuallyExclusiveCallbackGroup`을 하나씩 가진다. 같은 콜백끼리는 겹치지 않고, 서로 다른 콜백은 다른 스레드에서 동시에 실행될 수 있다.
-- 콜백이 공유하는 상태는 보정 결과와 해상도 비율뿐이다. 둘 다 생성자에서 기록하고 그 뒤로는 읽기만 하므로 잠금을 두지 않았다.
-- 타이머가 없다. 출력은 입력이 들어올 때만 나가며, 출력 주기는 입력 토픽의 주기와 같다.
-- 실행기와 그룹 구성은 C++ 버전에서 그대로 옮겨 왔다. C++ 버전도 `rclcpp::executors::MultiThreadedExecutor`와 엔터티별 콜백 그룹을 썼다.
+- 구독 두 개, 발행 두 개, 서비스 하나가 저마다 `MutuallyExclusiveCallbackGroup`을 하나씩 가짐. 같은 콜백끼리는 겹치지 않고, 서로 다른 콜백은 다른 스레드에서 동시에 실행될 수 있음.
+- 콜백이 공유하는 상태는 보정 결과와 해상도 비율뿐임. 둘 다 생성자에서 기록하고 그 뒤로는 읽기만 하므로 잠금을 두지 않았음.
+- 타이머가 없음. 출력은 입력이 들어올 때만 나가며, 출력 주기는 입력 토픽의 주기와 같음.
+- 실행기와 그룹 구성은 C++ 버전에서 그대로 옮겨 왔음. C++ 버전도 `rclcpp::executors::MultiThreadedExecutor`와 엔터티별 콜백 그룹을 썼음.
 
 ## 클래스 구조
 
@@ -214,15 +214,15 @@ classDiagram
     PositionConverter ..> Node : 로그
 ```
 
-- 그림의 `-`는 이름 앞에 `__`를 붙인 Python private 멤버다. 그림에서는 밑줄을 생략했다.
-- `ConverterNode`는 ROS 인터페이스만 담당한다. 토픽·서비스에서 값을 꺼내 단위를 맞추고 `PositionConverter`에 넘긴 뒤, 반환된 `PositionPoint`로 메시지를 조립한다.
-- `PositionConverter`는 기하 계산만 담당한다. 공개 메서드는 보정(`initialize` → `convert_slam_to_virtual_map_area` → `init_area`)과 양방향 변환이다.
-- `WorkType`은 `__convert_slam_pos` 하나가 두 방향을 맡게 하는 스위치다. `SLAM`이면 SLAM 픽셀을 매핑 맵 픽셀로, `GPS`면 매핑 맵 픽셀을 SLAM 픽셀로 변환한다.
-- `PositionPoint`는 픽셀, 미터, 경위도를 모두 담는다. 경위도일 때는 x가 경도, y가 위도다.
+- 그림의 `-`는 이름 앞에 `__`를 붙인 Python private 멤버임. 그림에서는 밑줄을 생략했음.
+- `ConverterNode`는 ROS 인터페이스만 담당함. 토픽·서비스에서 값을 꺼내 단위를 맞추고 `PositionConverter`에 넘긴 뒤, 반환된 `PositionPoint`로 메시지를 조립함.
+- `PositionConverter`는 기하 계산만 담당함. 공개 메서드는 보정(`initialize` → `convert_slam_to_virtual_map_area` → `init_area`)과 양방향 변환임.
+- `WorkType`은 `__convert_slam_pos` 하나가 두 방향을 맡게 하는 스위치임. `SLAM`이면 SLAM 픽셀을 매핑 맵 픽셀로, `GPS`면 매핑 맵 픽셀을 SLAM 픽셀로 변환함.
+- `PositionPoint`는 픽셀, 미터, 경위도를 모두 담음. 경위도일 때는 x가 경도, y가 위도임.
 
 ### 보정 결과
 
-노드가 실행될 때 한 번 계산해 메모리에 보관하는 값이다. 파일로 저장하지 않는다.
+노드가 실행될 때 한 번 계산해 메모리에 보관하는 값임. 파일로 저장하지 않음.
 
 | 필드 | 의미 | 설정 위치 |
 | --- | --- | --- |
@@ -232,13 +232,13 @@ classDiagram
 | `lon_lat_LB`·`lon_lat_RT` | 매핑 맵 왼쪽 아래·오른쪽 위 모서리의 경위도 | `convert_slam_to_virtual_map_area`가 계산, `init_area`가 저장 |
 | 해상도 비율 | 미터당 픽셀 | `ConverterNode.__initialize_mapping_map` |
 
-거리는 지구 반지름 6371km의 구면 코사인 법칙으로 계산한다. 점을 거리와 방향만큼 옮길 때는 그 위치에서 경도 1도·위도 1도의 길이를 haversine으로 계산해 사용한다.
+거리는 지구 반지름 6371km의 구면 코사인 법칙으로 계산함. 점을 거리와 방향만큼 옮길 때는 그 위치에서 경도 1도·위도 1도의 길이를 haversine으로 계산해 사용함.
 
 ## 시나리오
 
 ### 1. 시작과 보정
 
-노드는 생성자에서 보정을 끝낸 뒤에 구독·발행·서비스를 생성한다. 따라서 첫 메시지가 들어올 때는 보정이 이미 완료돼 있다.
+노드는 생성자에서 보정을 끝낸 뒤에 구독·발행·서비스를 생성함. 따라서 첫 메시지가 들어올 때는 보정이 이미 완료돼 있음.
 
 ```mermaid
 sequenceDiagram
@@ -268,7 +268,7 @@ sequenceDiagram
 
 ### 2. 지도 위 로봇 위치 → 경위도
 
-`/robot_pose`가 들어올 때마다 경위도 하나를 발행한다.
+`/robot_pose`가 들어올 때마다 경위도 하나를 발행함.
 
 ```mermaid
 sequenceDiagram
@@ -290,7 +290,7 @@ sequenceDiagram
 
 ### 3. 경위도 → 지도 좌표
 
-GNSS 수신기의 fix가 들어올 때마다 지도 좌표 하나를 발행한다. 계산은 2번의 역순이다.
+GNSS 수신기의 fix가 들어올 때마다 지도 좌표 하나를 발행함. 계산은 2번의 역순임.
 
 ```mermaid
 sequenceDiagram
@@ -316,7 +316,7 @@ sequenceDiagram
 
 ### 4. 일괄 변환 서비스
 
-서비스 하나가 두 방향을 모두 처리한다. 요청의 문자열 `conversion_target`이 변환 대상 좌표계를 고르고, 요청·응답은 모두 목록이다. 인터페이스 정의는 아래가 전부이며 첫 커밋 이후 바뀌지 않았다.
+서비스 하나가 두 방향을 모두 처리함. 요청의 문자열 `conversion_target`이 변환 대상 좌표계를 고르고, 요청·응답은 모두 목록임. 인터페이스 정의는 아래가 전부이며 첫 커밋 이후 바뀌지 않았음.
 
 ```
 std_msgs/String conversion_target
@@ -377,7 +377,7 @@ sequenceDiagram
 
 ### 레벨 0
 
-시스템은 노드 하나다. 외부의 위치 추정 스택, GNSS 수신기 드라이버, 결과를 소비하는 노드는 저장소 밖에 있다. 쓰는 파일과 DB는 없다.
+시스템은 노드 하나임. 외부의 위치 추정 스택, GNSS 수신기 드라이버, 결과를 소비하는 노드는 저장소 밖에 있음. 쓰는 파일과 DB는 없음.
 
 ```mermaid
 flowchart LR
@@ -400,7 +400,7 @@ flowchart LR
 
 ### 레벨 1
 
-노드 안의 처리 다섯 개와 메모리 저장소 두 개다. 스트림과 서비스는 같은 처리를 지나며, 다른 것은 입출력 경로뿐이다.
+노드 안의 처리 다섯 개와 메모리 저장소 두 개임. 스트림과 서비스는 같은 처리를 지나며, 다른 것은 입출력 경로뿐임.
 
 ```mermaid
 flowchart TB
@@ -465,7 +465,7 @@ flowchart LR
 
 ### C++ 버전과 Python 버전
 
-2023-12-04의 `129c605`에서 C++ 소스·헤더·CMake를 지우고 `ament_python` 패키지로 다시 작성했다. 외부에 보이는 인터페이스는 그대로 두고 내부 구현만 바꿨다.
+2023-12-04의 `129c605`에서 C++ 소스·헤더·CMake를 지우고 `ament_python` 패키지로 다시 작성했음. 외부에 보이는 인터페이스는 그대로 두고 내부 구현만 바꿨음.
 
 | 항목 | C++ 버전 (2023-10 ~ 11) | Python 버전 (2023-12 ~) |
 | --- | --- | --- |
@@ -475,24 +475,24 @@ flowchart LR
 | launch의 노드 | 마지막 형태는 네임스페이스 `gps_slam_conversion` 아래 노드 이름 `converter` | 네임스페이스 없이 노드 이름 `gps_slam_converter` |
 | 클래스 | `GpsSLAMConverter` 노드, `PositionConverter`, `Point` | `ConverterNode`, `PositionConverter`, `PositionPoint`·`Map`·`WorkType` |
 | 실행 모델 | `MultiThreadedExecutor`, 엔터티별 콜백 그룹 | 그대로 |
-| 변환 범위 LB·RT | 처음에는 경위도를 외부에서 받았다. 2023-11-08 `a468298`부터 기준점 하나와 정해 둔 픽셀당 거리로 계산 | 2023-12-05 `29389d8`부터 기준점 두 개로 축마다 픽셀당 미터를 구해 계산 |
+| 변환 범위 LB·RT | 처음에는 경위도를 외부에서 받았음. 2023-11-08 `a468298`부터 기준점 하나와 정해 둔 픽셀당 거리로 계산 | 2023-12-05 `29389d8`부터 기준점 두 개로 축마다 픽셀당 미터를 구해 계산 |
 | 미터 ↔ 픽셀 | 코드에 고정한 배율 | 2023-12-07 `c38bc56`부터 `slam_map_resolution` 파라미터 |
-| 파라미터 전달 | YAML 파일로 시작해 launch 안의 딕셔너리로 바꿨다 | launch 안의 딕셔너리. Humble 브랜치(2023-12-22)부터 `config/`의 YAML |
+| 파라미터 전달 | YAML 파일로 시작해 launch 안의 딕셔너리로 바꿨음 | launch 안의 딕셔너리. Humble 브랜치(2023-12-22)부터 `config/`의 YAML |
 | 크기 | 가장 컸을 때 6개 파일 1,499줄 | 릴리스 기준 Python 910줄 (launch·`setup.py` 포함) |
 
-보정 메서드의 이름과 뼈대(`init_area`, `get_angle`, `convert_slam_to_virtual_map_area`)는 C++ 버전에서 넘어왔다. 기준점에서 거리와 방향만큼 옮겨 지도 모서리의 경위도를 구하는 방식도 C++의 "virtual map" 버전에서 생겨 Python 버전까지 이어졌다.
+보정 메서드의 이름과 기본 구조(`init_area`, `get_angle`, `convert_slam_to_virtual_map_area`)는 C++ 버전에서 넘어왔음. 기준점에서 거리와 방향만큼 옮겨 지도 모서리의 경위도를 구하는 방식도 C++의 "virtual map" 버전에서 생겨 Python 버전까지 이어졌음.
 
 ### Humble 이전 브랜치
 
 | 날짜 | 커밋 | 바뀐 것 |
 | --- | --- | --- |
-| 2023-12-22 | `58d5aa9` "migrated to humble" | launch 안 딕셔너리에 적던 파라미터 16개를 `config/`의 YAML로 옮겼다. `setup.py`가 `config/*.yaml`을 share로 설치하고, launch는 그 경로를 찾아 넘긴다. 노드와 변환 코드도 정리했다. rclpy API를 Humble용으로 바꾼 곳은 없다 |
+| 2023-12-22 | `58d5aa9` "migrated to humble" | launch 안 딕셔너리에 적던 파라미터 16개를 `config/`의 YAML로 옮겼음. `setup.py`가 `config/*.yaml`을 share로 설치하고, launch는 그 경로를 찾아 넘김. 노드와 변환 코드도 정리했음. rclpy API를 Humble용으로 바꾼 곳은 없음 |
 | 2023-12-26 | `685fa38` | 변환 코드의 로그 정리. 이 브랜치의 마지막 커밋 |
 | 2024-03-29 | `487fd75` | 위 커밋을 부모로 Foxy 리허설 브랜치를 시작 |
 | 2024-05-26 | `353d227` | 리허설 브랜치를 PR 8로 `main`에 병합 |
 
-- Humble 브랜치 자체는 PR로 병합하지 않았다. 그 마지막 커밋에서 시작한 리허설 브랜치가 `main`에 들어가면서 두 커밋도 함께 포함됐다. 현재 `main`과 v1.0.0 릴리스 브랜치 모두 `685fa38`을 포함한다.
-- README와 `package.xml`의 배포판 표기는 Foxy 그대로다. Humble 브랜치에서 만든 YAML 설정 구조가 Foxy 릴리스의 설정 구조가 됐다.
-- 이후 `main`에서 다른 현장 브랜치(2024-05-27)를 분기했다. 그 현장의 설정·launch를 추가하고 코드 표기를 정리했다. 이것이 내 마지막 커밋이다.
-- 리허설 브랜치에서는 다른 팀원이 두 번째 지도 설정을 추가했고(2024-11-10), 그 위에서 v1.0.0으로 동결했다(2025-06-22).
+- Humble 브랜치 자체는 PR로 병합하지 않았음. 그 마지막 커밋에서 시작한 리허설 브랜치가 `main`에 들어가면서 두 커밋도 함께 포함됐음. 현재 `main`과 v1.0.0 릴리스 브랜치 모두 `685fa38`을 포함함.
+- README와 `package.xml`의 배포판 표기는 Foxy 그대로임. Humble 브랜치에서 만든 YAML 설정 구조가 Foxy 릴리스의 설정 구조가 됐음.
+- 이후 `main`에서 다른 현장 브랜치(2024-05-27)를 분기했음. 그 현장의 설정·launch를 추가하고 코드 표기를 정리했음. 이것이 내 마지막 커밋임.
+- 리허설 브랜치에서는 다른 팀원이 두 번째 지도 설정을 추가했고(2024-11-10), 그 위에서 v1.0.0으로 동결했음(2025-06-22).
 

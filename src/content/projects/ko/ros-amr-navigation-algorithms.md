@@ -1,8 +1,8 @@
 ---
 title: "ros-amr-navigation · 주행 알고리즘"
-summary: "지도와 스캔이 cmd_vel이 되기까지의 계산을 코드에 적힌 식과 amr.yaml 값 그대로 정리했다. 코스트맵 인플레이션(안전 반경 확장), A* 전역 경로, 지역 경로 다듬기, 목표점 추종 제어, 행동 트리와 복구 정책, 미지 목표 주행, 공간 분할을 다룬다."
+summary: "지도와 스캔이 cmd_vel이 되기까지의 계산을 코드에 적힌 식과 amr.yaml 값 그대로 정리했음. 코스트맵 인플레이션(안전 반경 확장), A* 전역 경로, 지역 경로 다듬기, 목표점 추종 제어, 행동 트리와 복구 정책, 미지 목표 주행, 공간 분할을 다룸."
 period: 2026-03 ~ 2026-07
-role: 혼자 설계·구현 (코스트맵·경로 계획·모션 제어·행동 트리·복구)
+role: 혼자 설계·구현 (코스트맵·경로 생성·모션 제어·행동 트리·복구)
 kind: personal
 stack: [ROS 2 Humble, C++17, rclcpp_lifecycle, BehaviorTree.CPP v3, tf2, nav_msgs, slam_toolbox, GoogleTest]
 order: 302
@@ -13,9 +13,9 @@ parent: ros-amr-navigation
 tab: 주행 알고리즘
 ---
 
-지도와 스캔이 `/cmd_vel`이 되기까지 각 단계가 무엇을 계산하는지 정리한다. 기준은 `humble/develop/0.19.5` 브랜치의 코드다. 숫자는 `amr_bringup/params/amr.yaml`의 값이고, 식은 코드에 적힌 그대로 옮겼다. 노드 구성과 토픽 연결은 [이 프로젝트의 다른 탭](/projects/ros-amr-navigation/)에서 다룬다.
+지도와 스캔이 `/cmd_vel`이 되기까지 각 단계가 무엇을 계산하는지 정리함. 기준은 `humble/develop/0.19.5` 브랜치의 코드임. 숫자는 `amr_bringup/params/amr.yaml`의 값이고, 식은 코드에 적힌 그대로 옮겼음. 노드 구성과 토픽 연결은 [이 프로젝트의 다른 탭](/projects/ros-amr-navigation/)에서 다룸.
 
-이 페이지의 알고리즘은 모두 저장소 안에 직접 구현했다. navigation2 플러그인은 하나도 불러오지 않는다. 지도와 위치는 외부의 `slam_toolbox`가 생성하고, 이 스택은 `/map`과 TF `map → base_footprint`를 읽기만 한다.
+이 페이지의 알고리즘은 모두 저장소 안에 직접 구현했음. navigation2 플러그인은 하나도 불러오지 않음. 지도와 위치는 외부의 `slam_toolbox`가 생성하고, 이 스택은 `/map`과 TF `map → base_footprint`를 읽기만 함.
 
 ## 한눈에
 
@@ -32,7 +32,7 @@ tab: 주행 알고리즘
 
 ### 기준 로봇
 
-TurtleBot3 Burger급 로봇에 맞춘 값이다(`CHANGELOG.rst` 0.18.0).
+TurtleBot3 Burger급 로봇에 맞춘 값임(`CHANGELOG.rst` 0.18.0).
 
 | 항목 | 값 |
 | --- | --- |
@@ -46,7 +46,7 @@ TurtleBot3 Burger급 로봇에 맞춘 값이다(`CHANGELOG.rst` 0.18.0).
 
 ### 세 개 레이어
 
-`/costmap_server`에는 플러그인이 없다. 세 개 레이어를 코드에 고정해 두었다.
+`/costmap_server`에는 플러그인이 없음. 세 개 레이어를 코드에 고정해 두었음.
 
 | 레이어 | 입력 | 재생성 시점 | 칸 값 |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ TurtleBot3 Burger급 로봇에 맞춘 값이다(`CHANGELOG.rst` 0.18.0).
 | 전역 인플레이션 | 정적 레이어 | `/map`마다 (`publish.global_on_scan: false`) | 장애물 둘레를 80으로 확장(Inflation) |
 | 지역 창 + 스캔 장애물 | 전역 코스트맵, `/scan`, TF | `/scan`마다 | 스캔 끝점 둘레를 90으로 확장 |
 
-크기가 0이거나, 해상도가 0 이하이거나, 데이터 길이가 맞지 않는 지도는 받지 않는다. 이 경우 코스트맵을 비우고 5초에 한 번 경고한다.
+크기가 0이거나, 해상도가 0 이하이거나, 데이터 길이가 맞지 않는 지도는 받지 않음. 이 경우 코스트맵을 비우고 5초에 한 번 경고함.
 
 ```mermaid
 flowchart LR
@@ -86,10 +86,10 @@ cells    = ceil(R_global / res)
       cost[n] = max(cost[n], 80)
 ```
 
-- 비용 형태는 단일 계단이다. 거리에 따라 줄어드는 곡선이 없다.
-- 80은 플래너의 장애물 문턱 50보다 크다. 그래서 인플레이션(안전 반경 확장) 처리된 칸은 A*에게 그대로 벽으로 취급된다.
-- A*는 이 지도 위에서 로봇 풋프린트 다각형을 한 번 더 검사한다.
-- 모르는 칸과 원래 장애물 칸은 덮어쓰지 않는다.
+- 비용 형태는 단일 계단임. 거리에 따라 줄어드는 곡선이 없음.
+- 80은 플래너의 장애물 문턱 50보다 큼. 그래서 인플레이션(안전 반경 확장) 처리된 칸은 A*에게 그대로 벽으로 취급됨.
+- A*는 이 지도 위에서 로봇 풋프린트 다각형을 한 번 더 검사함.
+- 모르는 칸과 원래 장애물 칸은 덮어쓰지 않음.
 
 ### 지역 창과 스캔 장애물
 
@@ -102,14 +102,14 @@ cells    = ceil(R_global / res)
 부풀림     R_local = max(inflation.local.radius, r_fp + padding) = max(0.18, 0.1545) = 0.18 m, 비용 90
 ```
 
-- 포즈와 스캔이 둘 다 있을 때만 스캔 장애물을 찍는다. 모르는 칸에는 찍지 않는다.
-- 지우는 단계가 따로 없다. 스캔마다 지역 코스트맵을 전역 코스트맵에서 새로 만든다. 그래서 스캔 장애물은 다음 스캔까지만 남는다.
-- 정적 억제는 이미 지도에 있는 벽을 스캔이 다시 찍지 않게 한다.
-- `/clear_costmap`은 `local_only: true`면 마지막 스캔을 버리고 지역 코스트맵을 전역 코스트맵 사본으로 되돌린다. `false`면 두 장을 모두 다시 만든다. 복구 사이클이 전자를 호출한다.
+- 포즈와 스캔이 둘 다 있을 때만 스캔 장애물을 찍음. 모르는 칸에는 찍지 않음.
+- 지우는 단계가 따로 없음. 스캔마다 지역 코스트맵을 전역 코스트맵에서 새로 만듦. 그래서 스캔 장애물은 다음 스캔까지만 남음.
+- 정적 억제는 이미 지도에 있는 벽을 스캔이 다시 찍지 않게 함.
+- `/clear_costmap`은 `local_only: true`면 마지막 스캔을 버리고 지역 코스트맵을 전역 코스트맵 사본으로 되돌림. `false`면 두 장을 모두 다시 만듦. 복구 사이클이 전자를 호출함.
 
-## 전역 경로 계획
+## 전역 경로 생성
 
-`/global_planner`는 `/plan_segment` 요청 하나를 다음과 같이 처리한다.
+`/global_planner`는 `/plan_segment` 요청 하나를 다음과 같이 처리함.
 
 ```mermaid
 flowchart TB
@@ -131,12 +131,12 @@ flowchart TB
 
 ### 시작·목표 칸
 
-- 월드 → 칸은 `floor((p − origin) / res)`다. 지도 밖이면 실패한다.
-- 시작이나 목표 칸이 막혀 있으면 정사각형 링을 r = 1부터 4까지 넓힌다. 링마다 (2r+1)² 칸을 행 순서로 검사해, 그 포즈의 yaw로 놓은 풋프린트가 충돌하지 않는 첫 칸으로 옮긴다.
+- 월드 → 칸은 `floor((p − origin) / res)`임. 지도 밖이면 실패함.
+- 시작이나 목표 칸이 막혀 있으면 정사각형 링을 r = 1부터 4까지 넓힘. 링마다 (2r+1)² 칸을 행 순서로 검사해, 그 포즈의 yaw로 놓은 풋프린트가 충돌하지 않는 첫 칸으로 옮김.
 
 ### 축 정렬 직선
 
-출발과 목표가 거의 같은 행이나 열에 있으면 A*보다 직선을 먼저 시도한다.
+출발과 목표가 거의 같은 행이나 열에 있으면 A*보다 직선을 먼저 시도함.
 
 ```text
 가로 후보   |Δrow| ≤ 1칸  또는  |Δy| ≤ 0.05 m
@@ -146,7 +146,7 @@ flowchart TB
 통과       0.10 m 간격 직선 경로, 모든 포즈의 방향 = 선분 방향
 ```
 
-`CHANGELOG.rst` 0.18.1에 이유가 적혀 있다. 같은 y의 안전한 목표는 A*의 행 벌점이 경로를 굽히기 전에 직선 경로를 쓰도록 했다.
+`CHANGELOG.rst` 0.18.1에 이유가 적혀 있음. 같은 y의 안전한 목표는 A*의 행 벌점이 경로를 굽히기 전에 직선 경로를 쓰도록 했음.
 
 ### A* 비용과 휴리스틱
 
@@ -165,23 +165,23 @@ h(n)  = min(dx, dy) · √2 + (max(dx, dy) − min(dx, dy))     8방향 (octile)
 h(n)  = dx + dy                                             4방향 (Manhattan)
 ```
 
-- 여는 집합은 `std::priority_queue`다. f가 가장 작은 칸을 꺼내고, 이미 닫힌 칸은 꺼낼 때 건너뛴다.
-- 이웃은 8방향이다(`planner.connectivity: 8`).
-- 벌점은 g에만 붙는다. h는 기하 거리만 보므로 실제 비용을 넘지 않는다.
-- 행 벌점은 가로로 긴 요청에만 걸린다. 경로는 시작 행을 지키다가 목표 6칸 앞에서 목표 행으로 맞춘다.
-- 충돌은 칸 하나가 아니라 로봇 모양으로 본다. 이웃 칸 중심에 풋프린트 다각형을 이동 방향(`atan2(이동)`)으로 놓는다. 다각형의 경계 상자 안에서 막힌 칸(값 ≥ 50, `allow_unknown: false`라서 모르는 칸 포함)과 다각형의 교차를 정확히 계산한다. 지도 밖은 충돌이다.
-- 모서리를 깎지 않는다. 대각 이동은 옆의 두 칸 중 하나라도 풋프린트(yaw 0)가 충돌하면 버린다.
-- 출발과 목표가 같은 칸이면 칸 하나로 성공한다. 여는 집합이 비면 `No path found`로 실패한다.
+- 여는 집합은 `std::priority_queue`임. f가 가장 작은 칸을 꺼내고, 이미 닫힌 칸은 꺼낼 때 건너뜀.
+- 이웃은 8방향임(`planner.connectivity: 8`).
+- 벌점은 g에만 붙음. h는 기하 거리만 보므로 실제 비용을 넘지 않음.
+- 행 벌점은 가로로 긴 요청에만 걸림. 경로는 시작 행을 지키다가 목표 6칸 앞에서 목표 행으로 맞춤.
+- 충돌은 칸 하나가 아니라 로봇 모양으로 봄. 이웃 칸 중심에 풋프린트 다각형을 이동 방향(`atan2(이동)`)으로 놓음. 다각형의 경계 상자 안에서 막힌 칸(값 ≥ 50, `allow_unknown: false`라서 모르는 칸 포함)과 다각형의 교차를 정확히 계산함. 지도 밖은 충돌임.
+- 모서리를 깎지 않음. 대각 이동은 옆의 두 칸 중 하나라도 풋프린트(yaw 0)가 충돌하면 버림.
+- 출발과 목표가 같은 칸이면 칸 하나로 성공함. 여는 집합이 비면 `No path found`로 실패함.
 
 ### 경로 출력
 
-- 칸 중심 `origin + (i + 0.5) · res`를 그대로 잇는다. 방향은 넣지 않는다(`w = 1`). 다듬기는 지역 플래너가 맡는다.
-- 경로마다 최대 행 편차와 최대 횡 편차 `|dx·Ly − dy·Lx| / |L|`을 `plan_quality` 로그로 남긴다.
-- `/plan_route`는 경유지마다 같은 계산을 이어 붙이고, 이음매의 중복 포즈를 제거한다.
+- 칸 중심 `origin + (i + 0.5) · res`를 그대로 이음. 방향은 넣지 않음(`w = 1`). 다듬기는 지역 플래너가 맡음.
+- 경로마다 최대 행 편차와 최대 횡 편차 `|dx·Ly − dy·Lx| / |L|`을 `plan_quality` 로그로 남김.
+- `/plan_route`는 경유지마다 같은 계산을 이어 붙이고, 이음매의 중복 포즈를 제거함.
 
-## 지역 경로 계획
+## 지역 경로 생성
 
-`/local_planner`는 원본 경로에서 로봇 앞 짧은 구간을 잘라 `/local_plan`으로 발행한다. 그 구간이 막혔는지 판정해 `/local_plan_status`로 알린다. 100ms마다, 그리고 새 `/motion_command`가 올 때마다 실행된다.
+`/local_planner`는 원본 경로에서 로봇 앞 짧은 구간을 잘라 `/local_plan`으로 발행함. 그 구간이 막혔는지 판정해 `/local_plan_status`로 알림. 100ms마다, 그리고 새 `/motion_command`가 올 때마다 실행됨.
 
 ```mermaid
 flowchart TB
@@ -209,15 +209,15 @@ flowchart TB
 
 ### 자르기
 
-- 원본 경로는 명령에 실린 `plan`이다. 없으면 마지막 `/global_plan`, 그것도 없으면 목표 포즈 하나다.
-- 목표가 0.15 m 안이면 목표 포즈 하나짜리 경로를 OK로 낸다.
-- 진행 인덱스는 지난번 인덱스부터 앞으로만 찾는다. 로봇이 경로의 지나온 포즈에 다시 붙지 않는다.
-- 가장 가까운 포즈에서 경로 길이를 누적해 전방 거리만큼 자르고, 마지막 포즈는 보간한다.
-- 먼저 1.2 m를 잘라 지역 코스트맵 위에서 풋프린트로 첫 충돌 포즈를 찾는다. 충돌이 없으면 전방 거리는 0.55 m, 있으면 1.2 m다.
+- 원본 경로는 명령에 실린 `plan`임. 없으면 마지막 `/global_plan`, 그것도 없으면 목표 포즈 하나임.
+- 목표가 0.15 m 안이면 목표 포즈 하나짜리 경로를 OK로 냄.
+- 진행 인덱스는 지난번 인덱스부터 앞으로만 찾음. 로봇이 경로의 지나온 포즈에 다시 붙지 않음.
+- 가장 가까운 포즈에서 경로 길이를 누적해 전방 거리만큼 자르고, 마지막 포즈는 보간함.
+- 먼저 1.2 m를 잘라 지역 코스트맵 위에서 풋프린트로 첫 충돌 포즈를 찾음. 충돌이 없으면 전방 거리는 0.55 m, 있으면 1.2 m임.
 
 ### 막혔을 때 우회
 
-목표가 0.45 m 안이면 우회하지 않고 조각을 그대로 낸다. 그 밖이면 지역 코스트맵 위에서 A*로 옆을 돈다. 전역 A*와 같은 octile·회전 벌점·풋프린트 규칙이고, 행 벌점만 없다.
+목표가 0.45 m 안이면 우회하지 않고 조각을 그대로 냄. 그 밖이면 지역 코스트맵 위에서 A*로 옆으로 우회. 전역 A*와 같은 octile·회전 벌점·풋프린트 규칙이고, 행 벌점만 없음.
 
 ```text
 θ         = 현재 위치에서 조각 끝(rejoin 포즈)을 향한 방향
@@ -235,13 +235,13 @@ preferred = side ≥ 0 ? −1 : +1                                   장애물 �
 score     = 칸 경로 길이 + 2 · |rejoin 기준 escape 의 옆 방향 오프셋|
 ```
 
-- 두 쪽 중 점수가 낮은 경로를 쓴다. 두 쪽 모두 실패하면 현재 위치에서 rejoin 포즈로 바로 A*를 돌린다. 그것도 실패하면 조각을 그대로 낸다.
-- 결과 경로는 현재 포즈 뒤에 칸 중심을 이은 것이다.
-- 같은 계산을 `/plan_local_escape` 서비스로도 제공한다. 복구 사이클이 이를 호출한다.
+- 두 쪽 중 점수가 낮은 경로를 씀. 두 쪽 모두 실패하면 현재 위치에서 rejoin 포즈로 바로 A*를 돌림. 그것도 실패하면 조각을 그대로 냄.
+- 결과 경로는 현재 포즈 뒤에 칸 중심을 이은 것임.
+- 같은 계산을 `/plan_local_escape` 서비스로도 제공함. 복구 사이클이 이를 호출함.
 
 ### 막힘 판정
 
-우회까지 마친 경로가 아직 충돌하면 판정을 올린다. 바로 올리지 않고 연속 주기를 센다.
+우회까지 마친 경로가 여전히 충돌하면 판정을 올림. 바로 올리지 않고 연속 주기를 셈.
 
 | 판정 | 조건 | 확정까지 연속 주기 (10 Hz) |
 | --- | --- | --- |
@@ -250,12 +250,12 @@ score     = 칸 경로 길이 + 2 · |rejoin 기준 escape 의 옆 방향 오프
 | `GLOBAL_REPLAN_REQUIRED` | 충돌, 그 밖 | 3 (0.3s) |
 | `HARD_BLOCKED` | 원본 경로 없음, 프레임 불일치, 대체 조각도 못 만듦 | 세지 않음 (`recovery_required`를 올리지 않음) |
 
-- 확정 전에는 OK로 보고한다. 확정되면 `recovery_required`를 켠다.
-- 판정 종류가 바뀌면 연속 수를 1부터 다시 센다.
-- 깨끗해지면 그 주기부터 OK로 보고한다. 저장한 판정은 깨끗한 주기가 2번 이어져야 지운다.
-- 새 `command_id`가 오면 진행 인덱스와 막힘 상태를 초기화한다.
+- 확정 전에는 OK로 보고함. 확정되면 `recovery_required`를 켬.
+- 판정 종류가 바뀌면 연속 수를 1부터 다시 셈.
+- 깨끗해지면 그 주기부터 OK로 보고함. 저장한 판정은 깨끗한 주기가 2번 이어져야 지움.
+- 새 `command_id`가 오면 진행 인덱스와 막힘 상태를 초기화함.
 
-`CHANGELOG.rst` 0.16.x에 이유가 적혀 있다. 멀리 앞의 복도·문간 충돌은 더 오래 이어져야 올리고, 가까운 충돌에는 빠르게 반응한다. 좁은 통로 깊은 곳의 오탐(거짓 막힘 판정)을 줄이려는 것이다.
+`CHANGELOG.rst` 0.16.x에 이유가 적혀 있음. 멀리 앞의 복도·문간 충돌은 더 오래 이어져야 올리고, 가까운 충돌에는 빠르게 반응함. 좁은 통로 깊은 곳의 오탐(거짓 막힘 판정)을 줄이려는 것임.
 
 ```mermaid
 stateDiagram-v2
@@ -275,19 +275,19 @@ stateDiagram-v2
 
 ### 경로 가드
 
-- 포즈가 2개 미만이거나, 원본은 2개 이상인데 결과가 1개 이하이거나, 길이가 0.05 m 미만이면 퇴화한 경로로 본다. 목표 XY에 닿았으면 한 점을 허용한다.
-- 퇴화했으면 대체 조각(포즈 2개 이상, 전방 `max(0.20, lookahead)`)을 만든다. 충돌이 없고 퇴화하지 않았으면 OK(`fallback_local_path`)로 낸다. 아니면 `HARD_BLOCKED`로 경로를 비운다.
+- 포즈가 2개 미만이거나, 원본은 2개 이상인데 결과가 1개 이하이거나, 길이가 0.05 m 미만이면 퇴화한 경로로 봄. 목표 XY에 닿았으면 한 점을 허용함.
+- 퇴화했으면 대체 조각(포즈 2개 이상, 전방 `max(0.20, lookahead)`)을 만듦. 충돌이 없고 퇴화하지 않았으면 OK(`fallback_local_path`)로 냄. 아니면 `HARD_BLOCKED`로 경로를 비움.
 
 ### 다듬기 (refiner)
 
-유효한 경로에만 순서대로 적용한다.
+유효한 경로에만 순서대로 적용함.
 
-1. **시선 단순화.** 각 포즈에서 다음 8개 포즈 중, 직선이 충돌 없는(0.05 m 간격 검사) 가장 먼 포즈로 건너뛴다.
-2. **일직선 점 빼기.** 꺾인 각 `acos(û_in · û_out)`가 0.08 rad 이하이고, 현에서 벗어난 거리가 0.015 m 이하이고, 현이 충돌 없으면 가운데 포즈를 뺀다. 결과가 충돌하면 이 단계를 통째로 되돌린다.
-3. **정리와 보간.** 0.03 m보다 가까운 포즈를 빼고, 0.15 m마다 보간한다.
-4. **방향 붙이기.** 각 포즈의 yaw는 다음 포즈를 향한다. 마지막 포즈는 앞 포즈의 yaw를 따른다(`preserve_goal_orientation: false`).
-5. **코너 다듬기.** 꺾인 각이 0.50 rad보다 큰 코너 C에 아래 식을 쓴다.
-6. **받아들이기.** 아래 표를 모두 통과해야 다듬은 경로를 쓴다. 하나라도 어기면 다듬기 전 경로로 돌아간다.
+1. **시선 단순화.** 각 포즈에서 다음 8개 포즈 중, 직선이 충돌 없는(0.05 m 간격 검사) 가장 먼 포즈로 건너뜀.
+2. **일직선 점 빼기.** 꺾인 각 `acos(û_in · û_out)`가 0.08 rad 이하이고, 현에서 벗어난 거리가 0.015 m 이하이고, 현이 충돌 없으면 가운데 포즈를 뺌. 결과가 충돌하면 이 단계를 통째로 되돌림.
+3. **정리와 보간.** 0.03 m보다 가까운 포즈를 빼고, 0.15 m마다 보간함.
+4. **방향 붙이기.** 각 포즈의 yaw는 다음 포즈를 향함. 마지막 포즈는 앞 포즈의 yaw를 따름(`preserve_goal_orientation: false`).
+5. **코너 다듬기.** 꺾인 각이 0.50 rad보다 큰 코너 C에 아래 식을 씀.
+6. **받아들이기.** 아래 표를 모두 통과해야 다듬은 경로를 씀. 하나라도 어기면 다듬기 전 경로로 돌아감.
 
 ```text
 o     = min(0.06, 0.45 · min(|in|, |out|))        o ≤ 0.03 이면 이 코너는 건너뜀
@@ -303,18 +303,18 @@ B(t)  = (1 − t)² · E + 2(1 − t)t · C + t² · X      t = 1/3, 2/3  (2차 
 | 직선 유지 | 다듬기 전 경로가 거의 직선(곡률 점수 ≤ 0.08, 횡 오차 ≤ 0.015 m)이면 횡 오차가 늘면 안 됨 |
 | 벗어남 | 다듬은 포즈가 모두 다듬기 전 경로에서 0.04 m 이내 |
 
-곡률 점수는 구간 방향과 현 방향 차의 최댓값, 횡 오차는 시작–끝 현에서 가장 먼 점의 거리다. 둘 다 `local_path_quality` 로그로 남긴다. `CHANGELOG.rst` 0.15.7은 코너 다듬기를 보수적으로 적용하고, 안전하지 않으면 다듬지 않은 경로로 되돌아가게 했다고 적고 있다.
+곡률 점수는 구간 방향과 현 방향 차의 최댓값, 횡 오차는 시작–끝 현에서 가장 먼 점의 거리임. 둘 다 `local_path_quality` 로그로 남김. `CHANGELOG.rst` 0.15.7은 코너 다듬기를 보수적으로 적용하고, 안전하지 않으면 다듬지 않은 경로로 되돌아가게 했다고 적고 있음.
 
 ## 모션 제어
 
 ### 무엇이라고 부르나
 
-README는 이 제어기를 Pure Pursuit에 RPP 식 조절을 더한 것으로 소개한다. 코드가 실제로 하는 일은 조금 다르다.
+README는 이 제어기를 Pure Pursuit에 RPP 식 조절을 더한 것으로 소개함. 코드가 실제로 하는 일은 조금 다름.
 
-- 각속도는 전방 목표점을 향한 헤딩 오차의 비례 제어다: `ω = clamp(k · e)`.
-- Pure Pursuit 곡률 `κ = 2·y_r / (x_r² + y_r²)`는 계산한다. 하지만 `ω = v · κ`로 조향하지 않고, 선속도를 줄이는 RPP 식 조절에만 사용한다.
+- 각속도는 전방 목표점을 향한 헤딩 오차의 비례 제어임: `ω = clamp(k · e)`.
+- Pure Pursuit 곡률 `κ = 2·y_r / (x_r² + y_r²)`는 계산함. 하지만 `ω = v · κ`로 조향하지 않고, 선속도를 줄이는 RPP 식 조절에만 사용함.
 
-그래서 이 페이지에서는 "전방 목표점 헤딩 제어 + RPP 식 속도 조절"이라고 부른다.
+그래서 이 페이지에서는 "전방 목표점 헤딩 제어 + RPP 식 속도 조절"이라고 부름.
 
 ```mermaid
 flowchart TB
@@ -363,15 +363,15 @@ L = clamp(max(|v_now|, linear_speed) · lookahead_time, L_min, L_max)
 L = min(L, 목표까지 거리)
 ```
 
-최고 선속도가 0.10 m/s라서 실제로는 L = 0.20 m다.
+최고 선속도가 0.10 m/s라서 실제로는 L = 0.20 m임.
 
-- 가장 가까운 포즈는 지난번 진행 인덱스에서 2개 뒤까지만 되감아 찾는다.
-- 후보는 가까운 포즈 다음에서 누적 경로 길이가 L 이상이고, 로봇에서 0.08 m 이상 떨어진 첫 포즈다. 없으면 다음 포즈, 그다음은 명령 목표로 물러난다.
-- 지난번 목표점이 아직 경로 위(0.35 m 안)에 있고, 앞쪽이고, 너무 가깝지 않고, 새 후보가 0.08 m 넘게 더 가깝지 않으면 지난번 목표점을 지킨다.
-- 목표점이 0.28 m 이상 튀면 rejoin 문맥을 켠다. 복구 명령 다음의 첫 NAVIGATE도 rejoin 문맥으로 시작한다. 2.5s가 지나거나 0.45 m를 이동하면 끈다.
-- 앞 0.45 m 창에서 구간 방향 차가 0.12 rad 이하이고 횡 편차가 0.035 m 이하이면 직선 구간이다. rejoin·최종 정렬·목표 근처는 제외한다. 직선 구간에서는 L을 0.45 m 이상으로 늘린다.
+- 가장 가까운 포즈는 지난번 진행 인덱스에서 2개 뒤까지만 되감아 찾음.
+- 후보는 가까운 포즈 다음에서 누적 경로 길이가 L 이상이고, 로봇에서 0.08 m 이상 떨어진 첫 포즈임. 없으면 다음 포즈, 그다음은 명령 목표로 물러남.
+- 지난번 목표점이 여전히 경로 위(0.35 m 안)에 있고, 앞쪽이고, 너무 가깝지 않고, 새 후보가 0.08 m 넘게 더 가깝지 않으면 지난번 목표점을 지킴.
+- 목표점이 0.28 m 이상 튀면 rejoin 문맥을 켬. 복구 명령 다음의 첫 NAVIGATE도 rejoin 문맥으로 시작함. 2.5s가 지나거나 0.45 m를 이동하면 끔.
+- 앞 0.45 m 창에서 구간 방향 차가 0.12 rad 이하이고 횡 편차가 0.035 m 이하이면 직선 구간임. rejoin·최종 정렬·목표 근처는 제외함. 직선 구간에서는 L을 0.45 m 이상으로 늘림.
 
-`CHANGELOG.rst` 0.18.0은 목표점이 앞으로만 나아가게 하고 히스테리시스를 넣은 이유를 직선 구간과 목표 접근 시의 흔들림을 줄이기 위해서라고 적고 있다.
+`CHANGELOG.rst` 0.18.0은 목표점이 앞으로만 나아가게 하고 히스테리시스를 넣은 이유를 직선 구간과 목표 접근 시의 흔들림을 줄이기 위해서라고 적고 있음.
 
 ### 각속도
 
@@ -389,14 +389,14 @@ e_steer = 히스테리시스를 거친 오차 (조향이 꺼져 있으면 0)
 | 최종 정렬 | 2.0 | 0.35 rad/s |
 | rejoin 문맥에서 명령 직후 0.7s | 그대로 | 0.14 rad/s |
 
-조향 히스테리시스는 작은 오차에 핸들을 쓰지 않게 한다. 꺼진 상태에서는 오차가 해제 문턱을 넘어야 켜지고, 켜진 상태에서는 불감대 안으로 들어와야 꺼진다.
+조향 히스테리시스는 작은 오차에 핸들을 쓰지 않게 함. 꺼진 상태에서는 오차가 해제 문턱을 넘어야 켜지고, 켜진 상태에서는 불감대 안으로 들어와야 꺼짐.
 
 | 구간 | 꺼지는 문턱 (불감대) | 켜지는 문턱 (해제) |
 | --- | --- | --- |
 | 보통 | 0.06 rad | 0.11 rad |
 | 직선 구간 | 0.12 rad | 0.18 rad |
 
-최종 정렬 단계는 늘 조향한다. 오차가 0.06 rad 안에 0.30s 머물면 조향을 멈춘다. `CHANGELOG.rst` 0.16.3은 이 장치를 직선 주행에서 눈에 띄게 꼬리를 흔들던 작은 헤딩 보정을 억제하려고 넣었다고 적고 있다.
+최종 정렬 단계는 늘 조향함. 오차가 0.06 rad 안에 0.30s 머물면 조향을 멈춤. `CHANGELOG.rst` 0.16.3은 이 장치를 직선 주행에서 눈에 띄게 꼬리를 흔들던 작은 헤딩 보정을 억제하려고 넣었다고 적고 있음.
 
 ### 선속도
 
@@ -423,11 +423,11 @@ RPP 식 조절 (이 순서로)
 투영    P = v · 0.8,  k = 1 .. ceil(P / 0.05) 중 하나라도 d_obs ≤ s + k · 0.05  →  v = 0
 ```
 
-정렬이 필요하고 목표 0.16 m 안에서 오차가 0.55 rad를 넘으면, 또는 제자리 정렬 중이면 선속도를 계산하지 않고 제자리에서 회전한다.
+정렬이 필요하고 목표 0.16 m 안에서 오차가 0.55 rad를 넘으면, 또는 제자리 정렬 중이면 선속도를 계산하지 않고 제자리에서 회전함.
 
 ### 속도 다듬기
 
-목표 속도를 바로 내지 않고 축마다 PID와 가속 한계를 거친다(`velocity_controller.mode: "pid"`).
+목표 속도를 바로 내지 않고 축마다 PID와 가속 한계를 거침(`velocity_controller.mode: "pid"`).
 
 ```text
 Δ    = kp · (target − current) + ki · ∫err dt + kd · d(err)/dt
@@ -441,15 +441,15 @@ next = current + Δ,  target 을 넘지 않게 자름
 | 선속도 | 0.35 | 0 | 0.04 | 0.20 | 0.10 · 0.1 = 0.01 m/s |
 | 각속도 | 0.45 | 0 | 0 | 0.30 | 0.8 · 0.1 = 0.08 rad/s |
 
-목표가 0이면 램프 없이 바로 0을 출력한다.
+목표가 0이면 램프 없이 바로 0을 출력함.
 
 ### 도착 판정과 안전 래치
 
-- **XY 래치.** 목표까지 0.10 m 이하면 걸리고, 0.14 m(0.10 + 히스테리시스 0.04)를 넘어야 풀린다.
-- **방향 정렬.** `align = (respect_goal_yaw || command.align_heading_at_goal) && !ignore_yaw`. 정렬할 때 헤딩 허용치는 0.08 rad다. 행동 트리는 단일 목표와 경유지 경로의 마지막 점에만 `align_heading_at_goal`을 켠다.
-- **최종 정렬.** XY가 걸리면 제자리에서 0.35 rad/s 이하로 돈다. 오차가 0.06 rad 안에 0.30s 머물면 `goal_reached`와 `command_completed`를 한 번 보내고 명령을 내려놓는다.
-- **안전 게이트.** 정면 ±10° 안 0.22 m 이내 스캔 점이 3개 이상인 주기가 3번 이어지면 `blocked`다. 명령 직후 0.7s와 최종 정렬 중에는 세지 않는다. 깨끗한 주기 3번이면 풀린다. 막힌 동안 선속도는 0이고, 오차가 0.20 rad를 넘으면 제자리 회전은 허용한다.
-- **정체.** 4.0s 동안 0.03 m 미만으로 움직인 판정이 2주기 이어지면 `stalled`다.
+- **XY 래치.** 목표까지 0.10 m 이하면 걸리고, 0.14 m(0.10 + 히스테리시스 0.04)를 넘어야 풀림.
+- **방향 정렬.** `align = (respect_goal_yaw || command.align_heading_at_goal) && !ignore_yaw`. 정렬할 때 헤딩 허용치는 0.08 rad임. 행동 트리는 단일 목표와 경유지 경로의 마지막 점에만 `align_heading_at_goal`을 켬.
+- **최종 정렬.** XY가 걸리면 제자리에서 0.35 rad/s 이하로 동작. 오차가 0.06 rad 안에 0.30s 머물면 `goal_reached`와 `command_completed`를 한 번 보내고 명령을 내려놓음.
+- **안전 게이트.** 정면 ±10° 안 0.22 m 이내 스캔 점이 3개 이상인 주기가 3번 이어지면 `blocked`임. 명령 직후 0.7s와 최종 정렬 중에는 세지 않음. 깨끗한 주기 3번이면 풀림. 막힌 동안 선속도는 0이고, 오차가 0.20 rad를 넘으면 제자리 회전은 허용함.
+- **정체.** 4.0s 동안 0.03 m 미만으로 움직인 판정이 2주기 이어지면 `stalled`임.
 
 ```mermaid
 stateDiagram-v2
@@ -474,7 +474,7 @@ stateDiagram-v2
 
 ### 복구 명령 실행
 
-`MotionCommand`에는 정지 모드가 따로 없다. 정지는 `MODE_WAIT`에 시간 0이다.
+`MotionCommand`에는 정지 모드가 따로 없음. 정지는 `MODE_WAIT`에 시간 0임.
 
 | 모드 | 움직임 | 끝나는 때 |
 | --- | --- | --- |
@@ -484,7 +484,7 @@ stateDiagram-v2
 
 ## 행동 트리 내비게이터
 
-`/bt_navigator`는 BehaviorTree.CPP v3(`behaviortree_cpp_v3`)로 트리 두 개를 돌린다. 트리는 `config/navigate_to_pose.xml`에 있고, `behavior_tree.xml_path`로 교체할 수 있다. 복구 정책 자체는 XML이 아니라 `HandleRecoveryCycle` 노드의 C++ 코드 안에 구현되어 있다.
+`/bt_navigator`는 BehaviorTree.CPP v3(`behaviortree_cpp_v3`)로 트리 두 개를 돌림. 트리는 `config/navigate_to_pose.xml`에 있고, `behavior_tree.xml_path`로 교체할 수 있음. 복구 정책 자체는 XML이 아니라 `HandleRecoveryCycle` 노드의 C++ 코드 안에 구현되어 있음.
 
 ```mermaid
 flowchart TB
@@ -531,30 +531,30 @@ flowchart TB
     T1 -->|"SUCCESS이면"| T2
 ```
 
-둥근 상자가 조건, 네모가 동작이다. 노드 종류는 13개(조건 5, 동작 8)이고, XML의 잎 노드는 14개다. `PublishStopCommand`를 두 번 사용한다.
+둥근 상자가 조건, 네모가 동작임. 노드 종류는 13개(조건 5, 동작 8)이고, XML의 잎 노드는 14개임. `PublishStopCommand`를 두 번 사용함.
 
-- 목표 포즈마다 `BehaviorTreeFactory`와 blackboard를 새로 생성한다. 두 트리는 같은 blackboard를 공유한다.
-- `PlanAndDispatch`를 한 번 tick한다. 실패하면 `status_message`와 함께 9000(UNKNOWN)으로 끝난다. 트리를 못 읽으면 9001이다.
-- 그다음 `MonitorExecution`을 돌린다. 매번 액션 피드백을 발행하고, `current_pose`를 blackboard에 기록한 뒤 tick하고 `bt_outcome`을 읽는다. 성공·취소·중단이면 루프를 빠져나온다.
-- Fallback 순서가 곧 우선순위다. 취소 > 도착 > 복구 > 대기. 앞의 Sequence가 성공하면 그 tick에서는 기다리지 않는다.
-- 피드백의 남은 시간은 `remaining_distance / 0.075`다(`execution.nominal_linear_speed`).
-- 컨트롤러는 도착을 한 번만 알린다. 그래서 내비게이터는 도착 플래그를 `command_id`마다 래치해 두고, 새 명령을 낼 때 지운다.
-- blackboard 키는 18개다. `navigator`, `goal_pose`, `route_id`, `current_goal_index`, `goal_count`, `align_heading_at_goal`, `is_cancel_requested`, `planned_path`, `active_command`, `active_command_dispatch_ns`, `recovery_condition_since_ns`, `recovery_reacquire_until_ns`, `recovery_reacquire_command_id`, `local_escape_dispatched`, `status_message`, `bt_outcome`, `recovery_attempts`, `current_pose`.
+- 목표 포즈마다 `BehaviorTreeFactory`와 blackboard를 새로 생성함. 두 트리는 같은 blackboard를 공유함.
+- `PlanAndDispatch`를 한 번 tick함. 실패하면 `status_message`와 함께 9000(UNKNOWN)으로 끝남. 트리를 못 읽으면 9001임.
+- 그다음 `MonitorExecution`을 돌림. 매번 액션 피드백을 발행하고, `current_pose`를 blackboard에 기록한 뒤 tick하고 `bt_outcome`을 읽음. 성공·취소·중단이면 루프를 빠져나옴.
+- Fallback 순서가 곧 우선순위임. 취소 > 도착 > 복구 > 대기. 앞의 Sequence가 성공하면 그 tick에서는 기다리지 않음.
+- 피드백의 남은 시간은 `remaining_distance / 0.075`임(`execution.nominal_linear_speed`).
+- 컨트롤러는 도착을 한 번만 알림. 그래서 내비게이터는 도착 플래그를 `command_id`마다 래치해 두고, 새 명령을 낼 때 지움.
+- blackboard 키는 18개임. `navigator`, `goal_pose`, `route_id`, `current_goal_index`, `goal_count`, `align_heading_at_goal`, `is_cancel_requested`, `planned_path`, `active_command`, `active_command_dispatch_ns`, `recovery_condition_since_ns`, `recovery_reacquire_until_ns`, `recovery_reacquire_command_id`, `local_escape_dispatched`, `status_message`, `bt_outcome`, `recovery_attempts`, `current_pose`.
 
-경유지 경로(`/navigate_to_poses`)는 경유지마다 같은 트리를 돌린다. 마지막이 아닌 경유지의 방향은 다음 경유지를 향하도록 바꾸고, 방향 정렬은 마지막 경유지에만 켠다. `CHANGELOG.rst` 0.16.3은 중간 경유지는 방향을 따지지 않고 마지막 목표에만 정렬을 남겼다고 적고 있다.
+경유지 경로(`/navigate_to_poses`)는 경유지마다 같은 트리를 돌림. 마지막이 아닌 경유지의 방향은 다음 경유지를 향하도록 바꾸고, 방향 정렬은 마지막 경유지에만 켬. `CHANGELOG.rst` 0.16.3은 중간 경유지는 방향을 따지지 않고 마지막 목표에만 정렬을 남겼다고 적고 있음.
 
 ## 복구 정책
 
 ### 누가 복구를 요청하나
 
-복구 요청은 두 곳에서 온다. 어느 쪽이 요청했는지에 따라 복구 단계가 달라진다.
+복구 요청은 두 곳에서 옴. 어느 쪽이 요청했는지에 따라 복구 단계가 달라짐.
 
 | 요청한 쪽 | 신호 | 활성 명령과 맞아야 하는 것 |
 | --- | --- | --- |
 | 컨트롤러 | `/motion_status`의 `blocked` 또는 `stalled` | `command_id` |
 | 지역 플래너 | `/local_plan_status`의 `recovery_required`와 `decision` | `command_id`, `active` |
 
-`CheckRecoveryNeeded`는 바로 반응하지 않는다.
+`CheckRecoveryNeeded`는 바로 반응하지 않음.
 
 ```text
 settle   = max(250, 5 · feedback_period_ms) = 500 ms     명령을 낸 직후 이 시간 동안은 보지 않음
@@ -562,7 +562,7 @@ debounce = max(300, 3 · feedback_period_ms) = 300 ms     조건이 이만큼 �
 reacquire = max(250, reacquire_settle_ms)  = 900 ms      복구 명령을 낸 뒤 다시 잡는 창
 ```
 
-재획득 창 안에서는 새 명령에 대해 컨트롤러와 지역 플래너가 모두 정상(같은 `command_id`, 활성, NAVIGATE, 막힘·정체 없음, 지역 경로 유효, 복구 요청 없음)이 되면 즉시 창을 닫는다. 창이 끝날 때까지 잡지 못하면 다시 평가한다.
+재획득 창 안에서는 새 명령에 대해 컨트롤러와 지역 플래너가 모두 정상(같은 `command_id`, 활성, NAVIGATE, 막힘·정체 없음, 지역 경로 유효, 복구 요청 없음)이 되면 즉시 창을 닫음. 창이 끝날 때까지 잡지 못하면 다시 평가함.
 
 ```mermaid
 stateDiagram-v2
@@ -584,7 +584,7 @@ stateDiagram-v2
 
 ### 한 번의 복구
 
-`HandleRecoveryCycle`은 한 번 호출될 때 복구 시도 하나를 수행한다.
+`HandleRecoveryCycle`은 한 번 호출될 때 복구 시도 하나를 수행함.
 
 ```mermaid
 flowchart TB
@@ -596,10 +596,10 @@ flowchart TB
     STOP --> SRV{"/plan_recovery·/plan_local_escape<br/>/clear_costmap 각 2000ms 안에 준비?"}
     SRV -->|"아니오"| ABT["중단"]
     SRV -->|"예"| CLRC["/clear_costmap local_only"]
-    CLRC --> E1{"지역 플래너 요청·HARD_BLOCKED<br/>탈출을 아직 안 냈나?"}
+    CLRC --> E1{"지역 플래너 요청·HARD_BLOCKED<br/>탈출을 안 냈나?"}
     E1 -->|"예"| ESC["/plan_local_escape<br/>탈출 경로를 NAVIGATE로 발행"]
     E1 -->|"아니오"| G1{"지역 플래너 요청·<br/>GLOBAL_REPLAN_REQUIRED?"}
-    G1 -->|"예"| RP1["/plan_segment 재계획<br/>attempts 증가 · 발행"]
+    G1 -->|"예"| RP1["/plan_segment 경로 재생성<br/>attempts 증가 · 발행"]
     G1 -->|"아니오"| BEH["복구 단계 표에서 동작 고르기<br/>index = attempts mod 3"]
     BEH --> RUN["/plan_recovery → 복구 명령 발행<br/>완료 기다림"]
     RUN --> R1{"GOAL_PROXIMITY이고<br/>wait를 마쳤나?"}
@@ -614,9 +614,9 @@ flowchart TB
     RP2 --> WIN
 ```
 
-- attempts를 늘리는 갈래는 모두 4에 닿으면 정지 명령을 내고 중단한다. 액션 결과는 9000과 "Recovery retries exceeded. Navigator aborted."다.
-- 마지막 재계획이 실패하면 `retry_delay_ms`(1000ms)를 쉰 뒤 돌아간다. 다음 tick이 다시 평가한다.
-- attempts는 `PlanAndDispatch`가 명령을 낼 때마다 0으로 초기화된다. 경유지마다 새로 센다.
+- attempts를 늘리는 갈래는 모두 4에 닿으면 정지 명령을 내고 중단함. 액션 결과는 9000과 "Recovery retries exceeded. Navigator aborted."임.
+- 마지막 경로 재생성이 실패하면 `retry_delay_ms`(1000ms)를 쉰 뒤 돌아감. 다음 tick이 다시 평가함.
+- attempts는 `PlanAndDispatch`가 명령을 낼 때마다 0으로 초기화됨. 경유지마다 새로 셈.
 
 ### 복구 단계
 
@@ -625,14 +625,14 @@ flowchart TB
 | 컨트롤러 (`blocked`·`stalled`) | – | wait | backup | spin |
 | 지역 플래너·`GOAL_PROXIMITY_BLOCKED` | wait를 마치면 기존 경로 다시 발행 | wait | wait | backup |
 | 지역 플래너·`HARD_BLOCKED` | 지역 탈출 한 번 | backup | spin | spin |
-| 지역 플래너·`GLOBAL_REPLAN_REQUIRED` | 중간 동작 없이 바로 재계획 | – | – | – |
+| 지역 플래너·`GLOBAL_REPLAN_REQUIRED` | 중간 동작 없이 바로 경로 재생성 | – | – | – |
 | 지역 플래너·그 밖 | – | wait | backup | spin |
 
-index는 `attempts mod 3`이다. 시도 상한이 4라서 index는 0, 1, 2, 0 순으로 돈다. `CHANGELOG.rst` 0.16.x에 적은 의도도 이 표와 같다. 완전히 막히면 지역 탈출 한 번 → backup → spin → 새 전역 경로, 목표 근처는 탈출 없이 wait하고 현재 경로를 다시 발행한다. 전역 재계획 판정은 중간 복구 없이 시도 하나를 쓴다. 컨트롤러가 알린 막힘·정체는 wait → backup → spin → 새 전역 경로다.
+index는 `attempts mod 3`임. 시도 상한이 4라서 index는 0, 1, 2, 0 순으로 순환. `CHANGELOG.rst` 0.16.x에 적은 의도도 이 표와 같음. 완전히 막히면 지역 탈출 한 번 → backup → spin → 새 전역 경로, 목표 근처는 탈출 없이 wait하고 현재 경로를 다시 발행함. 전역 경로 재생성 판정은 중간 복구 없이 시도 하나를 씀. 컨트롤러가 알린 막힘·정체는 wait → backup → spin → 새 전역 경로임.
 
 ### 복구 명령 만들기
 
-`/recovery_server`는 이름 하나를 받아 `MotionCommand`를 반환한다. `command_id`와 시각은 행동 트리가 붙인다.
+`/recovery_server`는 이름 하나를 받아 `MotionCommand`를 반환함. `command_id`와 시각은 행동 트리가 붙임.
 
 | 이름 | 모드 | 값 |
 | --- | --- | --- |
@@ -643,11 +643,11 @@ index는 `attempts mod 3`이다. 시도 상한이 4라서 index는 0, 1, 2, 0 �
 
 ## 미지 목표 주행
 
-`/ft_navigator`는 자율 탐사가 아니다. 사용자가 지도 밖이나 아직 모르는 곳에 준 목표를, 지금 갈 수 있는 알려진 빈칸의 경유 목표(staging goal)로 바꿔 `/navigate_to_pose`에 넘긴다. `slam_toolbox`가 지도를 넓혀 원래 목표가 알려지면 원래 목표로 전환한다. 모르는 목표를 행동 트리에 그대로 넘기는 일은 없다.
+`/ft_navigator`는 자율 탐사가 아님. 사용자가 지도 밖이나 모르는 곳에 준 목표를, 지금 갈 수 있는 알려진 빈칸의 경유 목표(staging goal)로 바꿔 `/navigate_to_pose`에 넘김. `slam_toolbox`가 지도를 넓혀 원래 목표가 알려지면 원래 목표로 전환함. 모르는 목표를 행동 트리에 그대로 넘기는 일은 없음.
 
 ### 칸 분류
 
-`/map` 원본 값으로 나눈다. 지도 원점의 yaw도 좌표 변환에 반영한다.
+`/map` 원본 값으로 나눔. 지도 원점의 yaw도 좌표 변환에 반영함.
 
 | 상태 | 값 |
 | --- | --- |
@@ -657,7 +657,7 @@ index는 `attempts mod 3`이다. 시도 상한이 4라서 index는 0, 1, 2, 0 �
 
 ### 반복
 
-목표 하나에 대한 흐름이다. 목표에 넣은 `max_iterations`, `goal_known_wait_timeout_sec`, `max_staging_search_radius_m`, `min_staging_progress_m`이 0이면 노드 기본값(8회, 2.0s, 3.0 m, 0.15 m)을 사용한다.
+목표 하나에 대한 흐름임. 목표에 넣은 `max_iterations`, `goal_known_wait_timeout_sec`, `max_staging_search_radius_m`, `min_staging_progress_m`이 0이면 노드 기본값(8회, 2.0s, 3.0 m, 0.15 m)을 사용함.
 
 ```mermaid
 flowchart TB
@@ -682,10 +682,10 @@ flowchart TB
     EXP --> CLS
 ```
 
-- 원래 목표로 전환할 때는 경유 목표를 취소하고 그 결과가 끝날 때까지 기다린다. 그래서 위임한 목표는 언제나 하나뿐이다.
-- 상태는 `/frontier/status`의 phase로 발행한다. `STARTING` → `WAITING_FOR_MAP` → `GOAL_ALREADY_KNOWN` 또는 `RESOLVING_STAGING_GOAL` → `NAVIGATING_TO_STAGING_GOAL` → `WAITING_FOR_MAP_EXPANSION` → … → `NAVIGATING_TO_ORIGINAL_GOAL` → `SUCCEEDED`. 실패와 취소는 `FAILED`·`CANCELED`다.
-- 진행 중에는 `/frontier/unknown_goal`, `/frontier/known_goal`, `/frontier/global_plan`, `/frontier/local_plan`을 겹쳐 그릴 수 있게 발행한다. 끝나면 모두 빈 값으로 지운다.
-- 다른 목표가 진행 중이거나 위임한 목표가 아직 끝나지 않았으면 새 목표를 받지 않는다. 취소하면 위임한 목표를 취소하고 끝나기를 기다린 뒤 CANCELED(9104)로 종료한다.
+- 원래 목표로 전환할 때는 경유 목표를 취소하고 그 결과가 끝날 때까지 기다림. 그래서 위임한 목표는 언제나 하나뿐임.
+- 상태는 `/frontier/status`의 phase로 발행함. `STARTING` → `WAITING_FOR_MAP` → `GOAL_ALREADY_KNOWN` 또는 `RESOLVING_STAGING_GOAL` → `NAVIGATING_TO_STAGING_GOAL` → `WAITING_FOR_MAP_EXPANSION` → … → `NAVIGATING_TO_ORIGINAL_GOAL` → `SUCCEEDED`. 실패와 취소는 `FAILED`·`CANCELED`임.
+- 실행 중에는 `/frontier/unknown_goal`, `/frontier/known_goal`, `/frontier/global_plan`, `/frontier/local_plan`을 겹쳐 그릴 수 있게 발행함. 끝나면 모두 빈 값으로 지움.
+- 다른 목표가 실행 중이거나 위임한 목표가 끝나지 않았으면 새 목표를 받지 않음. 취소하면 위임한 목표를 취소하고 끝나기를 기다린 뒤 CANCELED(9104)로 종료함.
 
 ### 경유 목표 고르기
 
@@ -714,18 +714,18 @@ score             = distance_to_original + 0.20 · plan_length + (frontier_adjac
 frontier_adjacent = 1칸 안에 모르는 칸이나 지도 밖 칸이 있음
 ```
 
-- 낮을수록 좋다. 원래 목표에 가깝고, 가는 길이 짧고, 미지 영역에 맞닿은 칸을 고른다.
-- 후보마다 `/plan_segment`를 실제로 호출해 갈 수 있는지 확인한다(`use_plan_segment_validation: true`).
-- 플래너가 "not ready", "timed out", "not configured", "response failed"로 답하면 더 찾지 않고 멈춘다.
-- 원래 목표의 방향은 마지막 위임에서만 쓴다. 경유 목표의 방향은 원래 목표를 향한다.
+- 낮을수록 좋음. 원래 목표에 가깝고, 가는 길이 짧고, 미지 영역에 맞닿은 칸을 고름.
+- 후보마다 `/plan_segment`를 실제로 호출해 갈 수 있는지 확인함(`use_plan_segment_validation: true`).
+- 플래너가 "not ready", "timed out", "not configured", "response failed"로 답하면 더 찾지 않고 멈춤.
+- 원래 목표의 방향은 마지막 위임에서만 씀. 경유 목표의 방향은 원래 목표를 향함.
 
 ### 테스트
 
-`amr_frontier_navigator`에 GoogleTest 9개가 있다. 칸 분류·좌표 변환·장애물 여유·지도 가장자리를 검증하는 단위 테스트 4개와, 가짜 `/map` 퍼블리셔·`/plan_segment` 서비스·`/navigate_to_pose` 액션 서버를 띄운 통합 테스트 5개다. 통합 테스트는 12 × 12 칸, 0.5 m 지도에서 돈다. 경유 목표를 취소하고 끝나기를 기다린 뒤 원래 목표로 가는 테스트는 취소가 정확히 한 번이고 동시에 위임한 목표가 하나를 넘지 않는지 확인한다.
+`amr_frontier_navigator`에 GoogleTest 9개가 있음. 칸 분류·좌표 변환·장애물 여유·지도 가장자리를 검증하는 단위 테스트 4개와, 가짜 `/map` 퍼블리셔·`/plan_segment` 서비스·`/navigate_to_pose` 액션 서버를 띄운 통합 테스트 5개임. 통합 테스트는 12 × 12 칸, 0.5 m 지도에서 동작. 경유 목표를 취소하고 끝나기를 기다린 뒤 원래 목표로 가는 테스트는 취소가 정확히 한 번이고 동시에 위임한 목표가 하나를 넘지 않는지 확인함.
 
 ## 공간 분할
 
-`/spatial_segmenter`는 `/map`을 5초마다 읽어 복도·열린 공간·문 후보를 나눈 오버레이를 발행한다. README는 의미 인식 AI가 아니라 규칙 기반이라고 명시한다. 경로 계획은 이 결과를 읽지 않는다.
+`/spatial_segmenter`는 `/map`을 5초마다 읽어 복도·열린 공간·문 후보를 나눈 오버레이를 발행함. README는 의미 인식 AI가 아니라 규칙 기반이라고 명시함. 경로 생성은 이 결과를 읽지 않음.
 
 ```mermaid
 flowchart TB
@@ -744,9 +744,9 @@ flowchart TB
     POST --> OUT["/spatial_segment_map 라벨<br/>마커·SpatialSegmentArray"]
 ```
 
-- 영역 경계와 복도 중심선은 지도의 원래 빈칸·막힌 칸으로 정한다. 깎아 낸 통행 가능 마스크는 로봇이 실제로 지나갈 수 없는 복도 후보를 버리는 데만 쓴다.
-- 통행 가능 거리는 막힌 칸에서 시작하는 우선순위 큐 거리 변환으로 잰다. 기준은 로봇 반지름 0.18 m에 여유 0.10 m다.
-- 복도는 `scanline_band`, 열린 공간은 `cell_decomposition`(`boustrophedon_scanline`, `sweep_axis: both`) 방식이다.
+- 영역 경계와 복도 중심선은 지도의 원래 빈칸·막힌 칸으로 정함. 깎아 낸 통행 가능 마스크는 로봇이 실제로 지나갈 수 없는 복도 후보를 버리는 데만 씀.
+- 통행 가능 거리는 막힌 칸에서 시작하는 우선순위 큐 거리 변환으로 잼. 기준은 로봇 반지름 0.18 m에 여유 0.10 m임.
+- 복도는 `scanline_band`, 열린 공간은 `cell_decomposition`(`boustrophedon_scanline`, `sweep_axis: both`) 방식임.
 
 | 라벨 | 뜻 |
 | --- | --- |
@@ -757,4 +757,4 @@ flowchart TB
 | 30·40·50 | 교차로·문 후보·좁은 통로 |
 | 100 | 막힘, 또는 분할에서 막힘으로 본 애매한 칸 |
 
-`amr_spatial_segmenter`에는 GoogleTest 19개가 있다. 단순 복도 찾기, 대각 복도 거르기, 복도 위 문 병목 찾기, boustrophedon 셀 분해, NMS 겹침 제거 같은 경우를 검증한다.
+`amr_spatial_segmenter`에는 GoogleTest 19개가 있음. 단순 복도 찾기, 대각 복도 거르기, 복도 위 문 병목 찾기, boustrophedon 셀 분해, NMS 겹침 제거 같은 경우를 검증함.
