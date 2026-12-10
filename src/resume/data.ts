@@ -11,8 +11,16 @@ import type { Career, CareerProject, Localized } from "../profile";
 import { CAREER } from "../profile";
 import type { Bullet, Kpi, ResumeData, ResumeProject } from "./schema";
 
-/** A number and its unit never part at a line's end ("0.16 MB", "50 ms", "1.0 s", "50 Hz", "0.3 m"), nor "ROS 2". */
-const units = (text: string): string => text.replace(/(\d) (MB|ms|s|Hz|m)(?![\w])/g, "$1\u00a0$2").replace(/ROS 2(?!\d)/g, "ROS\u00a02");
+/**
+ * A number and its unit never part at a line's end ("0.16 MB", "50 ms", "1.0 s", "50 Hz", "0.3 m", "6.3 cm"), nor
+ * "ROS 2", nor "2D"/"3D" and its figure ("2D 6.3 cm"). (A figure's number range, "2026.09–11", is kept whole by
+ * ResumePage.astro.)
+ */
+const units = (text: string): string =>
+    text
+        .replace(/(\d) (MB|ms|s|Hz|cm|m)(?![\w])/g, "$1\u00a0$2")
+        .replace(/ROS 2(?!\d)/g, "ROS\u00a02")
+        .replace(/\b([23]D) (\d)/g, "$1\u00a0$2");
 /** A line in Korean, its English still to come. */
 const ko = (text: string): Localized => ({ ko: units(text), en: "" });
 /** A job's line: what came of it, then how. */
@@ -31,16 +39,19 @@ const kpi = (value: string, scope: string): Kpi => ({ value: ko(value), scope: k
 //   44% → 7% evaluation audit ⑤-c: the share of drives with a position error over 0.3 m, after VO fed only its
 //            forward speed into the EKF (simulated robots) - not "EKF improves VO"
 //   32,639   ros-amr-navigation.md:20, :274 (C++, tests excluded, designed and built alone)
+//   p95 4.6 cm  evaluation audit ④ · res.md:187 · src/testing.ts: the on-screen pose error (3D; 2D 6.3 cm) of two
+//            simulated robots over one lap (~47 m) against the simulator's truth, recomputed with the screen's
+//            placement rule - two robots, never six (default only: the robotics mode keeps 4,750 and 44% → 7%)
 const KPIS: ResumeData["kpis"] = {
     default: [
         kpi("2,600+", "자동 테스트, SDK·런타임·RES 서버/화면·월드 빌더"),
         kpi("3.63 → 0.16 MB", "지도 격자 스트림 프레임 경량화, deflate"),
         kpi("20,422건", "시뮬레이션 로봇 7대 주행 기록, 2026.08–11, 완주 19,214건"),
-        kpi("4,750회", "navigation2 컨트롤러 4종 자동 튜닝 시도, 567회차 · 2026.09–11"),
+        kpi("p95 4.6 cm", "참값 대비 화면 위치 표시 오차 3D, 시뮬레이션 로봇 2대 한 바퀴"),
     ],
     robotics: [
         kpi("20,422건", "시뮬레이션 로봇 7대 주행 기록, 2026.08–11, 완주 19,214건"),
-        kpi("4,750회", "navigation2 컨트롤러 4종 자동 튜닝 시도, 567회차 · 2026.09–11"),
+        kpi("4,750회", "navigation2 컨트롤러 4종 튜닝 시도, 567회차 · 2026.09–11"),
         kpi("44% → 7%", "위치 오차 0.3 m 초과 주행, VO 진행 방향 속도만 EKF 입력"),
         kpi("32,639줄", "C++17 AMR 내비게이션 스택 단독 구현, 테스트 제외"),
     ],
@@ -71,16 +82,19 @@ export const RESUME: ResumeData = {
         {
             slug: "res",
             bullets: [
-                // res-planning.md:69 (8종 ID) · res.md:24-26 (73편: 설계·구현 문서) · res.md:5 (단독 기획·설계, Claude Code와
-                // 협업 구현 - "단독" goes with planning and design only) · res.md:272 (27,353줄) · audit: Vitest + Testing Library
+                // res.md:5 (단독 기획·설계, Claude Code 협업 구현 - "단독" goes with planning and design only, and the
+                // collaboration stays on the project's own line: the robotics summary does not name Claude Code) ·
+                // res.md:24-26 (73편: 설계·구현 문서, not "ID spec") · res-planning.md:69 (8종 ID) · res.md:272 (27,353줄) ·
+                // audit: Vitest + Testing Library
                 line(
-                    "설계·구현 문서 73편·GUI 테스트 27,353줄로 통제한 Claude Code 협업 구현",
-                    "SCR~EXC 8종 ID 체계, 단독 기획·설계, Vitest·Testing Library",
+                    "단독 기획·설계 · Claude Code 협업 구현, GUI 테스트 27,353줄",
+                    "설계·구현 문서 73편·SCR~EXC 8종 ID 체계 명세, Vitest·Testing Library",
                 ),
-                // res-client.md:510, :524 · res.md:178 · res.md:202 (973건) · profile.ts RES shot (1,519회)
+                // res-client.md:510, :524 · res.md:178 · res.md:202 (973건) · profile.ts RES shot (1,519회) · res.md:187 and
+                // evaluation audit ④ (p95 3D 4.6 cm · 2D 6.3 cm: two simulated robots, one lap, against the simulator's truth)
                 line(
                     "P·R·N·D 기어 안전 잠금 원격 운전, 주행 973건 Replay·1,519회 통계",
-                    "1바이트 DataTexture 점유 격자, React Three Fiber frameloop=\"demand\"",
+                    "화면 위치 표시 오차 p95 3D 4.6 cm·2D 6.3 cm(시뮬레이션 로봇 2대 한 바퀴, 참값 대비), 1바이트 DataTexture 점유 격자",
                 ),
                 // res.md:107, :112-113 · res.md:273 (Bruno 48) · audit (OpenAPI snapshot) · res.md:207
                 line(
@@ -153,9 +167,10 @@ export const RESUME: ResumeData = {
             bullets: [
                 // ros-vehicle-control.md:5, :22, :208 (1,707줄) · :114, :135 (50 ms · 1.0 s) · :58 (one status message) ·
                 // profile.ts golf cart meta (골프장 실차 주행 시험) and points[0] (the
-                // watchdog stops throttle and brake). Team codebase (:216-220): "작성", never "단독".
+                // watchdog stops throttle and brake). Team codebase (:216-220): "작성", never "단독". Never "검증":
+                // motion_validation was not finished (jmkang 12-10).
                 line(
-                    "골프장 실차 주행 시험까지 간 SocketCAN CAN 매니저(can_manager 1,707줄) 작성",
+                    "골프장 실차 주행 시험까지 마친 SocketCAN CAN 매니저(can_manager 1,707줄) 작성",
                     "명령 50 ms 주기 재전송, 가속·제동 명령 1.0 s 끊김 시 송신 중지, 상태 프레임 통합",
                 ),
                 // profile.ts golf cart points[2] (UART · epoll drivers) - jmkang 12-10: in the résumé

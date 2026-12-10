@@ -257,6 +257,11 @@ h1 {
     line-height: 1.4;
 }
 
+/* A number range in a figure's line ("2026.09–11"), never broken at its dash (ResumePage.astro keptRanges). */
+.kpis .scope .whole {
+    white-space: nowrap;
+}
+
 /* A section: rows of two columns - the section's name on the first, its entries on the right. The rule
    closes a section at its foot (not its head), so a section that starts a page has no lone rule above it. */
 .part {

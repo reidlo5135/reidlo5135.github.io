@@ -141,6 +141,12 @@ const bare = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, "").re
 /** The summary: its first line is the headline (bold), the rest one paragraph under it. */
 const [headline = "", ...summary]: string[] = summaryOf(mode, lang, thisMonth);
 const kpis: readonly Kpi[] = RESUME.kpis[mode];
+/**
+ * A figure's line in pieces, its number ranges ("2026.09–11") kept whole: a line may break after an en dash, which
+ * left "11" alone on the next line (round 2, 12-10). A span, not a word joiner, so the PDF's text stays plain.
+ */
+const keptRanges = (text: string): readonly { readonly text: string; readonly whole: boolean }[] =>
+    text.split(/(\d[\d.,]*–\d[\d.,]*)/).flatMap((piece: string, index: number) => (piece === "" ? [] : [{ text: piece, whole: index % 2 === 1 }]));
 
 /** The portfolio PDF of this mode and build (the deck pdf:submit prints beside this résumé), page by page. */
 const deck: readonly DeckPage[] = deckPages(INCLUDE_PRIVATE, mode);
@@ -334,7 +340,7 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
                         kpis.map((one: Kpi) => (
                             <li>
                                 <strong class="value">{one.value[lang]}</strong>
-                                <span class="scope">{one.scope[lang]}</span>
+                                <span class="scope">{keptRanges(one.scope[lang]).map((piece) => (piece.whole ? <span class="whole">{piece.text}</span> : piece.text))}</span>
                             </li>
                         ))
                     }
