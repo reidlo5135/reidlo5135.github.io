@@ -23,7 +23,7 @@ export const slides: GroupSlides = {
     //   table, 2026-08-13 ~ 11-23, seven robot ids, 19,214 finished (1); 567 tuning runs and 4,750 trials,
     //   2026-09-08 ~ 11-10, on MPPI, RPP, Graceful and DWB (2); 12 recordings replayed as 72 VO, VIO and EKF
     //   estimates, the 0.1-1.0 % and < 0.2 degree figures VO alone (5-b); the share of runs over 0.3 m of position
-    //   error, 44 % -> 7 % once only VO's forward speed went into the EKF (5-c).
+    //   error, 44 % -> 7 % VO speed → EKF · cohort details unverified (5-c).
     "runtime-vrr": {
         layout: "two",
         title: { ko: "VRR — core · stream 두 프로세스 · 로봇별 격리 · 운용 실적", en: "VRR — core and stream apart, every robot isolated, and what it ran" },
@@ -42,7 +42,7 @@ export const slides: GroupSlides = {
                 columns: 2,
                 items: [
                     {
-                        tag: { ko: "ROS와 DB를 가진 쪽", en: "Owns ROS and the database" },
+                        tag: { ko: "로봇 제어·주행 기록 담당", en: "Robot control and run records" },
                         title: { ko: "core", en: "core" },
                         body: {
                             ko: "REST 엔드포인트 93개(컨트롤러 15개) · 주행 기록 DB · navigation2 지휘 · 원격 조종 최종 검사와 500 ms 데드맨",
@@ -50,7 +50,7 @@ export const slides: GroupSlides = {
                         },
                     },
                     {
-                        tag: { ko: "클라이언트를 마주하는 쪽", en: "Faces the clients" },
+                        tag: { ko: "클라이언트 스트리밍 담당", en: "Client streaming" },
                         title: { ko: "stream", en: "stream" },
                         body: {
                             ko: "WebSocket · MQTT 공통 스트림 23종 · rosbag2 캡처 · DB 연결 없음, navigation2 명령 기능 끈 채 기동",
@@ -63,8 +63,8 @@ export const slides: GroupSlides = {
                 kind: "bullets",
                 items: [
                     {
-                        ko: "분리 기준은 프로토콜이 아닌 역할 · 클라이언트가 stream을 폭주시켜도 주행 명령 경로와 무관",
-                        en: "Split by role, not by protocol: a client flooding stream never reaches the drive command path",
+                        ko: "로봇 제어·기록과 스트리밍 책임 분리 · stream 부하로부터 주행 명령 처리 격리",
+                        en: "Separate control / recording from streaming to isolate command processing from stream load",
                     },
                     {
                         ko: "지도 격자 deflate 전송 · 1006×1674 격자 3.63 MB · 54.1 ms에서 0.16 MB · 4.4 ms로 감소",
@@ -75,7 +75,7 @@ export const slides: GroupSlides = {
                         en: "Over 64 frames or 8 MiB queued: the oldest frames dropped, their count sent as a gap",
                     },
                     {
-                        ko: "다른 로봇 앞 요청은 wrong_robot으로 거절 · WebSocket 업그레이드보다 먼저 검사",
+                        ko: "다른 로봇 ID가 지정된 요청은 wrong_robot으로 거절 · WebSocket 업그레이드보다 먼저 검사",
                         en: "A request for another robot refused as wrong_robot, before the WebSocket upgrade",
                     },
                     {
@@ -152,7 +152,7 @@ export const slides: GroupSlides = {
                     {
                         value: "44% → 7%",
                         label: { ko: "위치 오차 0.3 m 초과 주행 비율", en: "runs over 0.3 m of position error" },
-                        sub: { ko: "VO의 진행 방향 속도만 EKF에 입력하도록 바꾼 뒤", en: "once only VO's forward speed went into the EKF" },
+                        sub: { ko: "VO 진행 속도만 EKF 입력 · 집단별 분모·동일 조건 미확인", en: "VO speed → EKF · cohort details unverified" },
                     },
                 ],
             },
@@ -260,7 +260,7 @@ export const slides: GroupSlides = {
                 tone: "result",
                 title: { ko: "계약 기반 API 검증 (시험 103건)", en: "Contract-based API checks (103 tests)" },
                 body: {
-                    ko: "설계 문서와 API 명세 선행 · 응답 모양 · 오류 카탈로그 · 스트림 이름을 계약 타입으로 고정, 103건 중 93건이 계약 JSON 모양 시험",
+                    ko: "설계 문서와 API 명세 선행 · 응답 구조·오류 응답·스트림 이름을 공통 타입으로 정의, 103건 중 93건이 JSON 계약 검증",
                     en: "Design documents and the API spec first; response shapes, the error catalogue and stream names fixed as contract types; 93 of the 103 tests check the contract JSON",
                 },
             },

@@ -1,6 +1,6 @@
 ---
 title: "ros-amr-navigation · 시스템 설계"
-summary: "navigation2 없이 직접 구현한 ROS 2 내비게이션 스택의 구조를 정리함. 패키지 17개, 노드 그래프와 토픽·서비스·액션 계약, 런치와 라이프사이클 기동, TF 소유권, 커스텀 인터페이스, DFD, 시나리오, 상태, 파라미터와 안전 한계를 다룸."
+summary: "단독 설계·ChatGPT Codex 협업 구현한 ROS 2 내비게이션 스택의 구조를 정리함. 패키지 17개, 노드 그래프와 토픽·서비스·액션 계약, 런치와 라이프사이클 기동, TF 소유권, 커스텀 인터페이스, DFD, 시나리오, 상태, 파라미터와 안전 한계를 다룸."
 period: 2026-03 ~ 2026-07
 role: 단독 설계 · ChatGPT Codex 협업 구현 (ROS 2 노드·인터페이스·런치)
 kind: personal
@@ -28,7 +28,7 @@ tab: 시스템 설계
 | TF | 발행 0, 조회만 함 |
 | 영속 저장소 | 없음. 상태는 노드 메모리에 있음 |
 
-이 스택은 navigation2 패키지에 의존하지 않음. 코스트맵, 전역 경로 생성, 지역 경로 생성, 행동 트리 지휘, 복구, 모션 제어를 직접 구현했음. 액션 이름과 인터페이스 구조만 navigation2에 맞췄음(`/navigate_to_pose`, `/navigate_to_poses`).
+이 스택은 navigation2 패키지에 의존하지 않음. 코스트맵, 전역 경로 생성, 지역 경로 생성, 행동 트리 지휘, 복구, 모션 제어를 자체 스택으로 구성했음. 액션 이름과 인터페이스 구조만 navigation2에 맞췄음(`/navigate_to_pose`, `/navigate_to_poses`).
 
 책임 경계는 셋으로 나눴음. 센서와 베이스는 로봇 bringup이, SLAM과 위치 추정은 외부 `slam_toolbox`가 맡음. 이 스택은 `/map`, `/scan`, TF를 입력받아 `/cmd_vel`을 출력함.
 

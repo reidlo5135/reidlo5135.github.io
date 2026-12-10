@@ -54,8 +54,8 @@ export const slides: GroupSlides = {
             {
                 kind: "lead",
                 text: {
-                    ko: "navigation2를 설정해 쓰지 않고 코스트맵 생성부터 /cmd_vel 출력까지 직접 구현, 지도·위치 추정은 slam_toolbox에 위임",
-                    en: "No navigation2 configured: everything from the costmap to the /cmd_vel output written directly; mapping and localization left to slam_toolbox",
+                    ko: "navigation2를 설정해 쓰지 않고 코스트맵부터 /cmd_vel 출력까지 ChatGPT Codex와 협업 구현, 지도·위치 추정은 slam_toolbox에 위임",
+                    en: "From costmaps to /cmd_vel, implemented with ChatGPT Codex without configuring navigation2; mapping and localization left to slam_toolbox",
                 },
             },
             { kind: "mermaid", source: { ko: layers("ko"), en: layers("en") } },

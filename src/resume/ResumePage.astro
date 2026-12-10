@@ -19,17 +19,18 @@
 // same mode and build (src/data/pdf-deck.ts deckPages) - so the numbers differ by mode, and always match the PDF
 // that goes with this résumé (npm run pdf:submit prints both).
 //
-// The snapshot the tenure is counted to: RESUME_AS_OF=YYYY-MM (default: this month in Seoul) - the career's
+// The snapshot the tenure is counted to: PORTFOLIO_AS_OF=YYYY-MM-DD (default: today in Seoul) - the career's
 // year in the summary, the current company's length and the total. RESUME_ROLE_OVERRIDE (no
 // default) replaces the current company's role line; unset, the role is the one in src/profile.ts CAREER.
 //
 // Text a recruiting system extracts reads plainly: tools joined by ", ", the side projects' kind set off by " | ",
 // a job line as "<lead>: <how>", the page-1 figures each as the number then its line, and the icons (links, the
 // page arrow) drawn and aria-hidden, never characters.
+import { snapshotDay } from "../career";
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
 import type { Lang } from "../i18n";
-import { STRINGS, monthInSeoul, projectPath, stayMonths, tenure } from "../i18n";
+import { STRINGS, projectPath, stayMonths, tenure } from "../i18n";
 import type { Career, CareerProject, Localized } from "../profile";
 import { CAREER, LINKS, PROFILE, careerMonths } from "../profile";
 import type { Mode } from "../modes";
@@ -67,7 +68,7 @@ const SITE: string = "https://reidlo5135.github.io";
 type Word = "skills" | "experience" | "side" | "education" | "awards" | "languages" | "certificates" | "page" | "deck" | "total" | "personal" | "work" | "kpis";
 const WORDS: Readonly<Record<Lang, Readonly<Record<Word, string>>>> = {
     ko: {
-        skills: "스킬",
+        skills: "핵심 기술",
         experience: "경력",
         side: "프로젝트",
         education: "학력",
@@ -116,21 +117,9 @@ function urlOf(slug: string): string | undefined {
 /** The build's environment (Node), read as src/modes.ts reads it: the project has no Node types. */
 const ENV: Readonly<Record<string, string | undefined>> =
     (globalThis as { readonly process?: { readonly env?: Readonly<Record<string, string | undefined>> } }).process?.env ?? {};
-/** The month the résumé is told as of (RESUME_AS_OF, "YYYY-MM"), else this month in Seoul. */
-const thisMonth: string = ((): string => {
-    const raw: string = (ENV.RESUME_AS_OF ?? "").trim();
-    if (raw === "") return monthInSeoul(new Date());
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(raw)) throw new Error(`resume: RESUME_AS_OF="${raw}" - a month as YYYY-MM`);
-    const first: string = CAREER.map((one: Career): string => one.start).sort()[0] ?? raw;
-    if (raw < first) throw new Error(`resume: RESUME_AS_OF=${raw} is before the career starts (${first})`);
-    return raw;
-})();
-/** The day the résumé is told as of: today, or the last day of RESUME_AS_OF (noon UTC, the same day in Seoul). */
-const asOf: Date = ((): Date => {
-    if ((ENV.RESUME_AS_OF ?? "").trim() === "") return new Date();
-    const [year, month] = thisMonth.split("-").map(Number) as [number, number];
-    return new Date(Date.UTC(year, month, 0, 3));
-})();
+/** A fixed calendar day shared by the portfolio and résumé build. */
+const thisMonth: string = snapshotDay();
+const asOf: Date = new Date(`${thisMonth}T03:00:00Z`);
 /** The current company's role as asked (RESUME_ROLE_OVERRIDE), or undefined: then CAREER's. */
 const roleOverride: string | undefined = ((ENV.RESUME_ROLE_OVERRIDE ?? "").trim() || undefined);
 
@@ -179,6 +168,8 @@ const skills: Skills[] = overridesOf(mode).skills.order.map((area: SkillArea): S
         items: emphasizedFirst(mode, area, row.items, (item: string): string => item).map((name: string) => ({ name, emphasized: isEmphasized(mode, area, name) })),
     };
 });
+
+const coreSkills = skills.map(row => ({ ...row, items: row.items.filter(item => item.emphasized).length > 0 ? row.items.filter(item => item.emphasized) : row.items.filter(item => ["Docker", "Linux (Ubuntu)", "Git"].includes(item.name)) }));
 
 interface Company {
     readonly career: Career;
@@ -233,7 +224,7 @@ const jobsOf = (career: Career): Job[] => {
 const companies: Company[] = career.map(
     (career: Career): Company => ({
         career,
-        when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)} · ${tenure(lang, stayMonths(career.start, career.end, asOf))}`,
+        when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)} · ${tenure(lang, stayMonths(career.startDay, career.endDay, asOf))}`,
         jobs: jobsOf(career),
     }),
 ).filter((company: Company): boolean => company.jobs.length > 0);
@@ -256,7 +247,7 @@ const side: Side[] = sideInOrder(mode, RESUME.side, (entry: SideEntry): string =
         title: page.data.title,
         // "2022-03 ~ 2022-11" as every other period on the page: "2022.03 – 2022.11".
         when: dotted(page.data.period).replace(/\s*~\s*/, " – "),
-        sub: `${page.data.kind === "personal" ? words.personal : words.work} | ${tools.join(", ")}`,
+        sub: `${page.data.kind === "team" ? (lang === "ko" ? "학생 팀 프로젝트" : "Student team project") : page.data.kind === "personal" ? words.personal : words.work} | ${tools.join(", ")}`,
         lines: entry.lines,
         url: urlOf(entry.slug),
         deck: sideDeckOf(entry.slug),
@@ -289,6 +280,7 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
     </head>
     <body>
         <main class="resume">
+            <p class="edition">{lang === "ko" ? `경력 기술서 / ${thisMonth.replaceAll("-", ".")} 기준` : `ENGINEERING RÉSUMÉ / ${thisMonth}`}</p>
             <header class="head">
                 <div class="who">
                     <h1>{PROFILE.name[lang]}</h1>
@@ -349,7 +341,7 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
 
             <section class="part skills">
                 {
-                    skills.map((row: Skills, index: number) => (
+                    coreSkills.map((row: Skills, index: number) => (
                         <div class="row">
                             {index === 0 ? <h2>{words.skills}</h2> : <span />}
                             <div class="skill-group">
@@ -365,7 +357,7 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
                 }
             </section>
 
-            <section class="part">
+            <section class="part experience">
                 {
                     companies.map((company: Company, index: number) => (
                         <ResumeCompany
@@ -416,6 +408,10 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
                         </div>
                     ))
                 }
+            </section>
+
+            <section class="part skills inventory">
+                {skills.map((row: Skills, index: number) => <div class="row">{index === 0 ? <h2>{lang === "ko" ? "기술 상세" : "Technical inventory"}</h2> : <span />}<div class="skill-group"><h3>{row.label}</h3><ul class="chips">{row.items.map(item => <li>{item.name}</li>)}</ul></div></div>)}
             </section>
 
             {

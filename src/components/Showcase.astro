@@ -2,6 +2,7 @@
 import type { Lang } from "../i18n";
 import { projectPath } from "../i18n";
 import type { Showcase } from "../profile";
+import { pagesIn, slugOf } from "../projects";
 import { SHOWCASE } from "../profile";
 
 interface Props {
@@ -9,6 +10,8 @@ interface Props {
 }
 
 const { lang }: Props = Astro.props;
+const translated = new Set((await pagesIn(lang)).map(slugOf));
+const shotPath = (slug: string): string => projectPath(translated.has(slug) ? lang : "ko", slug);
 const label = {
     ko: { region: "주요 화면", prev: "이전 화면", next: "다음 화면", go: "화면" },
     en: { region: "Screens I built", prev: "Previous screen", next: "Next screen", go: "Screen" },
@@ -36,7 +39,7 @@ const label = {
                             {shot.video !== undefined && <video src={shot.video} poster={shot.src} data-until={shot.until} muted playsinline preload="none" aria-hidden="true" data-clip />}
                         </div>
                     ) : (
-                        <a class="picture" href={projectPath(lang, shot.slug)} tabindex="-1">
+                        <a class="picture" href={shotPath(shot.slug)} tabindex="-1">
                             <img src={shot.src} alt={shot.caption[lang]} width="2160" height="1350" loading={index < 3 ? "eager" : "lazy"} decoding="async" />
                             {shot.video !== undefined && <video src={shot.video} poster={shot.src} data-until={shot.until} muted playsinline preload="none" aria-hidden="true" data-clip />}
                         </a>

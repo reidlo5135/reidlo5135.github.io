@@ -1,3 +1,4 @@
+import { dateInSeoul, elapsedDays, monthsFromDays } from "./career";
 export type Lang = "ko" | "en";
 
 export const LANGS: readonly Lang[] = ["ko", "en"];
@@ -32,6 +33,8 @@ interface Strings {
     /** The sections on how problems were solved and how I work (Gemini's plan, jmkang 12-07). */
     readonly troubleshooting: string;
     readonly howIWork: string;
+    /** Unified public web cases; legacy project headings remain unchanged. */
+    readonly problemsSolved: string;
     /** On a project page, the page's own headings in the sidebar. */
     readonly onThisPage: string;
     readonly symptom: string;
@@ -103,6 +106,7 @@ export const STRINGS: Record<Lang, Strings> = {
         otherLang: "English",
         menu: "메뉴",
         troubleshooting: "문제 해결",
+        problemsSolved: "문제 해결과 극복 경험",
         howIWork: "Engineering",
         onThisPage: "이 문서의 목차",
         symptom: "문제",
@@ -166,6 +170,7 @@ export const STRINGS: Record<Lang, Strings> = {
         otherLang: "한국어",
         menu: "Menu",
         troubleshooting: "Troubleshooting",
+        problemsSolved: "Problems Solved & Overcome",
         howIWork: "Engineering",
         onThisPage: "On this page",
         symptom: "Problem",
@@ -174,7 +179,7 @@ export const STRINGS: Record<Lang, Strings> = {
         fix: "Fix",
         result: "Result",
         specChain: "From spec to code",
-        principles: "Design principles",
+        principles: "Design Principles",
         specPrinciples: "Spec & principles",
         aiCollab: "Working with AI",
         failures: "Failures and fixes",
@@ -210,16 +215,9 @@ export function monthInSeoul(date: Date): string {
     return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit" }).format(date);
 }
 
-/** How long a stay lasted, in months, both ends included (2023.03 – 2025.12 is 34; a stay that has not ended runs to this month). */
+/** Elapsed service, using the same day policy as total career length. */
 export function stayMonths(start: string, end: string | undefined, now: Date): number {
-    return monthsBetween(start, end ?? monthInSeoul(now));
-}
-
-/** Months from one "YYYY-MM" to another, both included. */
-export function monthsBetween(start: string, end: string): number {
-    const [sy, sm] = start.split("-").map(Number) as [number, number];
-    const [ey, em] = end.split("-").map(Number) as [number, number];
-    return (ey - sy) * 12 + (em - sm) + 1;
+    return monthsFromDays(elapsedDays(start, end ?? dateInSeoul(now)));
 }
 
 /** How long a stay lasted: "2년 6개월" · "2 yrs 6 mos". */

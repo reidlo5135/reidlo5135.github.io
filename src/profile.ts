@@ -1,3 +1,4 @@
+import { CAREER_DATES, monthsFromDays, totalCareerDays } from "./career";
 import type { Lang } from "./i18n";
 import type { Mode } from "./modes";
 
@@ -124,12 +125,13 @@ export interface CareerProject {
 export interface Career {
     readonly company: Localized;
     readonly role: Localized;
-    /** "YYYY-MM"; the length of service is counted from these, both months included. */
+    /** "YYYY-MM"; display months only; service is calculated from startDay/endDay. */
     readonly start: string;
     /** "YYYY-MM-DD", the first day where it is on record; every page still shows only the month (start). */
-    readonly startDay?: string;
+    readonly startDay: string;
     /** Left out while still there. */
     readonly end?: string;
+    readonly endDay?: string;
     readonly summary: Localized;
     readonly projects: readonly CareerProject[];
 }
@@ -190,26 +192,14 @@ export const PROFILE = {
     location: { ko: "경기 안양", en: "Anyang, Korea" } satisfies Localized,
     /** The home page's meta description. */
     description: {
-        ko: "맡은 제품이 무엇이든 기획·설계부터 구현까지 End-to-End로 만듭니다. 지금은 로봇·모빌리티 제품을 ROS 2부터 서버·화면까지 개발하고, AI 에이전트를 역할별 팀으로 구성해 함께 일합니다.",
-        en: "Robot software end to end: from planning and design to the code, from ROS through the back end to the front end, with AI agents working as a team.",
+        ko: "복잡한 소프트웨어 제품을 기획·설계부터 구현·검증까지 End-to-End로 개발합니다. 실시간 인터페이스, API 서버, 시스템 소프트웨어와 데이터 파이프라인을 설계합니다.",
+        en: "I build complex software products end to end: real-time interfaces, API servers, systems software and data pipelines, from planning and design through implementation and verification.",
     } satisfies Localized,
 };
 
-/**
- * How long the career is, in months ("4년 차" · "year 4" is made from it): every month worked at least once, so a month two jobs
- * share counts once, from CAREER. The site, the PDF and the résumé all say the same.
- */
-export function careerMonths(thisMonth: string): number {
-    const nextMonth = (month: string): string => {
-        const [year, number] = month.split("-").map(Number) as [number, number];
-        return number === 12 ? `${year + 1}-01` : `${year}-${String(number + 1).padStart(2, "0")}`;
-    };
-    const worked: Set<string> = new Set();
-    for (const career of CAREER) {
-        const end: string = career.end ?? thisMonth;
-        for (let month: string = career.start; month <= end; month = nextMonth(month)) worked.add(month);
-    }
-    return worked.size;
+/** Total elapsed service, converted to display months only after summing days. */
+export function careerMonths(asOf: string): number {
+    return monthsFromDays(totalCareerDays(asOf));
 }
 
 /** The career year from careerMonths. */
@@ -434,7 +424,7 @@ export const CAREER: readonly Career[] = [
         role: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" },
         // 입사일 2026-02-23 (jmkang 12-10). 화면 · PDF · 이력서는 월까지만(2026.02) 표시.
         start: "2026-02",
-        startDay: "2026-02-23",
+        startDay: CAREER_DATES.mxon.start,
         summary: {
             ko: "로봇 엔지니어링 도구와 관제·원격 운전 화면부터 로봇 쪽 런타임 서버, AMR 내비게이션 스택까지 기획·설계·구현 전 과정 담당.",
             en: "I own robot engineering tools, fleet control and teleoperation screens, the robot-side runtime servers and the AMR navigation stack beneath them, from planning to implementation.",
@@ -544,7 +534,7 @@ export const CAREER: readonly Career[] = [
                 mark: "ros",
                 period: "2026.03 – 2026.07",
                 summary: {
-                    ko: "navigation2를 설정해 쓰는 대신 코스트맵, 전역·지역 경로 생성, 행동 트리(BT) 내비게이터, 복구, 모션 제어를 C++17로 직접 구현한 ROS 2 Humble 내비게이션 스택.",
+                    ko: "navigation2를 설정해 쓰는 대신 코스트맵, 전역·지역 경로 생성, 행동 트리(BT) 내비게이터, 복구, 모션 제어를 C++17로 자체 구성한 ROS 2 Humble 내비게이션 스택.",
                     en: "A ROS 2 Humble navigation stack where the costmap, global and local planning, behavior-tree navigator, recovery and motion control are written in C++17 instead of configuring navigation2.",
                 },
                 points: [
@@ -595,7 +585,9 @@ export const CAREER: readonly Career[] = [
         company: { ko: "(주)모빌리티네트웍스", en: "Mobility Networks Co., Ltd." },
         role: { ko: "부설연구소 · 연구원", en: "R&D center · Researcher" },
         start: "2025-07",
+        startDay: CAREER_DATES.mn.start,
         end: "2026-01",
+        endDay: CAREER_DATES.mn.end,
         // jmkang 12-07: K사 runs cash and medicine transport and wanted its ageing fleet replaced and fewer
         // guards; Mobility Networks (EV distribution) and C사 (FMS, route-optimization AI) took it on together.
         // K사 data reached C사 through Mobility Networks; jmkang built that integration layer (shown as a three-company link).
@@ -710,7 +702,9 @@ export const CAREER: readonly Career[] = [
         company: { ko: "(주)웨이브엠", en: "WaveM Co., Ltd." },
         role: { ko: "개발팀 · 대리", en: "Development team · Assistant manager" },
         start: "2023-02",
+        startDay: CAREER_DATES.wavem.start,
         end: "2025-07",
+        endDay: CAREER_DATES.wavem.end,
         summary: {
             ko: "실외 자율주행 차량과 무인 이동체의 ROS 2 소프트웨어 개발과 실차 실증. 관제 연동(MQTT·TCP/IP), GPS ↔ SLAM 좌표 정합, navigation2 주행 제어, CAN·UART 차량·센서 인터페이스 담당.",
             en: "Built ROS 2 software for outdoor autonomous vehicles and unmanned ground vehicles, through to on-vehicle trials: control-center links (MQTT, TCP/IP), GPS ↔ SLAM alignment, navigation2 driving control, and CAN and UART vehicle and sensor interfaces.",
@@ -1125,7 +1119,7 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
         evidence: [
             {
                 text: {
-                    ko: "navigation2에 의존하지 않고 코스트맵·전역/지역 경로 생성·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현한 내비게이션 스택",
+                    ko: "navigation2에 의존하지 않고 코스트맵·전역/지역 경로 생성·BT 내비게이터·복구·모션 제어를 C++17로 자체 구성한 내비게이션 스택",
                     en: "A navigation stack with its own costmap, global and local planning, BT navigator, recovery and motion control in C++17, instead of configuring navigation2",
                 },
                 slug: "ros-amr-navigation",
@@ -1154,7 +1148,7 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
         ],
         items: [
-            skill("ROS 2 (rclcpp · rclpy)", "ros"),
+            skill("ROS 2 (Foxy · Humble · Jazzy)", "ros"),
             { label: "navigation2", icon: { word: "NAV" } },
             { label: "SLAM", icon: { word: "SLAM" } },
             // The robotics mode's emphasis (src/modes.ts) - ros-vehicle-control.md (can_manager), ros-amr-navigation.md:169.
@@ -1180,7 +1174,7 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "로봇 런타임의 실물 로봇 서버 PRR(C# · ASP.NET Core · MSSQL): 구동 활성화·고장 해제 등 명령 API와 계약 타입·시험 103건",
+                    ko: "로봇 런타임의 실물 로봇 서버 PRR(C# · ASP.NET Core · MSSQL): 구동 활성화·고장 해제 등 명령 API와 공통 타입·계약 시험 103건",
                     en: "PRR, the robot runtime's real-robot server (C#, ASP.NET Core, MSSQL): a command API with drive enable and fault reset, plus contract types and 103 tests",
                 },
                 slug: "robot-runtime",
@@ -1282,7 +1276,7 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "RES: 단독 기획·설계한 제품을 Claude Code와 협업해 구현 — 명세 ID(SCR~EXC)·결정 기록·테스트·시각 검증으로 작업 통제",
+                    ko: "RES: 단독 기획·설계한 제품을 Claude Code와 협업해 구현 — 명세 ID(SCR~EXC)·결정 기록·테스트·화면 대조로 품질 검증",
                     en: "RES: a product planned and designed alone, built with Claude Code - the work held to spec IDs (SCR to EXC), decision records, tests and visual checks",
                 },
                 slug: "res",
@@ -1554,7 +1548,7 @@ export const PRINCIPLES: readonly Principle[] = [
         slug: "res-client",
     },
     {
-        title: { ko: "기어가 곧 안전 잠금", en: "The gear is the safety gate" },
+        title: { ko: "기어 상태에 따른 명령 잠금", en: "Gear-based command interlocks" },
         why: {
             ko: "P는 잠긴 상태 — 어떤 주행 명령도 나가지 않고, 움직이던 로봇도 세워 그 자리에 고정. 별도의 시동(ARM) 스위치 대신 기어 상태가 명령 발행 허용 여부를 결정.",
             en: "P is a closed gate: nothing drives, and a rolling robot is brought to rest and held. Instead of a separate arming switch, the gear opens and closes command publishing.",
@@ -1683,7 +1677,7 @@ export const FAILURES: readonly Failure[] = [
             en: "On 2026-09-16 the simulated robots shared one world container, and five problems came up that day: every robot's ground-truth bridge copied the whole world, a restarted robot left a ghost body, and one robot's plugin failure half-killed the shared Gazebo server and took another robot's navigation2 down with it. There was also a start-up race and a model cache nobody owned.",
         },
         lesson: {
-            ko: "월드 하나에 걸린 사실은 로봇별 사실처럼 나눠 쓰지 않음. 고장 단위와 수명이 같은 것은 한 상자에.",
+            ko: "월드 하나에 걸린 사실은 로봇별 사실처럼 나눠 쓰지 않음. 장애 범위와 수명이 같은 구성 요소를 하나의 실행 단위로 격리.",
             en: "Facts that belong to one world are not shared out as if they were each robot's; what fails and lives together goes in one box.",
         },
         improvement: {
@@ -1701,7 +1695,7 @@ export const FAILURES: readonly Failure[] = [
             en: "On 2026-08-18 the runtime's stream WebSocket was added to the GUI beside rosbridge, which stayed the default, and it did not yet do what rosbridge had done for it. A map and static transforms published once never reached a screen that joined late, and transforms were throttled per stream, so odom got 389 frames while map→odom got none and laser scans could not be placed on the map. Grid cells went as decimal JSON text: 3.63 MB for one 1006×1674 grid.",
         },
         lesson: {
-            ko: "전송 경로를 바꿀 때는 옛 경로가 말없이 해 주던 일부터 목록화, 새 경로가 그 일을 다 덮을 때까지 옛 경로를 기본값으로 유지.",
+            ko: "전송 경로를 바꿀 때는 기존 경로가 처리하던 기능부터 목록화, 새 경로가 그 일을 다 덮을 때까지 옛 경로를 기본값으로 유지.",
             en: "Before changing a transport, list what the old path did quietly, and keep it the default until the new one covers all of it.",
         },
         improvement: {

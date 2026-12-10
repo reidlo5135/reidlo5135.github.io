@@ -35,7 +35,7 @@ export const slides: GroupSlides = {
             {
                 kind: "kpis",
                 items: [
-                    { value: { ko: "6종", en: "6" }, label: { ko: "정본 명세서 (화면·기능·REST·ROS·상태·예외)", en: "Canonical specs (screen to exception)" } },
+                    { value: { ko: "6종", en: "6" }, label: { ko: "기준 명세서 (화면·기능·REST·ROS·상태·예외)", en: "Baseline specs (screens to exceptions)" } },
                     { value: "72", label: { ko: "기능 ID (FNC)", en: "Feature IDs (FNC)" } },
                     { value: "74", label: { ko: "예외 ID (EXC)", en: "Exception IDs (EXC)" } },
                     { value: { ko: "82건", en: "82" }, label: { ko: "결정 기록 (RES)", en: "Decisions on record (RES)" } },
@@ -65,7 +65,7 @@ export const slides: GroupSlides = {
                     },
                     {
                         tag: { ko: "설계 원칙 · RES 원격 운전", en: "Principle · RES teleop" },
-                        title: { ko: "기어가 곧 안전 잠금", en: "The gear is the safety gate" },
+                        title: { ko: "기어 상태에 따른 명령 잠금", en: "Gear-based command interlocks" },
                         body: {
                             ko: "P에서 속도 명령 발행 없음, 후진 중 D·전진 중 R 거절, 인터록은 CSS가 아닌 상태 모델에",
                             en: "Nothing is sent in P, D is refused while rolling back and R while rolling forward; the interlock lives in a state model",
@@ -85,7 +85,7 @@ export const slides: GroupSlides = {
         right: [
             {
                 kind: "bullets",
-                title: { ko: "AI 협업 — 명세·테스트·검증으로 통제하는 워크플로", en: "AI teamwork — held to specs, tests and proof" },
+                title: { ko: "AI 협업 — 설계 명세와 테스트로 검증하는 개발 과정", en: "AI teamwork — held to specs, tests and proof" },
                 items: [
                     // In the plan's order (P1-5, 12-10): the design is mine, the build with AI tools, then what proves it.
                     // The tools by project (jmkang 12-10). The spec IDs (SCR~EXC) are RES's alone (res-planning.md:69,
@@ -104,8 +104,8 @@ export const slides: GroupSlides = {
                         en: "One session per role (FE, BE, vision) works from the documents, changes go back into them and the commits; robot sends, public pushes and the final call are mine",
                     },
                     {
-                        ko: "화면은 실데이터·판정 규칙·불변 조건을 담은 브리프로 Claude Design 시안부터, 규율을 어긴 시안은 미채택",
-                        en: "Screens start as Claude Design mockups from a brief with real data, verdict rules and invariants; a mockup that breaks them is not taken",
+                        ko: "실데이터·판정 기준·불변 조건을 Claude Design 브리프에 명시하고, 기준을 충족한 시안만 채택",
+                        en: "Claude Design briefs specify real data, acceptance criteria and invariants; only compliant mockups are accepted",
                     },
                     {
                         ko: "검증은 테스트와 시각 교차 확인, 스크린샷·실측·오버레이로 확인한 결과만 완료로 인정 — RES GUI 테스트 코드 27,353줄",
@@ -163,7 +163,7 @@ export const slides: GroupSlides = {
                     {
                         value: "4,750",
                         label: { ko: "자동 파라미터 튜닝 시도", en: "parameter-tuning trials" },
-                        sub: { ko: "navigation2 컨트롤러 4종 · 567회차 · 2026-09-08~11-10", en: "4 navigation2 controllers · 567 runs · 2026-09-08 to 11-10" },
+                        sub: { ko: "navigation2 컨트롤러 4종 · 567회 · 2026-09-08~11-10", en: "4 navigation2 controllers · 567 runs · 2026-09-08 to 11-10" },
                         mode: "robotics",
                     },
                     {
@@ -188,7 +188,7 @@ export const slides: GroupSlides = {
                         tag: { ko: "설계 · 2026.09.16 · Robot Runtime API", en: "Design · 2026.09.16 · Robot Runtime API" },
                         title: { ko: "공유 Gazebo 월드를 반나절 만에 폐기", en: "A shared Gazebo world, dropped in half a day" },
                         body: {
-                            ko: "월드 컨테이너 하나를 함께 쓰자 하루에 문제 다섯 가지 — 참값 브리지의 월드 복제, 유령 몸체, 한 로봇의 플러그인 실패가 다른 로봇 navigation2까지 정지. 같은 날 오후 \"로봇 1대 = 컨테이너 1개 = 월드 1개\"로 전환해 다섯 문제 해소, 2026-10-23 6대 동시 주행. 교훈 — 고장 단위와 수명이 같은 것은 한 상자에",
+                            ko: "월드 컨테이너 하나를 함께 쓰자 하루에 문제 다섯 가지 — 참값 브리지의 월드 복제, 유령 몸체, 한 로봇의 플러그인 실패가 다른 로봇 navigation2까지 정지. 같은 날 오후 \"로봇 1대 = 컨테이너 1개 = 월드 1개\"로 전환해 다섯 문제 해소, 2026-10-23 6대 동시 주행. 교훈 — 장애 범위와 수명이 같은 구성 요소를 하나의 실행 단위로 격리",
                             en: "One shared world container brought five problems in a day: each ground-truth bridge copied the world, ghost bodies stayed, one robot's plugin failure took another's navigation2 down. That afternoon: one robot, one container, one world - all five gone; six robots drove at once on 2026-10-23. Lesson: what fails and lives together goes in one box",
                         },
                         tone: "fail",
@@ -197,7 +197,7 @@ export const slides: GroupSlides = {
                         tag: { ko: "설계 · 2026.08.18 · RES", en: "Design · 2026.08.18 · RES" },
                         title: { ko: "rosbridge가 대신 하던 일의 발견", en: "What rosbridge had been doing" },
                         body: {
-                            ko: "새 stream이 늦게 붙은 화면에 지도·고정 TF를 주지 못해 odom 389프레임 동안 map→odom 0프레임. 런타임이 latched 보관·재전송과 간선별 TF 스로틀을 맡은 뒤 rosbridge 제거(GUI 0.3.0), 격자 deflate 전송으로 3.63 MB·54.1 ms → 0.16 MB·4.4 ms. 교훈 — 경로 교체 전, 옛 경로가 말없이 하던 일부터 목록화",
+                            ko: "새 stream이 늦게 붙은 화면에 지도·고정 TF를 주지 못해 odom 389프레임 동안 map→odom 0프레임. 런타임이 latched 보관·재전송과 간선별 TF 스로틀을 맡은 뒤 rosbridge 제거(GUI 0.3.0), 격자 deflate 전송으로 3.63 MB·54.1 ms → 0.16 MB·4.4 ms. 교훈 — 경로 교체 전, 기존 경로가 처리하던 기능부터 목록화",
                             en: "The new stream gave a late screen no map and no static transforms: 389 odom frames, zero map→odom. With latched streams kept and resent and transforms throttled per edge in the runtime, rosbridge went (GUI 0.3.0); deflated grids: 3.63 MB, 54.1 ms → 0.16 MB, 4.4 ms. Lesson: first list what the old transport did quietly",
                         },
                         tone: "fail",
@@ -206,7 +206,7 @@ export const slides: GroupSlides = {
                         tag: { ko: "구현 · 2026.09.15 · RES 원격 운전", en: "Build · 2026.09.15 · RES teleop" },
                         title: { ko: "원격 운전 탭 두 개의 0 명령 충돌", en: "Two teleop tabs fighting over zero" },
                         body: {
-                            ko: "ARM 상태 탭이 20 Hz로 보낸 0 twist가 운전 탭 명령과 섞여 로봇이 울컥·정지. 0이 아닐 때만 발행, 정지 후 600 ms만 0 twist, 이후는 런타임의 500 ms 데드맨 몫. 다음 날 P·R·N·D 셀렉터 하나로 대체, P에서는 발행 없음. 교훈 — 명령은 실제 조작 중에만, 멈춤은 짧게 알린 뒤 조용히",
+                            ko: "ARM 상태 탭이 20 Hz로 보낸 0 twist가 운전 탭 명령과 섞여 로봇이 울컥·정지. 0이 아닐 때만 발행, 정지 후 600 ms만 0 twist, 이후 명령 중단은 런타임의 500 ms 데드맨으로 처리. 다음 날 P·R·N·D 셀렉터 하나로 대체, P에서는 발행 없음. 교훈 — 명령은 실제 조작 중에만, 멈춤은 짧게 알린 뒤 조용히",
                             en: "An armed, idle tab's zero twist at 20 Hz mixed with the driving tab's commands and the robot lurched and stopped. Now: publish only a nonzero command, a zero twist for 600 ms after a stop, then the runtime's 500 ms deadman; next day one P·R·N·D selector, P sends nothing. Lesson: send only while driving; say stop briefly, then go quiet",
                         },
                         tone: "fail",
@@ -255,7 +255,7 @@ export const slides: GroupSlides = {
                         tag: { ko: "단독 설계 · ChatGPT Codex 협업 구현", en: "Designed alone · built with ChatGPT Codex" },
                         title: { ko: "AMR 내비게이션 스택", en: "AMR navigation stack" },
                         body: {
-                            ko: "코스트맵·전역/지역 플래너·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현",
+                            ko: "코스트맵·전역/지역 플래너·BT 내비게이터·복구·모션 제어를 C++17로 자체 구성",
                             en: "Costmaps, global and local planning, a BT navigator, recovery and motion control in C++17",
                         },
                     },

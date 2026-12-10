@@ -1,5 +1,5 @@
 // How the work is tested, in four layers (jmkang 12-10): low-level C++ and robotics, backend and API contract,
-// frontend and 3D round trip, multi-platform and visual QA. One source for the site's Engineering part
+// frontend and 3D coordinate validation, multi-platform and visual QA. One source for the site's Engineering part
 // (src/components/Home.astro, #how-testing) and the PDF's page (src/data/pdf-deck/testing.ts).
 // The résumé's test words follow the same inventory (src/resume/data.ts).
 //
@@ -32,8 +32,8 @@ export interface TestingLayer {
  * + 103 + 91 + 1,600 (the RES GUI, about 1,600) + 28 = 2,623, said as "2,600건 이상" because the GUI's count is a round one.
  */
 export const TESTING_INTRO: Localized = {
-    ko: "한 언어 · 한 프레임워크에 묶이지 않는 테스트 — 로봇 제어기 PC의 로우레벨 C++부터 C# .NET · NestJS 백엔드, React · Three.js 멀티플랫폼 UI까지 층마다 맞는 도구로 자동 시험 2,600건 이상",
-    en: "Not tied to one language or framework: low-level C++ on the robot controller PC, C# .NET and NestJS backends, React and Three.js UI on every platform - over 2,600 automated tests",
+    ko: "C++·백엔드·프런트엔드 자동 테스트 2,600건 이상과 4개 검증 영역을 정리했습니다. 플랫폼 수동 점검·시각 QA·Bruno 요청 수는 자동 테스트 집계에서 제외합니다.",
+    en: "Over 2,600 automated tests across C++, backends and frontend code, shown within four verification areas. Manual platform checks, visual QA and Bruno request counts are excluded from the automated-test total.",
 };
 
 export const TESTING_LAYERS: readonly TestingLayer[] = [
@@ -104,7 +104,7 @@ export const TESTING_LAYERS: readonly TestingLayer[] = [
             {
                 project: { ko: "PRR (C# .NET 9 · ASP.NET Core)", en: "PRR (C# .NET 9, ASP.NET Core)" },
                 text: {
-                    ko: "응답 모양 · 오류 카탈로그 · 스트림 이름을 계약 타입으로 고정, 시험 103건 중 93건이 계약 JSON 모양 시험",
+                    ko: "응답 구조·오류 응답·스트림 이름을 공통 타입으로 정의, 시험 103건 중 93건이 JSON 계약 검증",
                     en: "Response shapes, the error catalog and the stream names fixed as contract types; 93 of its 103 tests check the contract's JSON shape",
                 },
                 slug: "robot-runtime",
@@ -137,7 +137,7 @@ export const TESTING_LAYERS: readonly TestingLayer[] = [
     },
     {
         id: "frontend",
-        title: { ko: "③ 프런트엔드 · 3D 왕복", en: "③ Frontend and 3D round trip" },
+        title: { ko: "③ 프런트엔드 · 3D 좌표 변환 검증", en: "③ Frontend and 3D coordinate validation" },
         stack: { ko: "TypeScript · React · Three.js", en: "TypeScript · React · Three.js" },
         tools: ["Vitest", "Testing Library", "jsdom", "node:test", "GLTFLoader", "tsc strict", "ESLint"],
         items: [
@@ -184,7 +184,7 @@ export const TESTING_LAYERS: readonly TestingLayer[] = [
     },
     {
         id: "platform",
-        title: { ko: "④ 멀티플랫폼 · 시각 UI/UX QA", en: "④ Multi-platform and visual UI/UX QA" },
+        title: { ko: "④ 플랫폼 수동 점검 · 시각 QA", en: "④ Manual platform checks and visual QA" },
         stack: { ko: "Electron · Android · 3D 지도", en: "Electron · Android · 3D map" },
         tools: ["Chrome DevTools Protocol", "Electron", "Capacitor", "Android Emulator"],
         items: [
@@ -228,9 +228,9 @@ config:
 ---
 flowchart LR
     l1["① 로우레벨 C++ · 로보틱스<br/>C++17 · ROS 2<br/>GoogleTest · 엄격 경고"]
-    l2["② 백엔드 · API 계약<br/>C# .NET 9 · NestJS<br/>계약 시험 · supertest · Bruno"]
-    l3["③ 프런트엔드 · 3D 왕복<br/>React · Three.js<br/>Vitest · Testing Library"]
-    l4["④ 멀티플랫폼 · 시각 QA<br/>Electron · Android<br/>CDP 점검 · 겹침 비교"]
+    l2["② 백엔드 · API 계약<br/>C# .NET 9 · NestJS<br/>계약 시험 · supertest · API 요청"]
+    l3["③ 프런트엔드 · 3D 좌표 변환 검증<br/>React · Three.js<br/>Vitest · Testing Library"]
+    l4["④ 수동 점검 · 시각 QA<br/>Electron · Android<br/>CDP 수동 점검 · 화면 대조"]
     l1 --> l2 --> l3 --> l4`,
     en: `---
 config:
@@ -239,8 +239,8 @@ config:
 ---
 flowchart LR
     l1["① Low-level C++ · robotics<br/>C++17 · ROS 2<br/>GoogleTest · strict flags"]
-    l2["② Backend · API contract<br/>C# .NET 9 · NestJS<br/>contract tests · supertest · Bruno"]
+    l2["② Backend · API contract<br/>C# .NET 9 · NestJS<br/>contract tests · supertest · API requests"]
     l3["③ Frontend · 3D<br/>React · Three.js<br/>Vitest · Testing Library"]
-    l4["④ Multi-platform QA<br/>Electron · Android<br/>CDP · overlays"]
+    l4["④ Manual platform QA<br/>Electron · Android<br/>Manual CDP · overlays"]
     l1 --> l2 --> l3 --> l4`,
 };

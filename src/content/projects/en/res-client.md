@@ -2,7 +2,7 @@
 title: "Robot Engineering Studio · Screen design"
 summary: "Screen design — principles, colour and type tokens, the screen inventory and key screen definitions, and the interactions behind the teleop gears, map rendering and the Form/YAML editor."
 period: 2026-08 – 2026-10
-role: Sole designer and developer (GUI)
+role: GUI planning and design; implemented with Claude Code
 kind: personal
 stack: [React 19, TypeScript, Vite, React Router 7, Zustand, TanStack Query, Three.js, React Three Fiber, ECharts, lucide-react]
 order: 102
@@ -401,7 +401,9 @@ The query panel separates the draft from the applied query. A card says whether 
 
 ## Interaction design
 
-### Teleop — the gear is the gate
+<span id="teleop--the-gear-is-the-gate"></span>
+
+### Teleop — gear-based command interlocks
 
 The first version had an ARM toggle, an E-STOP button and a column of command readouts. Now one automatic-style P · R · N · D selector owns both the direction and the gate. P is the closed gate: nothing drives, and a rolling robot is brought to rest and held, which is why there is no separate arming step. The safety rules live in the transitions of a pure state model (`teleopModel.ts`), not in component CSS, so they are tested without a keyboard, a pointer or a socket.
 

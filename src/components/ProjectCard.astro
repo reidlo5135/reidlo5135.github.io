@@ -20,7 +20,7 @@ const slug: string = slugOf(project);
     <a href={projectPath(lang, slug)}>
         <Thumb seed={slug} mark={data.category === "ros-package" ? "ros" : "app"} src={data.cover} />
         <div class="body">
-            <span class="label">{data.kind === "personal" ? t.personal : t.work} · {data.period}</span>
+            <span class="label">{data.kind === "team" ? (lang === "ko" ? "학생 팀 프로젝트" : "Student team project") : data.kind === "personal" ? t.personal : t.work} · {data.period}</span>
             <h3>{data.title}</h3>
             <p>{data.summary}</p>
             <ul class="chips">

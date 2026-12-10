@@ -1,6 +1,6 @@
 ---
 title: ros-amr-navigation
-summary: ROS 2 Humble용 AMR 내비게이션 스택. navigation2를 설정해 쓰는 대신 코스트맵, 전역·지역 경로 생성, 행동 트리(BT) 내비게이터, 복구, 모션 제어를 C++17로 직접 구현했고, SLAM과 위치 추정은 외부 slam_toolbox에 위임함.
+summary: ROS 2 Humble용 AMR 내비게이션 스택. navigation2를 설정해 쓰는 대신 코스트맵, 전역·지역 경로 생성, 행동 트리(BT) 내비게이터, 복구, 모션 제어를 C++17로 자체 구성했고, SLAM과 위치 추정은 외부 slam_toolbox에 위임함.
 period: 2026-03 ~ 2026-07
 role: 단독 설계 · ChatGPT Codex 협업 구현
 kind: work
@@ -11,7 +11,7 @@ links:
   - label: GitHub
     href: https://github.com/reidlo5135/ros-amr-navigation
 tab: 개요
-tagline: navigation2 없이 C++17로 직접 구현한 ROS 2 Humble용 AMR 내비게이션 스택
+tagline: navigation2 없이 C++17로 자체 구성한 ROS 2 Humble용 AMR 내비게이션 스택
 contribution: 단독 프로젝트
 kpis:
   - value: "301"
@@ -37,12 +37,12 @@ repo:
   label: GitHub
 ---
 
-TurtleBot3 Burger급 로봇을 위한 ROS 2 Humble 내비게이션 스택임. navigation2를 설정해 쓰지 않고 코스트맵 생성부터 `/cmd_vel` 출력까지 전 과정을 직접 구현했음. 지도와 위치 추정은 외부 `slam_toolbox`가 담당하며, 이 저장소는 그 지도와 TF를 입력받아 경로를 생성하고 로봇을 주행·제어함. 2026-03-16에 시작해 2026-07-15의 0.19.5까지 버전마다 별도 브랜치를 분기하며 개발했음.
+TurtleBot3 Burger급 로봇을 위한 ROS 2 Humble 내비게이션 스택임. navigation2를 설정해 쓰지 않고 코스트맵 생성부터 `/cmd_vel` 출력까지 전 과정을 자체 스택으로 구성했음. 지도와 위치 추정은 외부 `slam_toolbox`가 담당하며, 이 저장소는 그 지도와 TF를 입력받아 경로를 생성하고 로봇을 주행·제어함. 2026-03-16에 시작해 2026-07-15의 0.19.5까지 버전마다 별도 브랜치를 분기하며 개발했음.
 
 ## 01 기획 의도
 
 - **문제** 로봇 bringup과 `slam_toolbox` 사이에서 주행 목표를 받아 로봇을 움직이는 계층이 필요함. 정적 지도 없이, 지도가 넓어지는 중에도 주행해야 함.
-- **목표** 코스트맵 생성부터 `/cmd_vel` 출력까지를 navigation2 설정 없이 직접 구현함. 지도가 바뀌면 코스트맵을 재구성하고 TF 조회가 실패해도 노드는 유지되게 함.
+- **목표** 코스트맵 생성부터 `/cmd_vel` 출력까지를 navigation2 설정에 의존하지 않고 구성함. 지도가 바뀌면 코스트맵을 재구성하고 TF 조회가 실패해도 노드는 유지되게 함.
 - **제약** 대상은 루트 네임스페이스의 단일 로봇이고, 지도와 위치 추정은 외부 `slam_toolbox`에 맡김.
 
 ### 무엇을 위한 스택인가

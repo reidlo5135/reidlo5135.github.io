@@ -2,7 +2,7 @@
 title: "Robot Engineering Studio · 서버 설계"
 summary: "로봇마다 붙은 VRR(Virtual Robot Runtime) 위에서 로봇 레지스트리, 생존·신원 확인, 전체 로봇 주행 이력, 3D 월드, 설정 아티팩트를 맡는 관리 평면 서버. 로봇에는 명령하지 않음."
 period: 2026-09 ~ 2026-10
-role: 혼자 설계·구현 (NestJS 서버·Postgres 스키마)
+role: NestJS 서버·PostgreSQL 스키마 설계 · Claude Code 협업 구현
 kind: personal
 stack: [NestJS 11, TypeScript, Node.js 22, PostgreSQL, node-postgres, zod, OpenAPI, Vitest, Bruno]
 order: 101
@@ -585,7 +585,7 @@ sequenceDiagram
 
 **왜 이렇게 했나**
 
-- **기어가 곧 게이트임.** ARM 토글은 없음. P는 어느 속도에서나 들어가는 주차 브레이크이고, 후진 중의 D와 전진 중의 R은 거절함. 이 인터록은 CSS가 아니라 순수 모델 안에 있음.
+- **기어 상태로 명령 송신을 제어함.** ARM 토글은 없음. P는 어느 속도에서나 들어가는 주차 브레이크이고, 후진 중의 D와 전진 중의 R은 거절함. 이 인터록은 CSS가 아니라 순수 모델 안에 있음.
 - **멈춘 뒤 600ms만 0을 보내고 조용해짐.** 열어 둔 탭이 20 Hz로 0을 계속 보내며 다른 발행자와 싸운 일이 있었음(코드 주석, 2026-09-15). 그 뒤의 정지는 VRR 쪽 데드맨이 맡음.
 - **VRR 쪽 데드맨.** VRR core는 원격 조종 명령이 500 ms 동안 끊기면 0 속도를 한 번 내보내고 발행을 멈춤.
 - **자율 주행이 수동 조종보다 우선함.** 미션이 실행 중이면 VRR이 원격 조종 명령을 `mission_active`로 거절함. 화면의 잠금과 별개로 로봇 쪽에서도 막힘.

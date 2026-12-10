@@ -1,0 +1,7 @@
+---
+import EngineeringStudy from "../../../components/EngineeringStudy.astro";
+import { STUDIES } from "../../../engineering";
+export function getStaticPaths() { return STUDIES.map(study => ({ params: { slug: study.slug }, props: { study } })); }
+const { study } = Astro.props;
+---
+<EngineeringStudy lang="en" study={study} />

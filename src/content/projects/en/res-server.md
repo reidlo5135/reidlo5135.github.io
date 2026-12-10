@@ -2,7 +2,7 @@
 title: "Robot Engineering Studio · Server design"
 summary: The management-plane server that sits above each robot's VRR (Virtual Robot Runtime) and owns the fleet registry, liveness and identity checks, fleet history, 3D worlds and configuration artifacts. It never commands a robot.
 period: 2026-09 – 2026-10
-role: Sole designer and developer (NestJS server, Postgres schema)
+role: NestJS server and PostgreSQL schema design; implemented with Claude Code
 kind: personal
 stack: [NestJS 11, TypeScript, Node.js 22, PostgreSQL, node-postgres, zod, OpenAPI, Vitest, Bruno]
 order: 101
@@ -588,7 +588,7 @@ sequenceDiagram
 
 **Why it is built this way**
 
-- **The gear is the gate.** There is no ARM toggle. P is a parking brake that engages at any speed; D is refused while rolling backward and R while rolling forward. The interlock lives in a pure model, not in CSS.
+- **Gear state controls command publishing.** There is no ARM toggle. P is a parking brake that engages at any speed; D is refused while rolling backward and R while rolling forward. The interlock lives in a pure model, not in CSS.
 - **After a stop it sends zeros for 600 ms, then goes quiet.** An open tab once kept publishing zeros at 20 Hz and fought another publisher (code comment, 2026-09-15). According to the code comments, the quiet that follows is covered by a 500 ms deadman on the VRR side. That is VRR behaviour and was not verified from RES code.
 - **After a mission ends the gear stays in P.** The lock lifts, but the driver has to put it in gear to move again. Control is offered back, never pushed back.
 - **There is no success ack.** Only refusals come back, as stream errors.

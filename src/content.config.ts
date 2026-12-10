@@ -43,7 +43,7 @@ const projects = defineCollection({
         summary: z.string(),
         period: z.string(),
         role: z.string(),
-        kind: z.enum(["personal", "work"]),
+        kind: z.enum(["personal", "team", "work"]),
         stack: z.array(z.string()),
         order: z.number(),
         links: z.array(z.object({ label: z.string(), href: z.url() })).default([]),

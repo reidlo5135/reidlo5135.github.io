@@ -20,6 +20,8 @@ import { parseArgs } from "node:util";
 import { OUTPUT, PAGES, SpillError, launchBrowser, printPortfolios, writePdfs } from "./portfolio-pdf.mjs";
 import { requirePrivateFiles } from "./private-files.mjs";
 
+process.env.PORTFOLIO_AS_OF ||= process.env.RESUME_AS_OF || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The modes of src/modes.ts (MODES). */
 const MODES = ["default", "robotics"];

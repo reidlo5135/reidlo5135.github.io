@@ -40,24 +40,24 @@ const kpi = (value: string, scope: string): Kpi => ({ value: ko(value), scope: k
 //            drive records, never "completed" (19,214 finished)
 //   4,750    evaluation audit ②: trials of 567 automatic tuning runs over four navigation2 controllers,
 //            2026-09-08~11-10 (final). No per-controller split here
-//   44% → 7% evaluation audit ⑤-c: the share of drives with a position error over 0.3 m, after VO fed only its
-//            forward speed into the EKF (simulated robots) - not "EKF improves VO"
+//   598    src/testing.ts: H/W Abstraction C++ SDK GoogleTest inventory, including fake devices and process-kill tests.
+//          The 44% → 7% observation stays in the detailed portfolio only: cohort sizes/conditions are unverified.
 //   32,639   ros-amr-navigation.md:5, :20, :274 (C++, tests excluded, designed alone, built with ChatGPT Codex)
 //   p95 4.6 cm  evaluation audit ④ · res.md:187 · src/testing.ts: the on-screen pose error (3D; 2D 6.3 cm) of two
 //            simulated robots over one lap (~47 m) against the simulator's truth, recomputed with the screen's
-//            placement rule - two robots, never six (default only: the robotics mode keeps 4,750 and 44% → 7%)
+//            placement rule - two robots, never six (default only: the robotics mode uses drive/tuning records and SDK tests)
 const KPIS: ResumeData["kpis"] = {
     default: [
         kpi("2,600+", "자동 테스트, SDK·런타임·RES 서버/화면·월드 빌더"),
-        kpi("3.63 → 0.16 MB", "지도 격자 프레임 95.6% 축소·인코딩 91.9% 단축(계산값)"),
+        kpi("3.63 → 0.16 MB", "지도 격자 프레임 크기 95.6% 감소 · 인코딩 54.1 → 4.4 ms"),
         kpi("1,408 → 0", "대시보드 재방문 시 남던 DOM 노드, 강제 GC 측정"),
-        kpi("p95 4.6 cm", "시뮬레이터 기준 화면 위치 오차 3D, 시뮬레이션 로봇 2대 한 바퀴"),
+        kpi("3개 플랫폼", "공통 React 앱 실행 확인(웹, 데스크톱, Android)"),
     ],
     robotics: [
         kpi("20,422건", "시뮬레이션 로봇 7대 주행 기록, 2026.08–11, 완주 19,214건"),
-        kpi("4,750회", "navigation2 컨트롤러 4종 튜닝 시도, 567회차 · 2026.09–11"),
-        kpi("44% → 7%", "위치 오차 0.3 m 초과 주행, VO 진행 방향 속도만 EKF 입력"),
-        kpi("32,639줄", "C++17 AMR 내비게이션 스택(Codex 협업), 테스트 제외"),
+        kpi("4,750회", "navigation2 컨트롤러 4종 튜닝 시도, 567회 · 2026.09–11"),
+        kpi("598건", "H/W Abstraction C++ SDK GoogleTest, 가짜 장치·강제 종료 시험"),
+        kpi("6대 동시 주행", "시뮬레이션 · 로봇별 컨테이너·월드 격리, RTF 중앙값 1.009"),
     ],
 };
 
@@ -78,7 +78,7 @@ export const RESUME: ResumeData = {
         },
         {
             area: "robotics",
-            items: ["C++17", "C", "ROS 2 (rclcpp · rclpy)", "rclc", "navigation2", "slam_toolbox", "BehaviorTree.CPP", "CMake", "SocketCAN", "UART", "epoll", "Gazebo", "GoogleTest"],
+            items: ["C++17", "C", "ROS 2 (Foxy · Humble · Jazzy)", "rclc", "navigation2", "slam_toolbox", "BehaviorTree.CPP", "CMake", "SocketCAN", "UART", "epoll", "Gazebo", "GoogleTest"],
         },
         { area: "ai", items: ["Docker", "Kubernetes (k3s)", "Linux (Ubuntu)", "Git", "Claude Code", "ChatGPT Codex", "GitHub Copilot", "MCP", "Ollama"] },
     ],
@@ -92,7 +92,7 @@ export const RESUME: ResumeData = {
                 // res.md:24-26 (73편: 설계·구현 문서, not "ID spec") · res.md:272 (27,353줄, 163 files). Design, then the
                 // AI's build, then what holds it; the line count last (the plan's P1-2).
                 line(
-                    "단독 기획·설계, 화면~예외 8종 ID 명세·GUI 자동 테스트 1,600여 건으로 Claude Code 협업 구현 통제",
+                    "단독 기획·설계 후 Claude Code와 협업 구현, 8종 ID 명세와 GUI 자동 테스트 1,600여 건으로 품질 검증",
                     "설계·구현 문서 73편, GUI 테스트 코드 27,353줄(Vitest·Testing Library 163파일)",
                 ),
                 // res-client.md:510, :524 · res.md:178 · res.md:202 (973건) · profile.ts RES shot (1,519회) · res.md:187 and
@@ -103,7 +103,7 @@ export const RESUME: ResumeData = {
                 ),
                 // res.md:107, :112-113 · res.md:273 (Bruno 48) · audit (OpenAPI snapshot) · res.md:207
                 line(
-                    "단일 React 소스(플랫폼 분기 0줄)로 웹·Electron·Android 지원",
+                    "하나의 React 코드베이스로 웹·데스크톱·Android 지원",
                     "NestJS·PostgreSQL 관리 서버(Bruno 요청 48개·OpenAPI 스냅샷), SLAM 지도 → .glb 월드 빌더",
                 ),
             ],
@@ -115,7 +115,7 @@ export const RESUME: ResumeData = {
                 // a flooded stream never reaches the drive-command path) · :146-147 (93 · 23 · 1006×1674 grid 3.63 MB/54.1 ms →
                 // 0.16 MB/4.4 ms) · :236 (127건) · audit (Bruno 95)
                 line(
-                    "core·stream 프로세스 분리, 스트림 폭주가 닿지 않는 주행 명령 경로",
+                    "core·stream 프로세스를 분리해 스트림 부하로부터 주행 명령 처리 격리",
                     "C++17 VRR(시뮬레이션) REST 93개·스트림 23종, 지도 프레임 3.63 → 0.16 MB·인코딩 54.1 → 4.4 ms, GoogleTest 127건·Bruno 요청 95개",
                 ),
                 // robot-runtime.md:164 (one container = one robot's unit of failure), :156, :187 (실시간 배율(RTF) 중앙값
@@ -125,8 +125,8 @@ export const RESUME: ResumeData = {
                 // 카탈로그를 계약 타입으로 고정, 103건 - no count of error codes: VERDICTS) · :87, :140 (the SDK: the device layer under PRR) · audit
                 // (598 is the whole H/W Abstraction C++ SDK's, its ROS 2 bridge 49 of them - never "the bridge's")
                 line(
-                    "50 Hz 텔레메트리 테이블 값 매개변수(TVP) 일괄 쓰기·T-SQL 집계",
-                    "PRR(실물 로봇, C#\u00a0.NET\u00a09) 오류 카탈로그 계약 타입, 시험 103건(계약 93), H/W Abstraction C++ SDK GoogleTest 598건",
+                    "PRR의 ASP.NET Core·MSSQL 기록 경로 설계",
+                    "50 Hz 텔레메트리를 500 ms/500행으로 배치, TVP 일괄 적재·T-SQL 저장 프로시저 3종, API 명세·공통 타입·시험 103건(계약 93)",
                 ),
             ],
         },
@@ -135,7 +135,7 @@ export const RESUME: ResumeData = {
             bullets: [
                 // ros-rcs.md:3 (AMR 한 대, MQTT 직결) · :226-227 (29 · 10) · profile.ts RCS points. Told as what came
                 // before RES in time, never as RES's ancestor (no page says so).
-                line("AMR 1대용 ROS 비종속 운영 콘솔(웹·Electron)", "MQTT.js 브로커 직결(토픽 29개), 3D 레이어 10개"),
+                line("ROS에 직접 의존하지 않는 AMR 1대용 운영 콘솔(웹·Electron)", "MQTT.js로 브로커에 직접 연결(토픽 29개), 3D 레이어 10개"),
                 // profile.ts TROUBLESHOOTING (RCS 책상 이중 표시) · test audit (ghosts.py overlay → fix f77d22a)
                 line("3D 지도 책상 이중 표시 원인 규명·수정", "렌더링 화면과 실제 벽면 좌표 겹침 비교, 격자 변경 시 메시 재생성"),
             ],
@@ -147,11 +147,11 @@ export const RESUME: ResumeData = {
                 // (costmap · 8-way A* · BT · recovery), :5 (단독 설계 · ChatGPT Codex 협업 구현, jmkang 12-10), :20-25, :274
                 // (32,639줄 · 17개), :3, :46, :131-134 (SLAM and localization left to slam_toolbox)
                 line(
-                    "navigation2 비의존 자체 내비게이션 스택(코스트맵·A*·BT·복구·모션 제어) 단독 설계·ChatGPT Codex 협업 구현",
+                    "Nav2에 의존하지 않는 자체 내비게이션 스택(코스트맵·A*·BT·복구·모션 제어) 단독 설계·ChatGPT Codex 협업 구현",
                     "C++17 32,639줄(테스트 제외)·17개 패키지, SLAM·위치 추정은 slam_toolbox",
                 ),
                 // ros-amr-navigation.md:171 · :278 (28 = 9 + 19)
-                line("대기 → 후진 → 회전 단계 상승 복구, 4회 도달 시 목표 중단", "GoogleTest 28건(미지 목표 주행 9·공간 분할 19)"),
+                line("대기·후진·회전 순으로 복구 동작 수행, 복구 4회 시 목표 중단", "GoogleTest 28건(미지 목표 주행 9·공간 분할 19)"),
                 // ros-amr-navigation.md:191-192 (21 · 9)
                 line("Qt 6 운영 앱·MQTT 로봇 API(토픽 21개·명령 9종)", "규칙 우선 명령 처리기, LLM 응답은 안내 전용"),
             ],
@@ -218,7 +218,7 @@ export const RESUME: ResumeData = {
                 // ros-gps-slam-conversion.md:41, :59
                 line("GPS ↔ SLAM 양방향 좌표 변환 노드", "지도 파일 없이 기준점 2개·지도 하단 경위도로 회전각·축별 m/px 산출"),
                 // ros-gps-slam-conversion.md:15, :123, :191
-                line("현장 파라미터 16개 YAML·launch 한 쌍 분리", "C++ 첫 구현 → Python 재작성(커밋 46개 중 41개 기여)"),
+                line("현장별 YAML·launch 파일로 파라미터 16개 관리", "C++ 첫 구현 → Python 재작성(커밋 46개 중 41개 기여)"),
             ],
         },
         {
@@ -240,7 +240,7 @@ export const RESUME: ResumeData = {
         },
         {
             slug: "ros-mqtt-bridge",
-            lines: [ko("ROS 그래프 2초 주기 스캔, 토픽(CDR 바이트)·서비스(request_id JSON 봉투)의 MQTT 자동 연결")],
+            lines: [ko("ROS 그래프 2초 주기 스캔, 토픽(CDR 바이트)·서비스(request_id JSON 메시지)의 MQTT 자동 연결")],
         },
         {
             slug: "ros-follow-navigation",
@@ -248,7 +248,7 @@ export const RESUME: ResumeData = {
             lines: [ko("navigation2·SLAM·지도 없이 LaserScan만으로 대상과 거리를 유지하는 추종 스택, GoogleTest 34건")],
         },
         { slug: "ros-slam-mapper", lines: [ko("외부 SLAM 라이브러리 없이 스캔 매칭·포즈 그래프를 C++17로 구현한 2D LiDAR 점유 격자 SLAM 매퍼")] },
-        { slug: "ros-teleop-twist", lines: [ko("키보드 원격 조종 노드, rclcpp 대신 micro-ROS용 rclc 위 순수 C·pthread 구현")] },
+        { slug: "ros-teleop-twist", lines: [ko("rclc·C·pthread로 구현한 키보드 원격 조종 노드")] },
     ],
 };
 

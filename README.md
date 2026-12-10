@@ -15,6 +15,26 @@ npx portfolio-pdf               # 포트폴리오 PDF(와이드 슬라이드) �
 npm run pdf:submit              # 제출용 PDF(비공개 자료 포함) 두 모드 → output/portfolio/, output/resume/
 ```
 
+### Engineering과 검수
+
+- `/engineering/`, `/en/engineering/`: 공개 프로젝트 근거로 작성한 18개 사례. `src/engineering.ts`에서 한·영 내용과 설계 결정·문제 해결·실패·개선 유형을 함께 관리한다. 홈과 목록 페이지는 `StudyCollection.astro`의 2열 카드·유형/분야 조합 필터를 공유하며 기존 `/#how-spec`, `/#how-testing`, `/#how-ai`, `/#troubleshooting`, `/#failures` URL을 유지한다.
+- 프로젝트 상세와 기술 사례는 서로 연결된다. 비공개 원본을 Engineering 데이터에 import하지 않는다.
+- 이력서는 첫 페이지에 핵심 기술과 성과를, 뒤쪽에 전체 기술 목록을 배치한다. 전체 기술 목록을 삭제하거나 숙련 등급을 만들지 않는다.
+- `src/career.ts`: 정확한 입·퇴사일의 날짜 차이를 합산한다(종료일 제외). 월 표시는 평균 그레고리력 한 달(365.2425/12일)로 환산해 내림한다. 회사별 개월을 먼저 내림해 합산하지 않는다.
+- PDF 생성 기준일은 `PORTFOLIO_AS_OF=YYYY-MM-DD`로 고정한다. 비우면 실행 시작 시 서울 날짜를 사용한다. `RESUME_AS_OF`도 같은 날짜 형식의 별칭으로 읽는다. 웹의 재직 기간·경력 연차는 브라우저에서 현재 서울 날짜로 갱신한다.
+
+```bash
+PORTFOLIO_AS_OF=2026-12-10 npm run pdf:submit
+node --test scripts/career.test.mjs
+python3 scripts/review-links.py       # 공개 HTML·정적 리소스·앵커
+python3 scripts/review-pdfs.py        # Poppler 필요: 페이지·텍스트·참조·공개 PDF
+python3 scripts/review-render.py      # 모든 PDF 페이지를 PNG로 렌더
+node scripts/review-contact-sheets.mjs
+REVIEW_ORIGIN=http://127.0.0.1:4339 node scripts/review-web.mjs
+```
+
+검수 결과와 이미지는 git에서 제외한 `output/review/`에 저장한다. 공개 빌드 검사는 소스맵·RSS·CSV 등을 포함하며 Git 추적 파일 검사가 실패해도 빌드를 중단한다. PDF 이미지 육안 검수는 위 자동 검사와 별도로 수행한다.
+
 ### 두 모드 (`src/modes.ts`)
 
 같은 내용을 두 독자에게: `default`("Product Engineer", 공개 사이트와 일반 제출용)와 `robotics`("Robotics Software Engineer", 제출용 PDF 전용). 모드마다 다른 것은 직함 · 맨 위 요약 · 기술 분야 순서와 강조 · 회사/프로젝트/사이드 프로젝트 순서 네 가지뿐이고, 모두 `src/modes.ts` 에 데이터로 있다.

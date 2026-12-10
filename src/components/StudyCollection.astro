@@ -1,0 +1,84 @@
+---
+import type { Lang } from "../i18n";
+import { FIELDS, KINDS, STUDIES, STUDY_PROJECTS, engineeringPath } from "../engineering";
+import StudyKind from "./StudyKind.astro";
+import "../styles/study-kinds.css";
+interface Props { lang: Lang; heading?: "h2" | "h4" }
+const { lang, heading: Heading = "h4" } = Astro.props;
+const ko = lang === "ko";
+---
+<div class="collection" data-study-collection data-lang={lang}>
+    <div class="filters">
+        <div class="filter-row kinds" role="group" aria-label={ko ? "사례 유형 필터" : "Filter by case type"}>
+            <button type="button" data-kind-filter="all" aria-pressed="true">{ko ? "전체" : "All"} <span>({STUDIES.length})</span></button>
+            {Object.entries(KINDS).map(([id, name]) => <button type="button" class="kind-tone" data-kind={id} data-kind-filter={id} aria-pressed="false">{name[lang]}</button>)}
+        </div>
+        <div class="filter-row fields" role="group" aria-label={ko ? "기술 분야 필터" : "Filter by technical field"}>
+            <button type="button" data-field="all" aria-pressed="true">{ko ? "전체 분야" : "All fields"}</button>
+            {Object.entries(FIELDS).map(([id, name]) => <button type="button" data-field={id} aria-pressed="false">{name}</button>)}
+        </div>
+    </div>
+    <p class="count" role="status" aria-live="polite" aria-atomic="true" data-case-count>{ko ? `전체 ${STUDIES.length}개 중 ${STUDIES.length}개 사례` : `${STUDIES.length} of ${STUDIES.length} case studies`}</p>
+    <ol class="studies">
+        {STUDIES.map(study => <li data-study-field={study.field} data-study-kind={study.kind}>
+            <a class="study-card" href={engineeringPath(lang, study.slug)}>
+                <div class="meta"><span class="field">{FIELDS[study.field]}</span><StudyKind lang={lang} kind={study.kind} /></div>
+                <Heading>{study.title[lang]}</Heading>
+                <p class="summary">{study.summary[lang]}</p>
+                <div class="foot"><span>{STUDY_PROJECTS[study.project][lang]}</span><span class="more">{ko ? "상세 보기" : "Read study"} <span aria-hidden="true">→</span></span></div>
+            </a>
+        </li>)}
+    </ol>
+    <p class="empty" data-empty hidden>{ko ? "선택한 유형과 분야에 해당하는 사례가 없습니다. 필터를 바꾸면 다른 사례를 볼 수 있습니다." : "No studies match this type and field. Change either filter to explore other cases."}</p>
+</div>
+<script>
+    document.querySelectorAll<HTMLElement>("[data-study-collection]").forEach(collection => {
+        const kinds = collection.querySelectorAll<HTMLButtonElement>("[data-kind-filter]");
+        const fields = collection.querySelectorAll<HTMLButtonElement>("[data-field]");
+        const cards = collection.querySelectorAll<HTMLElement>("[data-study-field]");
+        let kind = "all";
+        let field = "all";
+        const update = () => {
+            kinds.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.kindFilter === kind)));
+            fields.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.field === field)));
+            let count = 0;
+            cards.forEach(card => {
+                card.hidden = (kind !== "all" && card.dataset.studyKind !== kind) || (field !== "all" && card.dataset.studyField !== field);
+                if (!card.hidden) count++;
+            });
+            const status = collection.querySelector("[data-case-count]");
+            if (status) status.textContent = collection.dataset.lang === "ko" ? `전체 ${cards.length}개 중 ${count}개 사례` : `${count} of ${cards.length} case studies`;
+            const empty = collection.querySelector<HTMLElement>("[data-empty]");
+            if (empty) empty.hidden = count > 0;
+        };
+        kinds.forEach(button => button.addEventListener("click", () => { kind = button.dataset.kindFilter ?? "all"; update(); }));
+        fields.forEach(button => button.addEventListener("click", () => { field = button.dataset.field ?? "all"; update(); }));
+    });
+</script>
+<style>
+    .filters { display: grid; gap: 10px; padding-block: 18px; border-block: 1px solid var(--border); }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 36px; padding: 7px 14px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #b6c3ce; font: 500 13.5px/1.5 var(--sans); cursor: pointer; text-align: left; }
+    .kinds button.kind-tone::before { content: ""; flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--kind-dot); }
+    button:hover { color: var(--text); background: var(--surface-2); }
+    button[aria-pressed="true"] { color: var(--brand); background: var(--brand-soft); border-color: rgba(51,201,236,.35); }
+    .kinds button.kind-tone[aria-pressed="true"] { color: var(--kind-text); background: var(--kind-bg); border-color: var(--kind-border); }
+    button:focus-visible, .study-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+    .kinds button.kind-tone:focus-visible { outline-color: var(--kind-text); }
+    .count { margin: 16px 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .studies { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+    .studies > li { min-width: 0; }
+    .studies > li[hidden], .empty[hidden] { display: none; }
+    .study-card { display: flex; height: 100%; flex-direction: column; gap: 16px; padding: 20px 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--text); text-decoration: none; transition: border-color .15s ease, background .15s ease; }
+    .study-card:hover { border-color: var(--brand); background: rgba(31,43,57,.86); }
+    .meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .meta :global(.kind) { margin-inline-start: auto; }
+    .field { flex: 1 1 95px; min-width: 0; color: #9fb0bc; font-size: 12.5px; line-height: 1.5; }
+    h2, h4 { margin: 0; color: #f3f6f8; font: 700 18px/1.4 var(--sans); letter-spacing: -.02em; }
+    .study-card:hover h2, .study-card:hover h4 { color: var(--brand); }
+    .summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0; color: #bcc8d2; font-size: 14.5px; line-height: 1.6; }
+    .foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); font-size: 13px; color: #b6c3ce; }
+    .more { flex-shrink: 0; color: var(--brand); font-size: 13px; }
+    .empty { margin: 0; padding: 36px 20px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); text-align: center; }
+    @media(max-width:700px) { .studies { grid-template-columns: 1fr; } }
+</style>

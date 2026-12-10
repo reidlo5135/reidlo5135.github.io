@@ -1,4 +1,5 @@
 ---
+import { STUDIES, engineeringPath } from "../engineering";
 import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
 import Base from "../layouts/Base.astro";
@@ -68,8 +69,9 @@ checkSections(project.id, headings);
 >
     <Panel>
         <a class="back" href={`${homePath(lang)}${isWork ? "#career" : "#projects"}`}>{isWork ? t.backWork : t.back}</a>
+        {STUDIES.some(study => study.project === slugOf(project)) && <nav class="engineering-links" aria-label="Engineering"><p class="label">ENGINEERING</p>{STUDIES.filter(study => study.project === slugOf(project)).map(study => <a href={engineeringPath(lang, study.slug)}>{study.title[lang]} →</a>)}</nav>}
         <header>
-            <span class="label">{isWork ? t.work : t.personal}</span>
+            <span class="label">{isWork ? t.work : (data.kind === "team" ? (lang === "ko" ? "학생 팀 프로젝트" : "Student team project") : t.personal)}</span>
             {aiLevel !== undefined && <span class="label ai-badge">{t.aiLevel}{aiLevel}</span>}
             <h1>{root.data.title}</h1>
             {
@@ -129,6 +131,8 @@ checkSections(project.id, headings);
 </Base>
 
 <style>
+.engineering-links { display: flex; flex-direction: column; gap: 8px; margin-block: 16px 28px; padding-left: 16px; border-left: 2px solid var(--brand); }
+.engineering-links a { font-size: 14px; color: var(--brand); }
     .back {
         font-size: 14px;
         text-decoration: none;

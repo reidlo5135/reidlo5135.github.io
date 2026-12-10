@@ -1,4 +1,5 @@
 ---
+import { snapshotDay } from "../career";
 // The portfolio as a deck of wide slides (1920 × 1080, one a PDF page): the curated PDF of Phase 1-B
 // (jmkang 12-09). Its pages are src/data/pdf-deck.ts's PAGE_MAP, one slide each: the cover, the contents
 // with the projects' matrix, the company and project slides and the reading slides - the executive summary,
@@ -19,7 +20,7 @@ import WithheldCover from "./WithheldCover.astro";
 import CuratedSlide from "./deck/CuratedSlide.astro";
 import type { Picture } from "./deck/DeckBlock.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath, monthInSeoul, stayMonths, tenure } from "../i18n";
+import { STRINGS, homePath, stayMonths, tenure } from "../i18n";
 import type { Career, CareerProject, Link, Localized, Shot, SkillIcon, StackLayer } from "../profile";
 import { LINKS, NDA_NOTE, PROFILE, STACK_AREAS, bornAndYear, orderedStack, shotSrc, shotsOf, stackIcon } from "../profile";
 import type { Mode } from "../modes";
@@ -41,9 +42,9 @@ const site: URL = Astro.site ?? new URL("https://reidlo5135.github.io");
 const absolute = (path: string): string => new URL(path, site).href;
 const shown = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 const pageOf = await workPagesIn(lang);
-const thisMonth: string = monthInSeoul(new Date());
+const thisMonth: string = snapshotDay();
 /** "2023-02" → "2023.02". */
-const dotted = (month: string): string => month.replace("-", ".");
+const dotted = (month: string): string => month.replaceAll("-", ".");
 const homeUrl: string = absolute(homePath(lang));
 /** This build's mode (src/modes.ts): the public build's is always the default. */
 const mode: Mode = PRINT_MODE;
@@ -111,7 +112,7 @@ const summaries: readonly { readonly at: number; readonly title: string }[] = sl
 
 const stay = (company: Career) => ({
     when: `${dotted(company.start)} – ${company.end === undefined ? t.present : dotted(company.end)}`,
-    length: tenure(lang, stayMonths(company.start, company.end, new Date())),
+    length: tenure(lang, stayMonths(company.startDay, company.endDay, new Date(`${thisMonth}T03:00:00Z`))),
 });
 
 /** The label at the top left of a slide: where it is in the deck. */

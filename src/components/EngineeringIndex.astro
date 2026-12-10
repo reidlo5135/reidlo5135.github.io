@@ -1,0 +1,29 @@
+---
+import Base from "../layouts/Base.astro";
+import Panel from "./Panel.astro";
+import type { Lang } from "../i18n";
+import { STRINGS, homePath } from "../i18n";
+import StudyCollection from "./StudyCollection.astro";
+import { STUDIES, engineeringPath } from "../engineering";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const ko = lang === "ko";
+const t = STRINGS[lang];
+---
+<Base lang={lang} title="Engineering — Junmo Kang" description={ko ? "실시간 UI, 런타임, 데이터 처리의 설계 결정·문제 해결·실패와 개선" : "Design decisions, troubleshooting and recovery across real-time UI, runtimes and data processing"} otherPath={engineeringPath(ko ? "en" : "ko")}>
+    <Panel>
+        <header class="opening">
+            <p class="label">ENGINEERING NOTES / {STUDIES.length}</p>
+            <h1>{t.problemsSolved}</h1>
+            <p>{ko ? "제품을 만든 과정에서 마주친 기술적 문제와 선택의 근거입니다. 측정 결과와 설계의 한계를 함께 기록했습니다." : "Technical problems encountered while building products, the decisions behind the solutions, and their measured results and limits."}</p>
+            <a href={`${homePath(lang)}#how-spec`}>{ko ? "설계·검증·AI 협업 방식" : "Engineering practice and AI collaboration"} →</a>
+        </header>
+        <StudyCollection lang={lang} heading="h2" />
+    </Panel>
+</Base>
+<style>
+.opening { max-width: 750px; padding-block: 12px 30px; }
+h1 { font-size: clamp(28px, 4vw, 46px); letter-spacing: -.04em; margin: 12px 0 20px; line-height: 1.2; }
+.opening > p:not(.label) { color: var(--muted); line-height: 1.8; font-size: 17px; }
+.opening a { display: inline-block; color: var(--brand); margin-top: 20px; }
+</style>

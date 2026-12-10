@@ -1,6 +1,6 @@
 ---
 title: ros-mqtt-bridge
-summary: ROS 2 Humble에서 ROS 그래프를 주기적으로 탐색하고, 찾은 토픽과 서비스를 타입에 맞춰 MQTT와 이어주는 rclpy 노드. 토픽은 ROS 직렬화 바이트 그대로, 서비스는 request_id를 붙인 JSON 봉투로 주고받음.
+summary: ROS 2 Humble에서 ROS 그래프를 주기적으로 탐색하고, 찾은 토픽과 서비스를 타입에 맞춰 MQTT와 이어주는 rclpy 노드. 토픽은 ROS 직렬화 바이트 그대로, 서비스는 request_id를 붙인 JSON 메시지로 주고받음.
 period: 2026-04
 role: 혼자 설계·구현
 kind: personal
@@ -53,7 +53,7 @@ ROS 그래프 밖에 있는 MQTT 클라이언트가 ROS 토픽을 구독하고, 
 - **토픽 연결.** 다른 노드가 퍼블리시하는 토픽이면 ROS 구독을 만들고, 받은 메시지를 MQTT로 보냄. 다른 노드가 구독하는 토픽이면 ROS 퍼블리셔를 만들고, MQTT에서 받은 것을 ROS로 발행함. 한 토픽에 둘 다 있으면 둘 다 만듦.
 - **서비스 연결.** 그래프에 보이는 서비스마다 서비스 클라이언트를 만들고, 그 서비스의 MQTT 요청 토픽을 구독함.
 - **정리.** 대상이 사라졌거나 타입이 바뀐 연결은 다음 스캔에서 지움. 토픽은 QoS가 바뀐 경우도 같음. 바뀐 것은 같은 스캔 안에서 다시 만듦.
-- **직렬화.** 메시지를 JSON으로 바꾸지 않음. 토픽은 ROS 직렬화(CDR) 바이트를 그대로 실음. 서비스는 그 바이트를 base64로 인코딩해 JSON 봉투에 넣음. `rosidl_runtime_py`는 타입 이름으로 메시지·서비스 클래스를 불러오는 데만 씀.
+- **직렬화.** 메시지를 JSON으로 바꾸지 않음. 토픽은 ROS 직렬화(CDR) 바이트를 그대로 실음. 서비스는 그 바이트를 base64로 인코딩해 JSON 메시지에 넣음. `rosidl_runtime_py`는 타입 이름으로 메시지·서비스 클래스를 불러오는 데만 씀.
 
 그래서 MQTT 쪽 클라이언트도 같은 ROS 직렬화를 읽고 쓸 줄 알아야 함. README의 운영 노트가 이 점을 적어 두었음.
 
@@ -125,7 +125,7 @@ flowchart LR
 - **선택 근거** 브리지가 메시지 필드를 들여다보지 않으므로 어떤 타입이든 같은 코드로 옮김.
 - **감수한 트레이드오프** MQTT 쪽 클라이언트도 같은 ROS 직렬화를 알아야 하고, 타입 정보 없이 바이트만 가므로 받는 쪽이 토픽마다 타입을 알아야 함.
 
-#### 서비스만 `request_id`를 단 JSON 봉투
+#### 서비스만 `request_id`를 단 JSON 메시지
 - **결정 질문** 서비스 요청과 응답을 MQTT에 어떤 형태로 실어야 서로 짝지을 수 있는가?
 - **검토 대안** 토픽처럼 직렬화 바이트를 그대로 보내는 방식.
 - **선택 근거** 요청과 응답을 짝지으려면 봉투에 `request_id`를 함께 실어야 함. 직렬화 바이트는 JSON 문자열에 넣으려고 base64로 인코딩함.
@@ -148,8 +148,8 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | ROS → MQTT | 다른 노드가 그 토픽을 퍼블리시함 | ROS 구독 | `bridge/ros/{topic_trimmed}` | CDR 바이트 |
 | MQTT → ROS | 다른 노드가 그 토픽을 구독함 | ROS 퍼블리셔, MQTT 구독 | `bridge/mqtt/{topic_trimmed}` | CDR 바이트 |
-| MQTT → ROS 서비스 요청 | 그래프에 서비스가 보임 | 서비스 클라이언트, MQTT 구독 | `bridge/service/request/{service_trimmed}` | JSON 봉투 |
-| ROS 서비스 응답 → MQTT | 요청한 호출이 끝났음 | — | `bridge/service/response/{service_trimmed}` | JSON 봉투 |
+| MQTT → ROS 서비스 요청 | 그래프에 서비스가 보임 | 서비스 클라이언트, MQTT 구독 | `bridge/service/request/{service_trimmed}` | JSON 메시지 |
+| ROS 서비스 응답 → MQTT | 요청한 호출이 끝났음 | — | `bridge/service/response/{service_trimmed}` | JSON 메시지 |
 
 서비스는 MQTT 클라이언트가 ROS 서비스를 호출하는 한 방향임.
 
@@ -227,7 +227,7 @@ MQTT 클라이언트는 paho-mqtt 하나임. MQTT 3.1.1로 TCP에 붙음. 연결
 - 단일 `ros_mqtt_bridge` rclpy 패키지로 저장소를 세웠음.
 - 그래프에서 토픽을 찾아 MQTT 연결을 만드는 동적 브리지를 구현했음.
 - 실행 모듈을 `main.py`, `bridge/topic.py`, `bridge/service.py`로 나눴음.
-- MQTT JSON 봉투로 서비스 요청·응답을 잇는 브리지를 구현했음.
+- MQTT JSON 메시지로 서비스 요청·응답을 잇는 브리지를 구현했음.
 - 같은 토픽에서 에코 루프가 생기지 않도록 템플릿 매핑을 넣었음.
 - launch와 파라미터 파일을 루트 패키지로 끌어올렸음.
 

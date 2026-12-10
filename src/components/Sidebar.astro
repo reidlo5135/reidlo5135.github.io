@@ -1,10 +1,12 @@
 ---
+import { dateInSeoul } from "../career";
+import { STUDIES } from "../engineering";
 import Icon from "./Icon.astro";
 import type { IconName } from "./Icon.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath, monthInSeoul } from "../i18n";
+import { STRINGS, homePath } from "../i18n";
 import type { Link } from "../profile";
-import { AI_PRACTICE, CAREER, EMAIL, FAILURES, LINKS, bornAndYear, PRINCIPLES, PROFILE, SPEC_CHAIN, TROUBLESHOOTING } from "../profile";
+import { AI_PRACTICE, CAREER, EMAIL, LINKS, bornAndYear, PRINCIPLES, PROFILE, SPEC_CHAIN } from "../profile";
 import type { ModeSkillGroup } from "../modes";
 import { WEB_MODE, skillGroupsFor, titleOf } from "../modes";
 import { sideProjectsIn } from "../projects";
@@ -32,6 +34,7 @@ interface Props {
 interface NavPart {
     readonly id: string;
     readonly label: string;
+    readonly href?: string;
 }
 
 interface NavItem {
@@ -55,11 +58,10 @@ const projectParts: readonly NavPart[] = [
 const firstPart: NavPart | undefined = projectParts[0];
 // How I work's parts, in the panel's order (Home.astro).
 const wayParts: readonly NavPart[] = [
-    ...(SPEC_CHAIN !== undefined || PRINCIPLES.length > 0 ? [{ id: "how-spec", label: t.specPrinciples }] : []),
-    ...(TESTING_LAYERS.length > 0 ? [{ id: "how-testing", label: t.testing }] : []),
+    ...(SPEC_CHAIN !== undefined || PRINCIPLES.length > 0 ? [{ id: "how-spec", label: t.principles }] : []),
     ...(AI_PRACTICE.length > 0 ? [{ id: "how-ai", label: t.aiCollab }] : []),
-    ...(TROUBLESHOOTING.length > 0 ? [{ id: "troubleshooting", label: t.troubleshooting }] : []),
-    ...(FAILURES.length > 0 ? [{ id: "failures", label: t.failures }] : []),
+    ...(TESTING_LAYERS.length > 0 ? [{ id: "how-testing", label: t.testing }] : []),
+    ...(STUDIES.length > 0 ? [{ id: "troubleshooting", label: t.problemsSolved }] : []),
 ];
 const nav: readonly NavItem[] = [
     { id: "about", label: t.about, icon: "user" },
@@ -83,7 +85,7 @@ const nav: readonly NavItem[] = [
         </div>
     </div>
     <ul class="facts">
-        <li><Icon name="user" /> {bornAndYear(lang, monthInSeoul(new Date()))}</li>
+        <li><Icon name="user" /> <span data-career-year>{bornAndYear(lang, dateInSeoul())}</span></li>
         <li><Icon name="pin" /> {PROFILE.location[lang]}</li>
     </ul>
 
@@ -99,7 +101,7 @@ const nav: readonly NavItem[] = [
                             <ul class="sub">
                                 {item.children.map((child: NavPart) => (
                                     <li>
-                                        <a href={`${home}#${child.id}`} data-spy={spyMenu ? child.id : undefined}>
+                                        <a href={child.href ?? `${home}#${child.id}`} data-spy={spyMenu && child.href === undefined ? child.id : undefined}>
                                             {child.label}
                                         </a>
                                     </li>
@@ -158,6 +160,13 @@ const nav: readonly NavItem[] = [
 </aside>
 
 <script>
+    import { dateInSeoul, monthsFromDays, totalCareerDays } from "../career";
+    const careerBadge = document.querySelector<HTMLElement>("[data-career-year]");
+    if (careerBadge) {
+        const year = Math.floor(monthsFromDays(totalCareerDays(dateInSeoul())) / 12) + 1;
+        careerBadge.textContent = document.documentElement.lang === "ko" ? `1999년생 · ${year}년 차` : `Born 1999 · year ${year}`;
+    }
+
     // Scroll spy: the menu entry (or, on a project page, the section of "on this page") whose part of the
     // page is being read is lit - the last one whose top has passed a line a fifth down the window.
     const links: HTMLAnchorElement[] = Array.from(document.querySelectorAll<HTMLAnchorElement>(".sidebar [data-spy]"));

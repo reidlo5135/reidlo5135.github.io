@@ -1,0 +1,36 @@
+---
+import type { Lang } from "../i18n";
+import type { Study } from "../engineering";
+interface Props { lang: Lang; study: Study }
+const { lang, study } = Astro.props;
+const ko = lang === "ko";
+const parallel = study.slug === "simulation-isolation";
+const state = study.slug === "state-ownership";
+const runtime = study.slug === "runtime-processes";
+const api = study.slug === "api-contracts";
+---
+<figure class="structure">
+    <figcaption>{ko ? (study.slug === "dashboard-memory" ? "수정 전 참조 경로" : "구성 요소와 데이터 흐름") : (study.slug === "dashboard-memory" ? "Reference chain before the fix" : "Components and data flow")}</figcaption>
+    {parallel ? <div class="host"><p>{ko ? "공유 호스트 · CPU·메모리·배포 인프라" : "Shared host · CPU / memory / deployment"}</p><div class="branches">{["A","B"].map(id => <div class="unit"><h3>{ko ? "컨테이너" : "Container"} {id}</h3><p>Runtime {id} ↔ ROS 2 ↔ Gazebo {id}</p></div>)}</div><p class="note">{ko ? "로봇별 별도 월드 · 로봇 간 감지·충돌 없음" : "Separate worlds · no inter-robot sensing or collisions"}</p></div>
+    : runtime ? <div class="branches runtime"><div class="unit"><h3>GUI</h3><p>REST ↓ core</p><p>WebSocket / MQTT ↔ stream</p></div><div class="unit"><h3>core</h3><p>{ko ? "주행 명령 · 기록 DB · 최종 검사" : "Commands · run DB · final checks"}</p><p>↕ ROS 2 ↔ stream</p></div><div class="unit"><h3>stream</h3><p>{ko ? "스트림 · rosbag2 캡처" : "Streams · rosbag2 capture"}</p><p>{ko ? "DB 연결 없음 · navigation2 명령 기능 없음" : "No DB connection or navigation2 commands"}</p></div></div>
+    : api ? <div class="branches"><div class="unit"><h3>REST</h3><p>{ko ? "본문 필드 검사 → 오류 카탈로그 → 상태·출처·재시도 응답" : "Body validation → error catalog → status / origin / retryability"}</p></div><div class="unit"><h3>WebSocket</h3><p>{ko ? "큐 한도 초과 → 오래된 프레임 제거 → gap → 다음 기준 격자" : "Queue limit → drop old frames → gap → next full grid"}</p></div></div>
+    : state ? <div class="branches"><div class="unit"><h3>REST → TanStack Query</h3><p>{ko ? "조회 응답 · 서버 상태 캐시" : "Responses · server-state cache"}</p><p>↓ UI</p></div><div class="unit"><h3>Stream → Zustand</h3><p>{ko ? "50 ms 배치 · 차트 250 ms" : "50 ms batches · charts 250 ms"}</p><p>↓ UI / useFrame</p></div></div>
+    : <ol class="chain">{study.flow.map((item,index) => <li><span class="ordinal">{String(index+1).padStart(2,"0")}</span><span>{item[lang]}</span>{index < study.flow.length - 1 && <span class="arrow" aria-hidden="true">→</span>}</li>)}</ol>}
+</figure>
+<style>
+.structure { margin: 32px 0; border-block: 1px solid var(--border); padding-block: 24px; }
+figcaption { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+.branches { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.runtime { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.unit { border-left: 2px solid var(--brand); padding: 4px 18px; background: var(--surface-2); }
+h3 { font-size: 16px; line-height: 1.6; margin: 0 0 10px; }
+p { color: var(--muted); font-size: 14px; line-height: 1.7; }
+.host { border: 1px solid var(--border); padding: 18px; }
+.host > p:first-child { margin: 0 0 20px; }
+.note { margin-bottom: 0; }
+.chain { display: flex; flex-wrap: wrap; gap: 18px 28px; margin: 0; padding: 0; list-style: none; }
+.chain li { position: relative; flex: 1 1 145px; padding-left: 14px; border-left: 2px solid var(--brand); font-size: 16px; line-height: 1.7; }
+.ordinal { display: block; color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+.arrow { position: absolute; right: -22px; top: 30px; color: var(--brand); }
+@media(max-width:700px) { .branches, .runtime { grid-template-columns: 1fr; } .chain { flex-direction: column; gap: 25px; } .chain li { flex: auto; } .arrow { top: auto; bottom: -26px; left: 12px; right: auto; transform: rotate(90deg); } }
+</style>

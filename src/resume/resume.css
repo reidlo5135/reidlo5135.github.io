@@ -1,10 +1,8 @@
-/* The résumé on paper: greys with the portfolio's deep cyan as a sparing accent (the title, the section
-   marks, the bullets and links), one type scale, thin rules - light for a black-and-white printer and a pen
-   in the margin. The pages flow (two or three, scripts/resume-pdf.mjs checks); a row never breaks across a
-   page. The foot of every page holds the name and title (set per page in ResumePage.astro) and the number. */
+/* A4 editorial résumé: full-width project history, a concise first-page skill summary,
+   a text-only technical inventory and four unboxed achievements. No new font dependency. */
 
 @page {
-    size: A4;
+size: A4;
     margin: 12.5mm 15mm 13.5mm;
 
     @bottom-left {
@@ -27,8 +25,6 @@
 
 :root {
     --ink: #111827;
-    --muted: #4b5563;
-    --faint: #9ca3af;
     --chip: #f4f7fa;
     --chip-line: #e2e8f0;
     --line: #e5e7eb;
@@ -36,11 +32,11 @@
     --accent: #037b96;
     --tint: #f0f7fa;
     --tint-line: #d5e8ef;
-    /* "DejaVu Sans" catches the few signs Pretendard lacks, so none falls back to a font printed as pictures. */
     --sans: "Pretendard", "DejaVu Sans", system-ui, sans-serif;
-    /* A page's content box: A4 less the margins. */
     --page-width: 180mm;
     --label: 30mm;
+    --muted: #404b57;
+    --faint: #596773;
 }
 
 * {
@@ -51,13 +47,12 @@ html {
     background: #e5e7eb;
     color: var(--ink);
     font-family: var(--sans);
-    font-size: 9.2pt;
-    line-height: 1.5;
-    /* Korean breaks between words, never inside one; a long Latin token may still wrap. */
     word-break: keep-all;
     overflow-wrap: break-word;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+    font-size: 9.4pt;
+    line-height: 1.5;
 }
 
 body {
@@ -87,7 +82,6 @@ strong {
     font-weight: 700;
 }
 
-/* The whole résumé. On screen: paper with its margins; printed: the pages' content boxes, one after another. */
 .resume {
     width: var(--page-width);
     margin: 10mm auto;
@@ -98,7 +92,7 @@ strong {
 }
 
 @media print {
-    html {
+html {
         background: #fff;
     }
 
@@ -109,28 +103,27 @@ strong {
     }
 }
 
-/* Profile: the name, the title, how to reach me; the photo on the right. */
 .head {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: start;
     gap: 8mm;
-    padding-bottom: 5.5mm;
-    border-bottom: 1.5pt solid var(--navy);
+    padding-bottom: 4mm;
+    border-bottom: 2pt solid var(--ink);
 }
 
 h1 {
-    font-size: 23pt;
     font-weight: 800;
-    letter-spacing: -0.01em;
     line-height: 1.1;
+    font-size: 28pt;
+    letter-spacing: -.04em;
 }
 
 .title {
     margin-top: 1.6mm;
     color: var(--accent);
-    font-size: 10.5pt;
-    font-weight: 500;
+    font-size: 12pt;
+    font-weight: 600;
 }
 
 .info {
@@ -145,7 +138,6 @@ h1 {
     margin-top: 3mm;
 }
 
-/* "a · b", without a dot before the first or after a removed one. */
 .info > * + *::before {
     content: "·";
     margin: 0 2mm;
@@ -155,22 +147,21 @@ h1 {
 .links {
     display: flex;
     flex-wrap: wrap;
-    gap: 2mm;
-    margin-top: 3.2mm;
+    gap: 1mm 4mm;
+    margin-top: 2.5mm;
 }
 
 .links a {
     display: inline-flex;
     align-items: center;
-    /* At least 5px between an icon and its text, so no reader runs the two together. */
     gap: 1.6mm;
-    padding: 1mm 3mm;
-    border: 1px solid var(--tint-line);
-    border-radius: 999px;
-    background: var(--tint);
-    color: var(--ink);
-    font-size: 8.4pt;
     font-weight: 500;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--accent);
+    font-size: 8pt;
 }
 
 .links svg {
@@ -180,6 +171,7 @@ h1 {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.3;
+    display: none;
 }
 
 .links svg.solid {
@@ -188,84 +180,84 @@ h1 {
 }
 
 .photo {
-    width: 22mm;
-    height: 22mm;
-    border: 1.5px solid rgba(3, 123, 150, 0.25);
-    border-radius: 50%;
     object-fit: cover;
+    border: 0;
+    border-radius: 0;
+    width: 22mm;
+    height: 27mm;
 }
 
-/* Introduction: the mode's summary - its first line in bold as the headline, then the rest as prose. */
 .intro {
     display: flex;
     flex-direction: column;
-    gap: 2.2mm;
-    padding: 4.5mm 0 4mm;
-    border-bottom: 1px solid var(--line);
+    padding: 4mm 0;
+    gap: 2mm;
+    border-bottom: 0;
 }
 
 .headline {
-    font-size: 12pt;
     font-weight: 700;
+    font-size: 13.2pt;
+    letter-spacing: -.025em;
     line-height: 1.45;
 }
 
 .summary {
     color: var(--muted);
-    line-height: 1.7;
     text-wrap: pretty;
+    font-size: 9.2pt;
+    line-height: 1.65;
 }
 
 .summary strong {
     color: var(--ink);
 }
 
-/* Page 1's figures: four cells in a row, each its number (big, in the accent) over one short line saying what it
-   counts. Text in the DOM order a parser reads: a cell's number, then its line, then the next cell. */
 .kpis {
-    padding: 3.2mm 0 3.6mm;
-    border-bottom: 1px solid var(--line);
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 3.5mm 0;
 }
 
 .kpis ul {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 0 3mm;
+    gap: 4mm;
 }
 
 .kpis li {
     display: flex;
     flex-direction: column;
-    gap: 0.8mm;
-    padding: 1.6mm 2.6mm 1.8mm;
-    border: 1px solid var(--tint-line);
-    border-radius: 1.6mm;
-    background: var(--tint);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    gap: 1.8mm;
 }
 
 .kpis .value {
     color: var(--accent);
-    font-size: 14pt;
     font-weight: 800;
     line-height: 1.15;
     white-space: nowrap;
+    font-size: 15.2pt;
+    letter-spacing: -.035em;
+    font-variant-numeric: tabular-nums;
 }
 
 .kpis .scope {
     color: var(--muted);
-    font-size: 7.8pt;
-    line-height: 1.4;
+    font-size: 8.2pt;
+    line-height: 1.45;
 }
 
-/* A number range in a figure's line ("2026.09–11"), never broken at its dash (ResumePage.astro keptRanges). */
 .kpis .scope .whole {
     white-space: nowrap;
 }
 
-/* A section: rows of two columns - the section's name on the first, its entries on the right. The rule
-   closes a section at its foot (not its head), so a section that starts a page has no lone rule above it. */
 .part {
-    padding: 4.5mm 0 2mm;
+    padding: 4.5mm 0 1mm;
+    padding-top: 4mm;
 }
 
 .part:not(:last-child) {
@@ -273,68 +265,69 @@ h1 {
 }
 
 .row {
-    display: grid;
     grid-template-columns: var(--label) 1fr;
     gap: 0 4mm;
-    padding-bottom: 2.6mm;
     break-inside: avoid;
+    display: block;
+    padding-bottom: 2.5mm;
 }
 
-/* The section's name, marked by a short bar in the accent. */
 h2 {
     align-self: start;
     padding-left: 2.6mm;
     border-left: 2.5px solid var(--accent);
-    color: var(--navy);
-    font-size: 11pt;
     font-weight: 800;
     line-height: 1.3;
+    border: 0;
+    padding: 0 0 2mm;
+    color: var(--accent);
+    font-size: 10pt;
+    letter-spacing: .035em;
 }
 
-/* Skills: a group's name, then its chips. */
 .skill-group h3 {
     color: var(--muted);
-    font-size: 8.6pt;
-    font-weight: 600;
+    font-size: 8.2pt;
+    padding-top: .25mm;
+    font-weight: 500;
 }
 
 .chips {
-    display: flex;
     flex-wrap: wrap;
     gap: 1.2mm;
     margin-top: 1.2mm;
+    display: block;
+    margin: 0;
+    line-height: 1.45;
 }
 
 .chips li {
-    padding: 0.5mm 2.4mm;
-    border: 1px solid var(--chip-line);
-    border-radius: 1.6mm;
-    background: var(--chip);
     color: #1e293b;
-    font-size: 8.4pt;
+    display: inline;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: 8.8pt;
 }
 
-/* A chip the mode emphasizes (src/modes.ts skills.emphasis): set first in its group, in bold. */
 .chips li.em {
     font-weight: 700;
 }
 
-/* The leading skill area (its first group) carries the accent. */
 .skills .row:first-child .skill-group h3 {
     color: var(--accent);
 }
 
-/* Experience: the total, a company's heading, its jobs. */
 .total {
     margin-bottom: 3mm;
-    color: var(--accent);
-    font-size: 9.4pt;
-    font-weight: 700;
+    font-size: 8.8pt;
+    font-weight: 500;
+    color: var(--muted);
 }
 
-/* A later company opens with room above it. */
 .row + .row .company-head {
-    margin-top: 4.5mm;
+    margin-top: 2mm;
 }
 
 .company-head {
@@ -342,24 +335,29 @@ h2 {
     grid-template-columns: 1fr auto;
     align-items: baseline;
     column-gap: 3mm;
-    margin-bottom: 2.4mm;
+    margin-bottom: 3mm;
+    border-top: 1px solid var(--line);
+    padding-top: 2.5mm;
 }
 
 h3 {
-    font-size: 11pt;
     font-weight: 800;
+    font-size: 13pt;
+    letter-spacing: -.025em;
 }
 
 .role {
     grid-column: 1 / -1;
     color: var(--faint);
     font-size: 8.8pt;
+    margin-top: .5mm;
 }
 
 .when {
     color: var(--faint);
-    font-size: 8.6pt;
     white-space: nowrap;
+    font-size: 8.2pt;
+    font-variant-numeric: tabular-nums;
 }
 
 .entry-head {
@@ -370,11 +368,11 @@ h3 {
 }
 
 h4 {
-    font-size: 9.8pt;
+    font-size: 10.5pt;
     font-weight: 700;
+    letter-spacing: -.02em;
 }
 
-/* The page link: the word, then a drawn arrow (aria-hidden, so the text layer reads only the word). */
 .deep {
     display: inline-flex;
     align-items: center;
@@ -398,55 +396,50 @@ h4 {
     stroke-linejoin: round;
 }
 
-/* Where the job starts in the portfolio PDF ("포트폴리오 p.17"): plain text, quiet, beside the page link. */
 .deck-page {
     margin-left: 0.6mm;
-    color: var(--faint);
-    font-size: 8.2pt;
     font-weight: 500;
     white-space: nowrap;
+    color: var(--muted);
+    font-size: 7.8pt;
 }
 
 .sub {
-    margin-top: 0.3mm;
     color: var(--faint);
-    font-size: 8.2pt;
+    font-size: 8.4pt;
+    margin-top: .7mm;
 }
 
 .lines {
     display: flex;
     flex-direction: column;
-    gap: 0.7mm;
-    margin-top: 1.2mm;
+    gap: .7mm;
+    margin-top: 1.3mm;
 }
 
-/* The dot is drawn in the text's flow, not positioned: Chrome paints a positioned box after the rest of the page,
-   which puts every bullet after every heading in the PDF's text, the order a résumé parser reads. */
 .lines li {
     padding-left: 3.6mm;
-    /* No line ends on one stray syllable. */
     text-wrap: pretty;
 }
 
 .lines li::before {
     content: "";
     display: inline-block;
-    /* Into the left padding, 0.8mm from the edge; the text still starts at the padding's end (-2.8 + 1.1 + 1.7 = 0). */
-    width: 1.1mm;
-    height: 1.1mm;
-    margin-right: 1.7mm;
     margin-left: -2.8mm;
-    border-radius: 50%;
-    background: var(--accent);
     vertical-align: middle;
+    background: var(--ink);
+    width: .8mm;
+    height: .8mm;
+    border-radius: 0;
+    margin-right: 2mm;
 }
 
-/* Education, awards, languages, certificates: one line each - the name, what it was, when. */
 .entry.plain {
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: baseline;
     column-gap: 3mm;
+    font-size: 9.2pt;
 }
 
 .entry.plain .main {
@@ -455,4 +448,43 @@ h4 {
 
 .entry.plain .detail {
     color: var(--muted);
+}
+
+.edition {
+    margin-bottom: 3mm;
+    font-size: 7.5pt;
+    letter-spacing: .09em;
+    color: var(--muted);
+}
+
+.row > span:empty {
+    display: none;
+}
+
+.skills .row {
+    display: grid;
+    grid-template-columns: 31mm 1fr;
+    column-gap: 4mm;
+    padding-bottom: 1.7mm;
+}
+
+.skills .row > h2 {
+    grid-column: 1 / -1;
+}
+
+.skills .row > span {
+    display: none;
+}
+
+.skill-group {
+    display: contents;
+}
+
+.chips li:not(:last-child)::after {
+    content: ", ";
+    font-weight: 400;
+}
+
+.lines strong {
+    font-weight: 550;
 }

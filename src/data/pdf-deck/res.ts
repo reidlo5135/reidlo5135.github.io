@@ -247,7 +247,7 @@ export const slides: GroupSlides = {
     },
 
     // p20/p15 - res-client.md "화면 정의 > 원격 운전" (±135° wheel, pedal play, 0.5 m/s creep, 60% of the angular
-    // limit, the publish status line) and "상호작용 설계 > 원격 운전 — 기어가 곧 잠금 장치" (D refused while
+    // limit, the publish status line) and "상호작용 설계 > 원격 운전 — 기어 상태에 따른 명령 잠금" (D refused while
     // rolling back, R while rolling forward, 1.8 s bounce, mission lock, 600 ms of zero twist, 500 ms
     // deadman); src/profile.ts lesson "원격 운전 탭 두 개가 0 명령으로 서로 부딪힌 일" (2026-09-15); res-client.md
     // "경로 & 태스크" (too-many-nodes warning, 50-step undo, straight / P / O course presets), "이력" (973 runs,
@@ -262,9 +262,9 @@ export const slides: GroupSlides = {
             alt: { ko: "RES 원격 운전 콕핏 — P에 주차된 상태", en: "RES teleop cockpit — parked in P" },
             callouts: [
                 {
-                    title: { ko: "기어가 곧 게이트", en: "The gear is the gate" },
+                    title: { ko: "기어 상태로 명령 송신 제어", en: "Gear state controls command publishing" },
                     body: {
-                        ko: "P에서 /cmd_vel 발행 없음, 후진 중 D · 전진 중 R은 거절하고 셀렉터가 튕기며 이유 1.8초 표시, 미션 중에는 P로 잠금",
+                        ko: "P에서 /cmd_vel 발행 없음, 후진 중 D · 전진 중 R 요청 시 기어를 유지하며 거절 사유를 1.8초 표시, 미션 중에는 P로 잠금",
                         en: "Nothing is sent in P; D while rolling back and R while rolling forward are refused, the selector bounces and says why for 1.8 s; a mission locks it in P.",
                     },
                     at: { x: 74, y: 70 },
@@ -328,7 +328,7 @@ export const slides: GroupSlides = {
     // 1,408 DOM nodes and 82 listeners, now 0 and 17; AMCL 1.2 Hz vs 28 Hz odometry, 23x), "카메라 영상"
     // (10 Hz cap let 7.5 frames/s through, 33 ms now; JPEG passed through; subscribed only while watched;
     // 64 frames / 8 MiB queue; "신호 없음" after 2 s), "끊김과 모르는 상태" (2 s reconnect, 6 s stale),
-    // "한 소스, 네 셸 — WebView에서 겪은 것"; src/profile.ts lesson "rosbridge를 걷어내려다..." (3.63 MB · 54.1 ms
+    // "하나의 React 코드베이스, 세 가지 실행 환경"; src/profile.ts lesson "rosbridge를 걷어내려다..." (3.63 MB · 54.1 ms
     // → 0.16 MB · 4.4 ms); res.md "결정 기록 > GUI와 ROS 사이의 전송 경로" (rosbridge removed 2026-08-18).
     "res-rendering": {
         layout: "two",
@@ -414,7 +414,7 @@ export const slides: GroupSlides = {
             },
             {
                 kind: "bullets",
-                title: { ko: "한 소스, 네 셸 (WebView)", en: "One source, four shells (WebView)" },
+                title: { ko: "하나의 React 코드베이스, 세 가지 실행 환경", en: "One React codebase, three verified environments" },
                 items: [
                     {
                         ko: "src/ 플랫폼 분기 0줄, 웹 · Electron · Android 공용",

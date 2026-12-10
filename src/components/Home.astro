@@ -1,15 +1,18 @@
 ---
+import { dateInSeoul } from "../career";
 import type { CollectionEntry } from "astro:content";
 import Base from "../layouts/Base.astro";
 import StackPanel from "./StackPanel.astro";
 import Showcase from "./Showcase.astro";
 import Panel from "./Panel.astro";
 import Flow from "./Flow.astro";
+import StudyCollection from "./StudyCollection.astro";
 import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath, monthInSeoul, projectPath, stayMonths, tenure } from "../i18n";
-import type { AiPractice, Career, CareerProject, Case, Education, Failure, FlowStep, Localized, Principle, Shot, SkillEvidence, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, EDUCATION, FAILURES, PRINCIPLES, PROFILE, SIDE_FLOWS, SPEC_CHAIN, STAGE_LABEL, TROUBLESHOOTING, iconStack, shotSrc, shotsOf, stackIcon } from "../profile";
+import { STRINGS, homePath, projectPath, stayMonths, tenure } from "../i18n";
+import type { AiPractice, Career, CareerProject, Education, FlowStep, Localized, Principle, Shot, SkillEvidence, SkillIcon, SpecLink } from "../profile";
+import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, EDUCATION, PRINCIPLES, PROFILE, SIDE_FLOWS, SPEC_CHAIN, iconStack, shotSrc, shotsOf, stackIcon } from "../profile";
+import { engineeringPath } from "../engineering";
 import type { ModeSkillGroup } from "../modes";
 import { WEB_MODE, careerInOrder, sideInOrder, skillGroupsFor, summaryOf } from "../modes";
 import type { WorkPage } from "../projects";
@@ -28,6 +31,13 @@ const t = STRINGS[lang];
 const sideProjects: CollectionEntry<"projects">[] = sideInOrder(WEB_MODE, await sideProjectsIn(lang), slugOf);
 // Every work project's page, in this language or else in Korean.
 const pageOf = await workPagesIn(lang);
+// The public web groups all six existing practices into four cards. Shared profile/PDF data stays intact.
+const webAiPractice: readonly AiPractice[] = [
+    { ...AI_PRACTICE[0], title: { ko: "역할 분담과 교차 검토", en: "Role-based work and cross-review" }, points: [AI_PRACTICE[5].body] },
+    { ...AI_PRACTICE[2], title: { ko: "문서와 시안으로 기준 공유", en: "Shared criteria in documents and mockups" }, points: [AI_PRACTICE[1].body] },
+    AI_PRACTICE[3],
+    AI_PRACTICE[4],
+];
 /** A testing line with its compiler flags ("-Wall -Wextra -Wpedantic") kept on one line: a browser breaks after a hyphen. */
 interface LinePart {
     readonly text: string;
@@ -37,13 +47,13 @@ const withFlags = (line: string): LinePart[] =>
     line.split(/(-W\w+(?: -W\w+)*)/).map((text: string, index: number) => ({ text, flags: index % 2 === 1 }));
 // The length of a stay that hasn't ended is counted at build time here, then again in the browser (the
 // script below), so the live site doesn't go stale between deploys.
-const thisMonth: string = monthInSeoul(new Date());
+const thisMonth: string = dateInSeoul();
 /** "2023-02" → "2023.02". */
 const dotted = (month: string): string => month.replace("-", ".");
 const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
     career,
     when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)}`,
-    length: tenure(lang, stayMonths(career.start, career.end, new Date())),
+    length: tenure(lang, stayMonths(career.startDay, career.endDay, new Date())),
 }));
 ---
 
@@ -80,7 +90,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                 </div>
                                 <p class="label tenure">
                                     {when}
-                                    <span data-since={career.end === undefined ? career.start : undefined}>{length}</span>
+                                    <span data-since={career.end === undefined ? career.startDay : undefined}>{length}</span>
                                 </p>
                             </header>
                             <p class="company-summary">{career.summary[lang]}</p>
@@ -221,7 +231,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                         </h4>
                                         {/* Not under a company, so personal - whatever the page's own kind says. */}
                                         <span class="label">
-                                            {t.personal} · {data.period.replaceAll("-", ".")}
+                                            {data.kind === "team" ? (lang === "ko" ? "학생 팀 프로젝트" : "Student team project") : t.personal} · {data.period.replaceAll("-", ".")}
                                         </span>
                                     </div>
                                     <p class="job-summary">{data.summary}</p>
@@ -256,222 +266,123 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
         )
     }
 
-    {
-        (SPEC_CHAIN !== undefined || PRINCIPLES.length > 0 || TESTING_LAYERS.length > 0 || AI_PRACTICE.length > 0 || TROUBLESHOOTING.length > 0 || FAILURES.length > 0) && (
-            <Panel id="how-i-work" icon="route" title={t.howIWork}>
-                {/* Five parts, each a menu entry (Sidebar.astro): spec & principles, testing, AI, troubleshooting, failures. */}
-                {SPEC_CHAIN !== undefined && (
-                    <section class="way" id="how-spec">
-                        <h3 class="label way-head">{t.specChain}</h3>
-                        <p class="way-intro">{SPEC_CHAIN.intro[lang]}</p>
-                        <Thumb seed="spec-chain" mark="app" diagram>
-                            <Flow
-                                lang={lang}
-                                label={t.specChain}
-                                steps={SPEC_CHAIN.links.map((link: SpecLink): FlowStep => ({ label: link.layer, sub: link.id }))}
-                            />
-                        </Thumb>
-                        <ol class="chain-notes">
-                            {SPEC_CHAIN.links.map((link: SpecLink) => (
-                                <li>
-                                    <code>{link.id}</code> {link.text[lang]}
-                                </li>
-                            ))}
-                        </ol>
-                    </section>
-                )}
-                {PRINCIPLES.length > 0 && (
-                    <section class="way" id={SPEC_CHAIN === undefined ? "how-spec" : undefined}>
-                        <h3 class="label way-head">{t.principles}</h3>
-                        <ul class="principles">
-                            {PRINCIPLES.map((principle: Principle) => {
-                                const page: WorkPage | undefined = pageOf(principle.slug);
-                                return (
-                                    <li class="principle">
-                                        <h4>{principle.title[lang]}</h4>
-                                        <p>{principle.why[lang]}</p>
-                                        <p class="where">
-                                            {principle.where[lang]}
-                                            {page !== undefined && (
-                                                <>
-                                                    {" "}
-                                                    <a class="more" href={page.href} hreflang={page.korean ? "ko" : undefined}>
-                                                        {page.korean ? t.detailsKorean : t.details} →
-                                                    </a>
-                                                </>
-                                            )}
-                                        </p>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </section>
-                )}
-                {TESTING_LAYERS.length > 0 && (
-                    <section class="way" id="how-testing">
-                        <h3 class="label way-head">{t.testing}</h3>
-                        <p class="way-intro">{TESTING_INTRO[lang]}</p>
-                        {/* The four layers on the same blueprint frame as the spec chain and the AI team (a row on a wide
-                            screen, a column on a narrow one), then a card a layer. The PDF draws them as mermaid (TESTING_DIAGRAM). */}
-                        <Thumb seed="testing-layers" mark="app" diagram>
-                            <Flow
-                                lang={lang}
-                                label={t.testing}
-                                steps={TESTING_LAYERS.map((layer: TestingLayer): FlowStep => ({ label: layer.title, sub: layer.stack[lang] }))}
-                            />
-                        </Thumb>
-                        <ul class="principles testing">
-                            {TESTING_LAYERS.map((layer: TestingLayer) => (
-                                <li class="principle">
-                                    <h4>{layer.title[lang]}</h4>
-                                    <p>{layer.stack[lang]}</p>
-                                    <ul class="evidence">
-                                        {layer.items.map((item: TestingItem) => {
-                                            const page: WorkPage | undefined = item.slug === undefined ? undefined : pageOf(item.slug);
-                                            const parts: LinePart[] = withFlags(`${item.project[lang]} — ${item.text[lang]}`);
-                                            const line = parts.map((part: LinePart) => (part.flags ? <span class="nobr">{part.text}</span> : part.text));
-                                            return (
-                                                <li>
-                                                    {page !== undefined ? (
-                                                        <a href={page.href} hreflang={page.korean ? "ko" : undefined}>
-                                                            {line}
-                                                        </a>
-                                                    ) : (
-                                                        line
-                                                    )}
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                    <ul class="chips">
-                                        {layer.tools.map((tool: string) => (
-                                            <li>{tool}</li>
-                                        ))}
-                                    </ul>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                )}
-                {AI_PRACTICE.length > 0 && (
-                    <section class="way" id="how-ai">
-                        <h3 class="label way-head">{t.aiCollab}</h3>
-                        <p class="way-intro">{AI_TEAM_INTRO[lang]}</p>
-                        <Thumb seed="ai-team" mark="app" diagram>
-                            <Flow lang={lang} label={t.aiCollab} steps={AI_FLOW} />
-                        </Thumb>
-                        <ul class="principles ai-cards">
-                            {AI_PRACTICE.map((practice: AiPractice) => (
-                                <li class="principle">
-                                    <h4>{practice.title[lang]}</h4>
-                                    <p>{practice.body[lang]}</p>
-                                    {practice.points !== undefined && (
-                                        <ul class="evidence">
-                                            {practice.points.map((point: Localized) => (
-                                                <li>{point[lang]}</li>
-                                            ))}
-                                        </ul>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                )}
-                {TROUBLESHOOTING.length > 0 && (
-                    <section class="way" id="troubleshooting">
-                        <h3 class="label way-head">{t.troubleshooting}</h3>
-                        {/* A case: what went wrong, how it was traced, why, and the fix - from the project pages. */}
-                        <ol class="cases">
-                            {TROUBLESHOOTING.map((item: Case) => {
-                                const page: WorkPage | undefined = pageOf(item.slug);
-                                const steps: readonly (readonly [string, Localized | undefined])[] = [
-                                    [t.symptom, item.symptom],
-                                    [t.trace, item.trace],
-                                    [t.cause, item.cause],
-                                    [t.fix, item.fix],
-                                    [t.result, item.result],
-                                ];
-                                return (
-                                    <li class="case">
-                                        <header class="case-head">
-                                            <h4>{item.title[lang]}</h4>
-                                            {item.period !== undefined && <span class="label">{item.period}</span>}
-                                        </header>
-                                        <dl class="steps">
-                                            {steps.map(([label, text]) =>
-                                                text === undefined ? null : (
-                                                    <div class="step">
-                                                        <dt class="label">{label}</dt>
-                                                        <dd>{text[lang]}</dd>
-                                                    </div>
-                                                ),
-                                            )}
-                                        </dl>
-                                        <footer class="case-foot">
-                                            <ul class="chips">
-                                                {item.stack.map((name: string) => (
-                                                    <li>{name}</li>
-                                                ))}
-                                            </ul>
-                                            {/* Straight to the case on its page: its section 04 (CaseSection), drawn on the slug's own
-                                                page in every language that has it, so the Korean fallback has it too. */}
-                                            {page !== undefined && (
-                                                <a class="more" href={`${page.href}#troubleshooting`} hreflang={page.korean ? "ko" : undefined}>
-                                                    {page.korean ? t.detailsKorean : t.details} →
+    <Panel id="how-i-work" icon="route" title={t.howIWork}>
+        <section class="way" id="how-spec" aria-labelledby="principles-heading">
+            <h3 class="way-title" id="principles-heading">{t.principles}</h3>
+            {SPEC_CHAIN !== undefined && <>
+                <p class="way-intro">{SPEC_CHAIN.intro[lang]}</p>
+                <Thumb seed="spec-chain" mark="app" diagram>
+                    <Flow lang={lang} label={t.specChain} steps={SPEC_CHAIN.links.map((link: SpecLink): FlowStep => ({ label: link.layer, sub: link.id }))} />
+                </Thumb>
+                <ol class="chain-notes">
+                    {SPEC_CHAIN.links.map((link: SpecLink) => <li><code>{link.id}</code> {link.text[lang]}</li>)}
+                </ol>
+            </>}
+            <ul class="principles">
+                {PRINCIPLES.map((principle: Principle) => {
+                    const page: WorkPage | undefined = pageOf(principle.slug);
+                    return (
+                        <li class="principle">
+                            <h4>{principle.title[lang]}</h4>
+                            <p>{principle.why[lang]}</p>
+                            <p class="where">
+                                {principle.where[lang]}
+                                {page !== undefined && (
+                                    <>
+                                        {" "}
+                                        <a class="more" href={page.href} hreflang={page.korean ? "ko" : undefined}>
+                                            {page.korean ? t.detailsKorean : t.details} →
+                                        </a>
+                                    </>
+                                )}
+                            </p>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+        {AI_PRACTICE.length > 0 && (
+            <section class="way" id="how-ai" aria-labelledby="ai-heading">
+                <h3 class="way-title" id="ai-heading">{t.aiCollab}</h3>
+                <p class="way-intro">{AI_TEAM_INTRO[lang]}</p>
+                <Thumb seed="ai-team" mark="app" diagram>
+                    <Flow lang={lang} label={t.aiCollab} steps={AI_FLOW} />
+                </Thumb>
+                <ul class="principles ai-cards">
+                    {webAiPractice.map((practice: AiPractice) => (
+                        <li class="principle">
+                            <h4>{practice.title[lang]}</h4>
+                            <p>{practice.body[lang]}</p>
+                            {practice.points !== undefined && (
+                                <ul class="evidence">
+                                    {practice.points.map((point: Localized) => (
+                                        <li>{point[lang]}</li>
+                                    ))}
+                                </ul>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        )}
+
+        {TESTING_LAYERS.length > 0 && (
+            <section class="way" id="how-testing" aria-labelledby="testing-heading">
+                <h3 class="way-title" id="testing-heading">{t.testing}</h3>
+                <p class="way-intro">{TESTING_INTRO[lang]}</p>
+                {/* The four layers on the same blueprint frame as the spec chain and the AI team (a row on a wide
+                    screen, a column on a narrow one), then a card a layer. The PDF draws them as mermaid (TESTING_DIAGRAM). */}
+                <Thumb seed="testing-layers" mark="app" diagram>
+                    <Flow
+                        lang={lang}
+                        label={t.testing}
+                        steps={TESTING_LAYERS.map((layer: TestingLayer): FlowStep => ({ label: layer.title, sub: layer.stack[lang] }))}
+                    />
+                </Thumb>
+                <ul class="principles testing">
+                    {TESTING_LAYERS.map((layer: TestingLayer) => (
+                        <li class="principle">
+                            <h4>{layer.title[lang]}</h4>
+                            <p>{layer.stack[lang]}</p>
+                            <ul class="evidence">
+                                {layer.items.map((item: TestingItem) => {
+                                    const page: WorkPage | undefined = item.slug === undefined ? undefined : pageOf(item.slug);
+                                    const parts: LinePart[] = withFlags(`${item.project[lang]} — ${item.text[lang]}`);
+                                    const line = parts.map((part: LinePart) => (part.flags ? <span class="nobr">{part.text}</span> : part.text));
+                                    return (
+                                        <li>
+                                            {page !== undefined ? (
+                                                <a href={page.href} hreflang={page.korean ? "ko" : undefined}>
+                                                    {line}
                                                 </a>
+                                            ) : (
+                                                line
                                             )}
-                                        </footer>
-                                    </li>
-                                );
-                            })}
-                        </ol>
-                    </section>
-                )}
-                {FAILURES.length > 0 && (
-                    <section class="way" id="failures">
-                        <h3 class="label way-head">{t.failures}</h3>
-                        {/* A failure: what failed, what it taught, what changed after - from commits and design documents. */}
-                        <ol class="cases failures">
-                            {FAILURES.map((item: Failure) => {
-                                const page: WorkPage | undefined = item.slug === undefined ? undefined : pageOf(item.slug);
-                                const steps: readonly (readonly [string, Localized])[] = [
-                                    [t.whatFailed, item.whatFailed],
-                                    [t.lesson, item.lesson],
-                                    [t.improvement, item.improvement],
-                                ];
-                                return (
-                                    <li class="case">
-                                        <header class="case-head">
-                                            <h4>{item.title[lang]}</h4>
-                                            {item.period !== undefined && <span class="label">{item.period}</span>}
-                                        </header>
-                                        <dl class="steps">
-                                            {steps.map(([label, text]) => (
-                                                <div class="step">
-                                                    <dt class="label">{label}</dt>
-                                                    <dd>{text[lang]}</dd>
-                                                </div>
-                                            ))}
-                                        </dl>
-                                        <footer class="case-foot">
-                                            <ul class="chips">
-                                                <li>{STAGE_LABEL[item.stage][lang]}</li>
-                                            </ul>
-                                            {page !== undefined && (
-                                                <a class="more" href={page.href} hreflang={page.korean ? "ko" : undefined}>
-                                                    {page.korean ? t.detailsKorean : t.details} →
-                                                </a>
-                                            )}
-                                        </footer>
-                                    </li>
-                                );
-                            })}
-                        </ol>
-                    </section>
-                )}
-            </Panel>
-        )
-    }
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                            <ul class="chips">
+                                {layer.tools.map((tool: string) => (
+                                    <li>{tool}</li>
+                                ))}
+                            </ul>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        )}
+
+        <section class="way" id="troubleshooting" aria-labelledby="problems-heading">
+            <span id="failures" class="anchor-alias" aria-hidden="true"></span>
+            <h3 class="way-title" id="problems-heading">{t.problemsSolved}</h3>
+            <div class="case-intro">
+                <p>{lang === "ko" ? "제품을 만들며 마주친 문제, 설계에서 내린 선택, 실패 후 바꾼 점을 모았습니다. 각 사례에서 해결 과정과 검증 근거, 적용 범위를 확인할 수 있습니다." : "Problems encountered, decisions made and changes after failures. Each study explains the solution, its evidence and its limits."}</p>
+                <a href={engineeringPath(lang)}>{lang === "ko" ? "전체 사례 모아 보기" : "Browse all studies"} →</a>
+            </div>
+            <StudyCollection lang={lang} />
+        </section>
+    </Panel>
 
     <Panel id="skills" icon="code" title={t.skills}>
         {/* One area a row: where I stand, the work that shows it (each line opens that project), the tools. */}
@@ -1145,110 +1056,14 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
         font-weight: 500;
     }
 
-    /* Troubleshooting: case cards two to a row, each a short chain symptom → traced → cause → fix. */
-    /* Two to a row at any width (a free count left 3+1 or 4 narrow columns on wide screens). */
-    .cases {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .case {
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-        padding: 20px 22px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        background: var(--surface-2);
-    }
-
-    .case-head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 2px 12px;
-    }
-
-    .case-head h4 {
-        margin: 0;
-        font-family: var(--sans);
-        font-size: 17px;
-        font-weight: 700;
-        line-height: 1.3;
-        letter-spacing: -0.02em;
-    }
-
-    .steps {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        gap: 10px;
-        margin: 0;
-    }
-
-    /* A step on the case's rail: its name on the left, a cyan dot at the rail. */
-    .step {
-        display: grid;
-        grid-template-columns: 56px minmax(0, 1fr);
-        gap: 12px;
-    }
-
-    .step dt {
-        position: relative;
-        padding-top: 2px;
-        color: var(--brand);
-    }
-
-    .step dd {
-        margin: 0;
-        color: var(--muted);
-        font-size: 15px;
-        line-height: 1.6;
-    }
-
-    .case-foot {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding-top: 12px;
-        border-top: 1px solid var(--border);
-    }
-
-    .case-foot .more {
-        text-decoration: none;
-    }
-
-    /* An odd last failure takes the whole row rather than half of it. */
-    .failures > .case:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
-    }
-
-    /* How I work: its parts - the spec-to-code chain and the principles, the AI team, troubleshooting,
-       failures - each under a small head, each a menu entry to land on. */
-    .way {
-        scroll-margin-top: 24px;
-    }
-
-    .way + .way {
-        margin-top: 28px;
-        padding-top: 24px;
-        border-top: 1px solid var(--border);
-    }
-
-    /* Bigger than the shared 13px .label: these name the four parts (jmkang 12-09: too small to see). */
-    .way-head {
-        margin: 0 0 14px;
-        color: var(--brand);
-        font-size: 16px;
-        font-weight: 600;
-    }
+    /* Four equal sections: principles, AI collaboration, testing and case studies. */
+    .way { position: relative; scroll-margin-top: 24px; border-top: 1px solid var(--border); padding-top: 28px; }
+    .way + .way { margin-top: 36px; }
+    .way-title { margin: 0 0 20px; color: var(--text); font-size: 25px; font-weight: 700; line-height: 1.35; letter-spacing: -.02em; }
+    .anchor-alias { position: absolute; top: 0; scroll-margin-top: 24px; }
+    .case-intro { max-width: 900px; margin-bottom: 22px; }
+    .case-intro p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.8; }
+    .case-intro > a { display: inline-block; margin-top: 12px; color: var(--brand); text-underline-offset: 4px; }
 
     .way-intro {
         max-width: 900px;
@@ -1453,45 +1268,16 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
         font-weight: 700;
     }
 
-    /* The AI team's five cards 3 + 2 on a six-part row: the first three a third each, the last two a half. */
-    .ai-cards {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    .ai-cards > li {
-        grid-column: span 2;
-    }
-
-    .ai-cards > li:nth-child(n + 4) {
-        grid-column: span 3;
-    }
-
     @media (max-width: 1400px) {
         .chain-notes {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-
-        .ai-cards > li,
-        .ai-cards > li:nth-child(n + 4) {
-            grid-column: span 3;
-        }
-
-        .ai-cards > li:last-child {
-            grid-column: span 6;
-        }
     }
 
     @media (max-width: 900px) {
-        .cases,
         .chain-notes,
         .principles {
             grid-template-columns: minmax(0, 1fr);
-        }
-
-        .ai-cards > li,
-        .ai-cards > li:nth-child(n + 4),
-        .ai-cards > li:last-child {
-            grid-column: span 6;
         }
     }
 

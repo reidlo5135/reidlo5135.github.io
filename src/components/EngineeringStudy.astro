@@ -1,0 +1,70 @@
+---
+import StudyDiagram from "./StudyDiagram.astro";
+import StudyKind from "./StudyKind.astro";
+import Base from "../layouts/Base.astro";
+import Panel from "./Panel.astro";
+import type { Lang } from "../i18n";
+import { projectPath } from "../i18n";
+import type { Study } from "../engineering";
+import { FIELDS, STUDIES, engineeringPath } from "../engineering";
+interface Props { lang: Lang; study: Study }
+const { lang, study } = Astro.props;
+const ko = lang === "ko";
+const other = ko ? "en" : "ko";
+// Project sources that have no English translation keep an explicit Korean link.
+const english = new Set(["res", "res-client", "mn-transport-analysis"]);
+const sourceLang = lang === "en" && !english.has(study.project) ? "ko" : lang;
+const source = projectPath(sourceLang, study.project);
+const related = STUDIES.filter(item => item.slug !== study.slug && (item.field === study.field || item.project === study.project)).slice(0, 3);
+const words = ko ? { problem:"문제와 제약", decision:"설계 결정", verification:"검증과 결과", limit:"한계와 트레이드오프", contribution:"기여 범위" } : { problem:"Problem and constraints", decision:"Design decision", verification:"Verification and results", limit:"Limits and tradeoffs", contribution:"Contribution" };
+---
+<Base lang={lang} title={`${study.title[lang]} — Engineering`} description={study.summary[lang]} otherPath={engineeringPath(other, study.slug)} toc={Object.entries(words).map(([slug, text]) => ({slug,text}))}>
+    <Panel>
+        <article>
+            <header>
+                <a href={engineeringPath(lang)}>← Engineering</a>
+                <div class="study-meta"><p class="label">{FIELDS[study.field]}</p><StudyKind lang={lang} kind={study.kind} /></div>
+                <h1>{study.title[lang].replace(/(\d) (MB|ms)/g, "$1\u00a0$2")}</h1>
+                <p class="standfirst">{study.summary[lang]}</p>
+            </header>
+            <section id="problem"><h2>{words.problem}</h2><p>{study.problem[lang]}</p></section>
+            {study.image && <figure class="screen"><img src={study.image} alt={ko ? "RES 대시보드 실제 화면" : "RES dashboard screenshot"} width="2160" height="1350" loading="lazy" /><figcaption>{ko ? "실제 제품 화면 · RES" : "Product screenshot · RES"}</figcaption></figure>}
+            <section id="decision"><h2>{words.decision}</h2><p>{study.decision[lang]}</p></section>
+            <StudyDiagram lang={lang} study={study} />
+            <section id="verification"><h2>{words.verification}</h2><p>{study.verification[lang]}</p></section>
+            {study.comparison && <figure class="measurements"><figcaption>{ko ? "기존 측정값 비교 · 각 지표는 자체 단위로 비교" : "Existing measurements · each metric uses its own scale"}</figcaption>{study.comparison.map(metric => <div class="metric"><h3>{metric.label[lang]}</h3><dl>{[{name:ko ? "변경 전" : "Before", value:metric.before},{name:ko ? "변경 후" : "After", value:metric.after}].map((row,i) => <div><dt>{row.name}</dt><dd><span class:list={["bar",{after:i===1}]} style={`--bar:${row.value / metric.before * 100}%`} /><strong>{row.value.toLocaleString("en-US")} {metric.unit}</strong></dd></div>)}</dl></div>)}</figure>}
+            <section id="limit"><h2>{words.limit}</h2><p>{study.limit[lang]}</p></section>
+            <section id="contribution"><h2>{words.contribution}</h2><p>{study.contribution[lang]}</p><a href={source} hreflang={sourceLang}>{ko ? "공개 프로젝트의 상세 근거" : "Detailed project evidence"}{sourceLang !== lang ? " (한국어)" : ""} →</a></section>
+            {related.length > 0 && <aside class="related"><h2>{ko ? "이어 읽기" : "Related studies"}</h2><ul>{related.map(item => <li><a href={engineeringPath(lang,item.slug)}>{item.title[lang]} →</a></li>)}</ul></aside>}
+        </article>
+    </Panel>
+</Base>
+<style>
+article { max-width: 1000px; margin-inline: auto; }
+a { color: var(--brand); text-underline-offset: 4px; }
+header { padding: 12px 0 32px; border-bottom: 1px solid var(--border); }
+.study-meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-top: 36px; }
+.study-meta p { margin: 0; }
+h1 { max-width: 850px; font-size: clamp(28px, 3.6vw, 44px); line-height: 1.3; letter-spacing: -.035em; margin: 12px 0 22px; }
+.standfirst { color: var(--muted); font-size: 19px; line-height: 1.7; max-width: 760px; }
+section { max-width: 760px; margin: 36px 0; scroll-margin-top: 24px; }
+h2 { font-size: 21px; margin-bottom: 14px; }
+section p { color: var(--text); font-size: 16px; line-height: 1.95; word-break: keep-all; overflow-wrap: break-word; }
+figure { margin: 32px 0; }
+figcaption { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+.measurements { max-width: 760px; border-block: 1px solid var(--border); padding: 24px 0; }
+.metric + .metric { margin-top: 28px; }
+h3 { font-size: 16px; margin: 0 0 12px; }
+dl { margin: 0; }
+dl > div { display: grid; grid-template-columns: 65px 1fr; margin-block: 10px; gap: 12px; }
+dt { color: var(--muted); font-size: 13px; }
+dd { margin: 0; display: grid; grid-template-columns: minmax(0,1fr) 125px; align-items: center; gap: 15px; }
+.bar { width: var(--bar); height: 16px; background: #7a8f9d; }
+.bar.after { background: var(--brand); }
+dd strong { font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.screen img { display: block; width: 100%; height: auto; border: 1px solid var(--border); }
+.screen figcaption { margin-top: 10px; }
+.related { border-top: 1px solid var(--border); margin-top: 48px; padding-top: 24px; }
+.related ul { padding-left: 20px; line-height: 2; }
+@media(max-width:600px) { section p { font-size: 15px; } dd { grid-template-columns: minmax(0,1fr) 105px; } }
+</style>

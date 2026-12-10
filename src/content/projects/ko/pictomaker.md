@@ -3,7 +3,7 @@ title: 픽토메이커 (picTOMaker)
 summary: 카메라로 몸 동작을 찍어 픽토그램을 만들고 공유하는 웹 서비스. 2022 한이음 ICT 멘토링 3인 팀 프로젝트로, Spring Boot 백엔드를 혼자 맡고 React 화면 일부를 함께 만들었음. 한이음 공모전 입선작.
 period: 2022-03 ~ 2022-11
 role: 백엔드 전담 · 프론트엔드 일부 (3인 팀)
-kind: personal
+kind: team
 stack: [Java 11, Spring Boot 2.6, Spring Security, JWT, OAuth2, Spring Data JPA, MySQL, AWS EC2, AWS S3, AWS RDS, AWS Route 53, Swagger, Gradle, React 18, MediaPipe]
 order: 12
 category: application

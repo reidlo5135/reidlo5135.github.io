@@ -51,7 +51,7 @@ export const slides: GroupSlides = {
                         tag: { ko: "2026.03 · C · rclc · 단독", en: "2026.03 · C · rclc · solo" },
                         title: { ko: "ros-teleop-twist — 순수 C로 짠 키보드 원격 조종", en: "ros-teleop-twist — keyboard teleop in plain C" },
                         body: {
-                            ko: "rclcpp·rclpy 대신 micro-ROS에서도 쓰는 C 클라이언트 라이브러리 rclc 위에 작성. 메인·키보드 리스너·rclc executor 세 스레드를 pthread로 직접 분리하고 mutex로 속도 상태 공유, isatty로 터미널·로그 출력 모드 구분. C 1,215줄 · 파라미터 6개",
+                            ko: "rclcpp·rclpy 대신 micro-ROS에서도 쓰는 C 클라이언트 라이브러리 rclc로 구현. 메인·키보드 리스너·rclc executor 세 스레드를 pthread로 직접 분리하고 mutex로 속도 상태 공유, isatty로 터미널·로그 출력 모드 구분. C 1,215줄 · 파라미터 6개",
                             en: "Built on rclc, the C client library micro-ROS also uses, instead of rclcpp or rclpy. Main, keyboard-listener and rclc executor threads split by hand with pthread, the velocity state behind a mutex, and isatty choosing terminal or log output. 1,215 lines of C · 6 parameters",
                         },
                     },
@@ -62,13 +62,13 @@ export const slides: GroupSlides = {
                 columns: 2,
                 items: [
                     // src/content/projects/ko/ros-mqtt-bridge.md: frontmatter (period 2026-04, kpis 1,000줄 · 19개),
-                    // "무엇을 위한 패키지인가" (2초마다 스캔, CDR 바이트, base64 JSON 봉투), "결정 기록".
+                    // "무엇을 위한 패키지인가" (2초마다 스캔, CDR 바이트, base64 JSON 메시지), "결정 기록".
                     {
                         slug: "ros-mqtt-bridge",
                         tag: { ko: "2026.04 · Python · rclpy · MQTT 3.1.1 · 단독", en: "2026.04 · Python · rclpy · MQTT 3.1.1 · solo" },
                         title: { ko: "ros-mqtt-bridge — ROS 그래프를 탐색해 MQTT와 잇는 동적 브리지", en: "ros-mqtt-bridge — a dynamic bridge that finds the ROS graph and joins it to MQTT" },
                         body: {
-                            ko: "이을 대상을 설정 파일이 아닌 그래프가 결정, 2초마다 탐색해 찾은 토픽·서비스의 연결 생성·삭제. 토픽은 JSON 변환 없이 ROS 직렬화(CDR) 바이트 그대로, 서비스는 request_id를 붙인 JSON 봉투. 소스 1,000줄 · 파라미터 19개",
+                            ko: "이을 대상을 설정 파일이 아닌 그래프가 결정, 2초마다 탐색해 찾은 토픽·서비스의 연결 생성·삭제. 토픽은 JSON 변환 없이 ROS 직렬화(CDR) 바이트 그대로, 서비스는 request_id를 붙인 JSON 메시지. 소스 1,000줄 · 파라미터 19개",
                             en: "The graph, not a config file, decides what is bridged: a scan every 2 s creates and removes links for the topics and services found. Topics carry the ROS-serialized (CDR) bytes untouched, services a JSON envelope with a request_id. 1,000 lines · 19 parameters",
                         },
                     },

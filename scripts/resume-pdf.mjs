@@ -9,7 +9,7 @@
 //   npm run pdf:resume -- --private             with the private job (INCLUDE_PRIVATE=true,
 //                                               src/private/resume.ts) - npm run pdf:submit does both modes
 //
-//   RESUME_AS_OF=2027-01                         count the tenure to that month (default: this month in Seoul)
+//   PORTFOLIO_AS_OF=2027-01-01                         count the tenure to that month (default: today in Seoul)
 //   RESUME_ROLE_OVERRIDE="..."                   the current company's role line (default: src/profile.ts CAREER)
 //   RESUME_PORT=4332                             the local server's port (default 4331), for two prints at once
 //
@@ -29,6 +29,8 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { launchBrowser } from "./portfolio-pdf.mjs";
 import { requirePrivateFiles } from "./private-files.mjs";
+
+process.env.PORTFOLIO_AS_OF ||= process.env.RESUME_AS_OF || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, "output", "resume");
@@ -50,7 +52,7 @@ const HELP = `resume-pdf - the résumé, one A4 PDF per language, into output/re
   --private              with the private job (INCLUDE_PRIVATE=true; src/private/resume.ts must be there)
   --help
 
-  RESUME_AS_OF=YYYY-MM   the month the tenure is counted to (default: this month in Seoul)
+  PORTFOLIO_AS_OF=YYYY-MM-DD   the day the tenure is counted to (default: today in Seoul)
   RESUME_ROLE_OVERRIDE   the current company's role line (default: the one in src/profile.ts)
   RESUME_PORT            the local server's port (default 4331)`;
 
@@ -295,6 +297,7 @@ try {
             const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
             const { pages, type3 } = inspect(pdf);
             if (type3 > 0) failures.push(`${name}: ${type3} Type 3 font(s) - a glyph fell back to a font that prints as pictures`);
+            if (values.private && lang === "ko" && pages !== 3) failures.push(`${name}: ${pages} pages - submission résumé must remain 3 A4 pages`);
             if (type3 === 0) printed.push({ name, pdf, pages });
         } finally {
             await page.close();

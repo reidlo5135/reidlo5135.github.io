@@ -183,7 +183,7 @@ There is no signing, auto-update or CI. The server address is fixed at build tim
 | 10-13 | GUI 0.16.0 | Optimization scoring, GP-BO, convergence curve, re-measure |
 | 10-15 | GUI 0.17.0 | Camera robot image over the 3D view |
 | 10-19 | GUI 0.18.0 | Simulated robots drawn at the simulator's ground-truth pose |
-| 10-26 | GUI 0.19.0 | Web, Electron, Android and iOS packaging; server repository merged in with its history |
+| 10-26 | GUI 0.19.0 | Web, Electron and Android packaging; iOS project generated, execution unverified; server repository merged in with its history |
 | 10-27 | Server 0.12.0 | The server's five internal packages folded into domain folders |
 | 10-29 | — | Last commit. Work moved on to a successor project |
 

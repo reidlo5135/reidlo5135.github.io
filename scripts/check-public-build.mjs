@@ -52,7 +52,7 @@ const pattern = ({ source, flags }) => new RegExp(source, flags);
 const PRIVATE_PATHS = [/resume/i, ...(manifest.paths ?? []).map(pattern)];
 /** The private work by name, in any text. */
 const PRIVATE_WORDS = (manifest.words ?? []).map(pattern);
-const TEXT = /\.(html|js|mjs|css|json|xml|txt|webmanifest|svg|md)$/;
+const TEXT = /\.(html|js|mjs|css|json|xml|txt|webmanifest|svg|md|map|rss|csv|tsv|yaml|yml)$/;
 
 const problems = [];
 
@@ -120,7 +120,7 @@ try {
     const tracked = execFileSync("git", ["ls-files", "--", ...LOCAL_ONLY], { cwd: ROOT, encoding: "utf8" }).trim();
     for (const file of tracked.split("\n").filter(Boolean)) problems.push(`${file}: tracked by git - it must stay local`);
 } catch {
-    console.warn("[public-build] git not available: tracked files not checked.");
+    problems.push("git tracked-file inspection failed; public safety cannot be verified");
 }
 
 if (problems.length > 0) {

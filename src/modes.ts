@@ -78,11 +78,11 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
         // spec-ID practice is RES's, jmkang 12-10). The public web's hero draws these, so no private name here.
         summary: [
             {
-                ko: "{years}, 복잡한 소프트웨어 제품을 기획·설계부터 구현·검증까지 End-to-End로 개발합니다.",
-                en: "Now in {years}, I build complex software products end to end, from planning and design through the build to verification.",
+                ko: "복잡한 소프트웨어 제품을 기획·설계부터 구현·검증까지 End-to-End로 개발합니다.",
+                en: "I build complex software products end to end, from planning and design through implementation and verification.",
             },
             {
-                ko: "React·TypeScript·Three.js 실시간 2D/3D 화면, NestJS·PostgreSQL과 C#\u00a0.NET\u00a09·ASP.NET\u00a0Core·MSSQL API 서버, C++17·ROS 2 로봇 런타임, 차량 운행 데이터 ETL을 직접 설계·구현합니다.",
+                ko: "React·TypeScript·Three.js 실시간 2D/3D 화면, NestJS·PostgreSQL과 C#\u00a0.NET\u00a09·ASP.NET\u00a0Core·MSSQL API 서버, C++17·ROS 2 로봇 런타임, 차량 운행 데이터 ETL을 설계·개발합니다.",
                 en: "I design and build real-time 2D and 3D screens in React, TypeScript and Three.js, API servers in NestJS and PostgreSQL and in C#\u00a0.NET\u00a09, ASP.NET\u00a0Core and MSSQL, a C++17 and ROS 2 robot runtime, and an ETL for vehicle trip data.",
             },
             {
@@ -90,13 +90,13 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
                 en: "In the robot domain I built a lighter real-time map stream, one GUI codebase for the web, the desktop and Android, fault isolation per robot, and a verification system of over 2,600 automated tests.",
             },
             {
-                ko: "요구사항·아키텍처·상태 모델과 검증 기준은 직접 설계하고, 명세 ID·결정 기록·자동 테스트·화면 대조로 Claude\u00a0Code 협업 구현을 통제합니다.",
-                en: "The requirements, the architecture, the state models and the acceptance criteria I design myself; spec IDs, decision records, automated tests and visual checks keep what I build with Claude\u00a0Code under control.",
+                ko: "요구사항·아키텍처·상태 모델과 검증 기준은 직접 설계합니다. AI와 협업한 구현은 명세 ID·결정 기록·자동 테스트·화면 대조로 품질을 검증합니다.",
+                en: "I define requirements, architecture, state models and acceptance criteria, and verify AI-assisted implementation against spec IDs, decision records, automated tests and visual checks.",
             },
         ],
         skills: {
             order: ["frontend", "backend", "robotics", "ai"],
-            titles: { frontend: "Frontend & 3D", backend: "Backend & Data", robotics: "Systems & Robotics", ai: "AI & Infra" },
+            titles: { frontend: "Frontend & 3D", backend: "Backend & Data", robotics: "Systems & Robotics", ai: "Infrastructure / AI tools" },
             emphasis: {
                 frontend: ["TypeScript", "React", "Three.js"],
                 backend: ["C#", ".NET 9", "ASP.NET Core", "MSSQL", "NestJS", "PostgreSQL"],
@@ -117,26 +117,14 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
         // src/profile.ts and the project pages: robot-runtime.md, ros-amr-navigation.md (32,639 lines, tests
         // excluded, designed alone, built with ChatGPT Codex), ros-vehicle-control.md (the CAN manager: team codebase, so "작성", never "단독").
         summary: [
-            {
-                ko: "{years}, 실차·시뮬레이션 로봇의 ROS 2 로봇 런타임·내비게이션·차량 제어를 개발합니다.",
-                en: "Now in {years}, I write ROS 2 software for real vehicles and simulated robots: the robot runtime, navigation and vehicle control.",
-            },
-            {
-                ko: "ROS 2 로봇을 REST·WebSocket·MQTT API로 제공하는 로봇 런타임을 시뮬레이션용 C++17 VRR과 실물용 C#\u00a0.NET\u00a09·ASP.NET\u00a0Core·MSSQL PRR로 구현해, 시뮬레이션 로봇 6대를 한 서버에서 동시에 운용합니다.",
-                en: "A robot runtime that opens each ROS 2 robot over REST, WebSocket and MQTT: VRR in C++17 for simulated robots, PRR in C#\u00a0.NET\u00a09, ASP.NET\u00a0Core and MSSQL for real ones, with six simulated robots running at once on one server.",
-            },
-            {
-                ko: "navigation2를 설정해 쓰는 대신 코스트맵·경로 생성·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현한 AMR 내비게이션 스택(테스트 제외 32,639줄)을 단독 설계하고 ChatGPT\u00a0Codex와 협업해 구현했습니다.",
-                en: "An AMR navigation stack I designed alone and built with ChatGPT\u00a0Codex: costmaps, path planning, a BT navigator, recovery and motion control written in C++17 instead of configuring navigation2 (32,639 lines, tests excluded).",
-            },
-            {
-                ko: "골프 카트 SocketCAN CAN 매니저(50\u00a0ms 주기 재전송, 가속·제동 명령이 1초 끊기면 송신 중지)를 작성해 골프장 실차 주행까지 마쳤고, 엔지니어링·관제·원격 운전 도구도 React·Three.js로 만듭니다.",
-                en: "On vehicles I wrote a golf cart's SocketCAN manager (commands resent every 50\u00a0ms, throttle and brake frames stopped once their command is over 1\u00a0s old) and saw it through to drives on the course; the engineering, control and teleoperation tools I build in React and Three.js.",
-            },
+            { ko: "로봇 런타임·내비게이션·차량 제어를 개발하는 {years} 소프트웨어 엔지니어입니다.", en: "I am a software engineer in {years}, focused on robot runtimes, navigation and vehicle control." },
+            { ko: "C++·ROS 2 기반 시뮬레이션 런타임과 C# .NET 기반 실물용 런타임을 설계하고, REST·WebSocket·MQTT로 로봇 제어와 데이터를 연결합니다.", en: "I design simulation runtimes in C++ and ROS 2 and physical-robot runtimes in C# and .NET, exposing control and data through REST, WebSocket and MQTT." },
+            { ko: "Nav2에 의존하지 않는 AMR 내비게이션 스택을 단독 설계하고 ChatGPT Codex와 협업해 구현했습니다. 골프 카트에서는 SocketCAN 통신과 UART 입력 처리를 맡아 골프장 실차 주행 시험까지 수행했습니다.", en: "I designed an AMR navigation stack independent of Nav2 and implemented it with ChatGPT Codex. On a golf cart, I built SocketCAN communication and UART input handling and carried out driving trials on the course." },
+            { ko: "React·Three.js로 엔지니어링·관제·원격 운전 도구를 만들고, 명세와 자동 테스트, 시뮬레이터 참값 비교로 결과를 검증합니다.", en: "I also build engineering, monitoring and teleoperation tools in React and Three.js, verifying the work with specifications, automated tests and comparisons against simulator ground truth." },
         ],
         skills: {
             order: ["robotics", "backend", "frontend", "ai"],
-            titles: { robotics: "Robotics & Embedded", backend: "Backend", frontend: "Frontend & 3D", ai: "AI & Infra" },
+            titles: { robotics: "Robotics & Embedded", backend: "Backend", frontend: "Frontend & 3D", ai: "Infrastructure / AI tools" },
             emphasis: {
                 robotics: ["ROS 2", "C++17", "navigation2", "SocketCAN", "BehaviorTree.CPP"],
                 backend: [".NET 9", "MSSQL", "NestJS"],
@@ -190,7 +178,7 @@ export const overridesOf = (mode: Mode): ModeOverrides => MODE_OVERRIDES[mode];
 /** (a) The title. */
 export const titleOf = (mode: Mode, lang: Lang): string => MODE_OVERRIDES[mode].title[lang];
 
-/** (b) The summary's lines, "{name}" and "{years}" filled in ("{years}" counted to thisMonth, "YYYY-MM"). */
+/** (b) The summary's lines, "{name}" and "{years}" filled in ("{years}" counted to thisMonth, "YYYY-MM-DD"). */
 export function summaryOf(mode: Mode, lang: Lang, thisMonth: string): string[] {
     return MODE_OVERRIDES[mode].summary.map((line: Localized): string =>
         line[lang].replaceAll("{name}", PROFILE.name[lang]).replaceAll("{years}", careerYear(lang, thisMonth)),
@@ -199,7 +187,7 @@ export function summaryOf(mode: Mode, lang: Lang, thisMonth: string): string[] {
 
 /**
  * Whether a tool's name is one asked for: the same, or the one with only a version or a note in brackets added
- * ("C++" · "C++17", ".NET" · ".NET 9", "ROS 2" · "ROS 2 (rclcpp · rclpy)") - never "C" for "C#" or "C++",
+ * ("C++" · "C++17", ".NET" · ".NET 9", "ROS 2" · "ROS 2 (Foxy · Humble · Jazzy)") - never "C" for "C#" or "C++",
  * "MQTT" for "MQTT.js", or "React" for "React Three Fiber".
  */
 export function skillMatches(name: string, wanted: string): boolean {

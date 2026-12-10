@@ -2,7 +2,7 @@
 title: "Robot Engineering Studio · 화면 설계"
 summary: "화면 설계 — 설계 원칙, 색·글꼴 토큰, 화면 목록과 주요 화면 정의, 그리고 원격 운전 기어·2D 지도와 3D 렌더링·카메라 영상·Form/YAML 편집기의 상호작용."
 period: 2026-08 ~ 2026-10
-role: 혼자 설계·구현 (GUI)
+role: GUI 기획·설계 · Claude Code 협업 구현
 kind: personal
 stack: [React 19, TypeScript, Vite, React Router 7, Zustand, TanStack Query, Three.js, React Three Fiber, ECharts, lucide-react]
 order: 102
@@ -427,7 +427,9 @@ SLAM 지도(PGM + YAML)에 벽·선반 같은 요소와 높이를 달고, 3D 월
 
 ## 상호작용 설계
 
-### 원격 운전 — 기어가 곧 잠금 장치
+<span id="원격-운전--기어가-곧-잠금-장치"></span>
+
+### 원격 운전 — 기어 상태에 따른 명령 잠금
 
 처음에는 ARM 토글, 비상정지 버튼, 명령 수치 칸이 따로 있었음. 지금은 자동 변속기의 P·R·N·D 셀렉터 하나가 방향과 게이트를 다 맡음. P는 문이 닫힌 상태임. 아무것도 움직이지 않고, 굴러가던 로봇도 세워서 붙잡음. 그래서 따로 ARM할 필요가 없음. 안전 규칙은 컴포넌트의 CSS가 아니라 순수 상태 모델(`teleopModel.ts`)의 전이에 있어서, 키보드도 포인터도 소켓도 없이 테스트함.
 
@@ -442,7 +444,7 @@ flowchart TD
     Dq -->|아니오| Rq{"R 요청이고 전진 중인가"}
     Rq -->|예| X2["거절: 전진 중 — 멈춘 뒤 R"]
     Rq -->|아니오| OK(["체결"])
-    X1 --> K["셀렉터가 튕기고 이유를 1.8초 보임"]
+    X1 --> K["기어 유지 · 거절 사유 1.8초 표시"]
     X2 --> K
 ```
 
@@ -600,9 +602,11 @@ flowchart LR
 
 REST 요청의 기본 시간 초과는 10초임.
 
-### 한 소스, 네 셸 — WebView에서 겪은 것
+<span id="한-소스-네-셸--webview에서-겪은-것"></span>
 
-`src/` 하나를 웹·Electron·Android 셸에 그대로 실음. `src/`에 플랫폼 분기 코드는 0줄임. 셸마다 페이지 origin이 달라서 생긴 문제와 해결은 다음과 같음.
+### 하나의 React 코드베이스, 세 가지 실행 환경
+
+하나의 React `src/`를 웹·Linux Electron·Android 에뮬레이터에서 실행해 확인했음. 플랫폼별 패키징 설정은 별도 계층에서 관리하며 iOS 프로젝트 생성 이력은 실행 검증과 구분함. `src/`에 플랫폼 분기 코드는 0줄임. 셸마다 페이지 origin이 달라서 생긴 문제와 해결은 다음과 같음.
 
 | 겪은 문제 | 해결 |
 |---|---|

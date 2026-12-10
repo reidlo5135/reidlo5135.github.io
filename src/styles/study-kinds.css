@@ -1,0 +1,19 @@
+/* Shared semantic tones for study badges and their type filters. */
+.kind-tone[data-kind="decision"] {
+    --kind-text: #d2a8ff;
+    --kind-bg: rgba(163, 113, 247, 0.18);
+    --kind-border: rgba(163, 113, 247, 0.50);
+    --kind-dot: #a371f7;
+}
+.kind-tone[data-kind="troubleshooting"] {
+    --kind-text: #ff7b72;
+    --kind-bg: rgba(248, 81, 73, 0.18);
+    --kind-border: rgba(248, 81, 73, 0.50);
+    --kind-dot: #f85149;
+}
+.kind-tone[data-kind="failure"] {
+    --kind-text: #ffa657;
+    --kind-bg: rgba(219, 109, 40, 0.18);
+    --kind-border: rgba(219, 109, 40, 0.52);
+    --kind-dot: #f0883e;
+}
