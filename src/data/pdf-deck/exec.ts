@@ -142,10 +142,20 @@ export const slides: GroupSlides = {
                         label: { ko: "시뮬레이션 로봇 누적 주행 기록", en: "drive records, simulated robots" },
                         sub: { ko: "로봇 7대 · 2026-08-13~11-23 · 완주 19,214건", en: "7 robots · 2026-08-13 to 11-23 · 19,214 finished" },
                     },
+                    // The default deck's third figure is the map stream's (round 2, 12-10: robot-runtime.md:147 - one
+                    // 1006×1674 grid, JSON → deflate; 4.4 ms is the runtime's encoding time, not latency; no "95%",
+                    // no page says it); the robotics deck keeps the tuning trials.
+                    {
+                        value: "3.63 → 0.16 MB",
+                        label: { ko: "지도 격자 스트림 프레임", en: "map grid stream frame" },
+                        sub: { ko: "1006×1674 격자 1장 · deflate · 인코딩 54.1 → 4.4 ms", en: "one 1006×1674 grid · deflate · encoding 54.1 → 4.4 ms" },
+                        mode: "default",
+                    },
                     {
                         value: "4,750",
                         label: { ko: "자동 파라미터 튜닝 시도", en: "parameter-tuning trials" },
                         sub: { ko: "navigation2 컨트롤러 4종 · 567회차 · 2026-09-08~11-10", en: "4 navigation2 controllers · 567 runs · 2026-09-08 to 11-10" },
+                        mode: "robotics",
                     },
                     {
                         value: "4.6 cm",
@@ -225,7 +235,8 @@ export const slides: GroupSlides = {
                 ],
             },
             // What each product is: the summary and role lines of ros-amr-navigation.md, ros-rcs.md, res.md and
-            // robot-runtime.md (frontmatter, lines 3 and 5 of each).
+            // robot-runtime.md (frontmatter, lines 3 and 5 of each). The role first, and the Claude Code collaboration
+            // left to p03's AI line (round 2, 12-10) - except RCS's "일부", without which it would read as built alone.
             {
                 kind: "cards",
                 columns: 4,
@@ -247,7 +258,7 @@ export const slides: GroupSlides = {
                         },
                     },
                     {
-                        tag: { ko: "단독 기획·설계 · Claude Code 협업 구현", en: "Planned and designed alone · built with Claude Code" },
+                        tag: { ko: "단독 기획·설계", en: "Planned and designed alone" },
                         title: { ko: "RES 엔지니어링·운영 도구", en: "RES engineering and operations tool" },
                         body: {
                             ko: "여러 로봇의 관제·시운전·원격 운전, GUI 코드베이스 하나로 웹·데스크톱·모바일",
@@ -255,7 +266,7 @@ export const slides: GroupSlides = {
                         },
                     },
                     {
-                        tag: { ko: "기획·설계 · Claude Code 협업 구현", en: "Planned and designed · built with Claude Code" },
+                        tag: { ko: "기획·설계", en: "Planned and designed" },
                         title: { ko: "Robot Runtime API", en: "Robot Runtime API" },
                         body: {
                             ko: "로봇마다 하나, ROS 2 로봇을 REST·WebSocket·MQTT API로 제공 — 시뮬레이션 VRR, 실물 PRR",

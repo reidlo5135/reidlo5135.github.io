@@ -189,6 +189,39 @@ const idOf = (slide: DeckPage): string =>
     slide.kind === "curated" ? slide.id : slide.kind === "project" ? `card-${slide.job.slug ?? ""}` : slide.kind === "company" ? `company-${slide.key}` : slide.kind;
 /** The stack areas a project works in (its card's stack panel rows), for the contents' matrix. */
 const areasOf = (job: CareerProject): ReadonlySet<string> => new Set((job.layers ?? []).map((layer: StackLayer): string => layer.name.en));
+
+/** One row of the contents' matrix: a project, or the projects one page covers together (Slot.row). */
+interface ContentsRow {
+    readonly page: number;
+    readonly title: string;
+    readonly period: string;
+    readonly areas: ReadonlySet<string>;
+}
+/**
+ * A company's rows in the deck's order (which need not be the cards': the map tells client H's 5G work last).
+ * Projects told on one page that gives them one row (the two Mobility Networks jobs) are that row, with the
+ * areas of both.
+ */
+const rowsOf = (company: Career): readonly ContentsRow[] => {
+    const jobs: readonly CareerProject[] = [...company.projects].sort((a: CareerProject, b: CareerProject) => jobAt(a) - jobAt(b));
+    const rows: ContentsRow[] = [];
+    for (const job of jobs) {
+        const page: number = jobAt(job);
+        const shared: DeckPage | undefined = slides[page - 1];
+        const row = shared?.kind === "curated" ? shared.row : undefined;
+        const last: ContentsRow | undefined = rows.at(-1);
+        if (row !== undefined && last !== undefined && last.page === page) {
+            rows[rows.length - 1] = { ...last, areas: new Set([...last.areas, ...areasOf(job)]) };
+            continue;
+        }
+        rows.push(
+            row === undefined
+                ? { page, title: job.title[lang], period: job.period ?? "", areas: areasOf(job) }
+                : { page, title: row.title[lang], period: row.period, areas: areasOf(job) },
+        );
+    }
+    return rows;
+};
 /** An area's name as the cards say it ("로봇" in Korean; the rest are the same in both). */
 const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? "로봇" : area);
 ---
@@ -315,25 +348,21 @@ const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? 
                                                                 <a href={`#${anchor(at)}`}>{two(at)}</a>
                                                             </td>
                                                         </tr>
-                                                        {/* In the deck's order, which need not be the cards' (the map tells client H's 5G work last). */}
-                                                        {[...company.projects].sort((a: CareerProject, b: CareerProject) => jobAt(a) - jobAt(b)).map((job: CareerProject) => {
-                                                            const page: number = jobAt(job);
-                                                            const areas: ReadonlySet<string> = areasOf(job);
-                                                            return (
-                                                                <tr class="m-job">
-                                                                    <td class="m-name">
-                                                                        <a href={`#${anchor(page)}`}>{job.title[lang]}</a>
-                                                                    </td>
-                                                                    <td class="m-when label">{job.period ?? ""}</td>
-                                                                    {STACK_AREAS.map((area: string) => (
-                                                                        <td class="m-area">{areas.has(area) && <span class="m-dot" />}</td>
-                                                                    ))}
-                                                                    <td class="m-page">
-                                                                        <a href={`#${anchor(page)}`}>{two(page)}</a>
-                                                                    </td>
-                                                                </tr>
-                                                            );
-                                                        })}
+                                                        {/* In the deck's order (rowsOf); two jobs on one page, one row. */}
+                                                        {rowsOf(company).map((row: ContentsRow) => (
+                                                            <tr class="m-job">
+                                                                <td class="m-name">
+                                                                    <a href={`#${anchor(row.page)}`}>{row.title}</a>
+                                                                </td>
+                                                                <td class="m-when label">{row.period}</td>
+                                                                {STACK_AREAS.map((area: string) => (
+                                                                    <td class="m-area">{row.areas.has(area) && <span class="m-dot" />}</td>
+                                                                ))}
+                                                                <td class="m-page">
+                                                                    <a href={`#${anchor(row.page)}`}>{two(row.page)}</a>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
                                                     </>
                                                 );
                                             })}

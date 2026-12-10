@@ -258,7 +258,7 @@ export const slides: GroupSlides = {
             {
                 kind: "callout",
                 tone: "result",
-                title: { ko: "계약 시험 103건 · 응답 모양 확인", en: "103 contract tests: the response shapes checked" },
+                title: { ko: "계약 기반 API 검증 (시험 103건)", en: "Contract-based API checks (103 tests)" },
                 body: {
                     ko: "설계 문서와 API 명세 선행 · 응답 모양 · 오류 카탈로그 · 스트림 이름을 계약 타입으로 고정, 103건 중 93건이 계약 JSON 모양 시험",
                     en: "Design documents and the API spec first; response shapes, the error catalogue and stream names fixed as contract types; 93 of the 103 tests check the contract JSON",
@@ -268,14 +268,16 @@ export const slides: GroupSlides = {
     },
 
     // p15 - k3s.
-    // lead + image: md:193, md:196-197 (one pod per robot, the same image; figure caption), profile.ts
-    //   RUNTIME_PROJECT.shots[1].
+    // lead + diagram: md:193, md:196-197 (one pod per robot, the same image; the figure k3s-pods.webp and its caption:
+    //   one runtime server, one GPU with time-slicing, pods sim-tb3-01..06 each with the Runtime API, ROS 2,
+    //   navigation2 and Gazebo; RES outside the cluster over REST · WebSocket at fixed per-robot addresses; drive
+    //   records and messages to the shared DB and broker). Redrawn as a light mermaid card like every other
+    //   detail page's diagram (round 2, 12-10; the site keeps the picture).
     // adr: md:200-202 (why k3s: declarative per-robot values, restarts, GPU, addresses; not the robot count),
     //   md:219-220 (shim kept, time-slicing shares compute time only).
     // table: md:206-216 (Docker Compose -> k3s), md:218 (replicas 1 per robot, Recreate / StatefulSet).
     "runtime-k3s": {
         layout: "two",
-        ratio: "3:2",
         title: { ko: "Multi-Robot Pods on k3s — 선언형 배치", en: "Multi-robot pods on k3s — a declarative layout" },
         top: [
             {
@@ -285,22 +287,49 @@ export const slides: GroupSlides = {
                     en: "The image of the Docker layout as it is: one pod per robot, with only manifests on top",
                 },
             },
-        ],
-        left: [
             {
-                kind: "image",
-                src: "/projects/robot-runtime/k3s-pods.webp",
-                alt: {
-                    ko: "Multi-Robot Pods on k3s — 로봇마다 Pod 하나, 런타임 서버 한 대에 시뮬레이션 로봇 6대",
-                    en: "Multi-robot pods on k3s — one pod per robot, six simulated robots on one runtime server",
-                },
-                caption: {
-                    ko: "런타임 서버 1대 · GPU 1장(time-slicing) · Pod마다 Runtime API · ROS 2 · navigation2 · Gazebo",
-                    en: "One runtime server, one GPU (time-slicing); each pod holds the Runtime API, ROS 2, navigation2 and Gazebo",
+                kind: "mermaid",
+                source: {
+                    ko: [
+                        "flowchart LR",
+                        '    res["RES<br/>GUI · 관리 서버<br/>클러스터 밖 호스트 프로세스"]',
+                        '    subgraph k3s["k3s 클러스터 · 런타임 서버 1대 · GPU 1장 time-slicing<br/>Pod마다 Runtime API · ROS 2 · navigation2 · Gazebo"]',
+                        "        direction LR",
+                        '        p1["Pod sim-tb3-01"]',
+                        '        p2["Pod sim-tb3-02"]',
+                        '        p3["Pod sim-tb3-03"]',
+                        '        p4["Pod sim-tb3-04"]',
+                        '        p5["Pod sim-tb3-05"]',
+                        '        p6["Pod sim-tb3-06"]',
+                        "        p1 ~~~ p2 ~~~ p3",
+                        "        p4 ~~~ p5 ~~~ p6",
+                        "    end",
+                        '    infra[("공용 인프라<br/>DB · 메시지 브로커")]',
+                        '    res -->|"REST · WebSocket<br/>로봇마다 고정 주소"| k3s',
+                        '    k3s -->|"주행 기록 · 메시지"| infra',
+                    ].join("\n"),
+                    en: [
+                        "flowchart LR",
+                        '    res["RES<br/>GUI · server<br/>host process"]',
+                        '    subgraph k3s["k3s cluster · 1 runtime server · 1 GPU, time-slicing<br/>each pod: Runtime API · ROS 2 · navigation2 · Gazebo"]',
+                        "        direction LR",
+                        '        p1["Pod sim-tb3-01"]',
+                        '        p2["Pod sim-tb3-02"]',
+                        '        p3["Pod sim-tb3-03"]',
+                        '        p4["Pod sim-tb3-04"]',
+                        '        p5["Pod sim-tb3-05"]',
+                        '        p6["Pod sim-tb3-06"]',
+                        "        p1 ~~~ p2 ~~~ p3",
+                        "        p4 ~~~ p5 ~~~ p6",
+                        "    end",
+                        '    infra[("Shared<br/>DB · broker")]',
+                        '    res -->|"REST · WebSocket<br/>per-robot address"| k3s',
+                        '    k3s -->|"records · messages"| infra',
+                    ].join("\n"),
                 },
             },
         ],
-        right: [
+        left: [
             {
                 kind: "adr",
                 title: { ko: "결정 · 로봇 6대를 k3s 클러스터 하나로", en: "Decision: six robots in one k3s cluster" },
@@ -314,6 +343,8 @@ export const slides: GroupSlides = {
                     en: "The macvlan host limit keeps the shim; time-slicing splits compute time only, GPU memory stays shared",
                 },
             },
+        ],
+        right: [
             {
                 kind: "table",
                 header: [

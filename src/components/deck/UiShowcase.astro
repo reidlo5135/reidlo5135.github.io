@@ -26,8 +26,11 @@ interface Props {
     readonly callouts?: readonly ShowcaseCallout[];
     /** The callouts beside the picture (default) or under it. */
     readonly calloutsAt?: "right" | "bottom";
-    /** The "Confidential · 채용 심사 전용" badge over the picture, at its top or bottom; none when left out. */
-    readonly confidential?: "top" | "bottom";
+    /**
+     * The "Confidential · 채용 심사 전용" badge over the picture, at its top or bottom right, or at the right `top`
+     * percent down the picture (below a toolbar a callout points at); none when left out.
+     */
+    readonly confidential?: "top" | "bottom" | { readonly top: number };
     readonly caption?: string;
     readonly lang?: Lang;
     /** The screenshot's own size (default the site's 2160 × 1350): the frame takes its proportions, and a pin's percent is of it. */
@@ -59,7 +62,10 @@ const toneLabel: Record<CalloutTone, string> =
             }
             {
                 confidential !== undefined && (
-                    <span class:list={["ui-badge", confidential]}>
+                    <span
+                        class:list={["ui-badge", typeof confidential === "string" ? confidential : undefined]}
+                        style={typeof confidential === "string" ? undefined : `top: ${confidential.top}%`}
+                    >
                         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                             <path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.6" />
                             <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" />

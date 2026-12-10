@@ -11,7 +11,8 @@
 //
 // The mode (src/modes.ts, PORTFOLIO_MODE) orders the deck: PAGE_MAP below is written once, in the default
 // order, and pageMapFor(mode) moves whole companies and whole projects (a card with its pages) into the mode's
-// order; the research & side page's cards follow the mode's side order (their `slug`). Nothing else changes.
+// order; the research & side page's cards follow the mode's side order (their `slug`); a key figure may be one
+// mode's only (KpisBlock items' `mode`, round 2 12-10: the default deck's own figure). Nothing else changes.
 import type { Career, CareerProject, Localized, Shot } from "../profile";
 import { CAREER } from "../profile";
 import type { CompanyKey, Mode } from "../modes";
@@ -38,8 +39,11 @@ type PrivateDeck = {
     readonly pages: readonly Slot[];
     readonly card: CareerProject;
     readonly slides: GroupSlides;
-    /** The products page in the private build: its flow swapped for this one, and the callout before the diagram. */
-    readonly evolution?: { readonly flow: FlowBlock; readonly callout: CalloutBlock };
+    /**
+     * The products page in the private build: its flow swapped for this one, the callout before the diagram, and
+     * the diagram itself where it is given (the engineering PC with the private project in it).
+     */
+    readonly evolution?: { readonly flow: FlowBlock; readonly callout: CalloutBlock; readonly mermaid?: MermaidBlock };
 };
 const privateFiles: Readonly<Record<string, PrivateDeck>> = import.meta.glob<PrivateDeck>("../private/deck.ts", { eager: true });
 const privateDeck: PrivateDeck | undefined = Object.values(privateFiles)[0];
@@ -74,10 +78,18 @@ export interface BulletsBlock extends BlockBase {
     readonly items: readonly Localized[];
 }
 
-/** Three or four figures in large type, each with what it counts; `sub`, a short line of its scope (how and where it was counted). */
+/**
+ * Three or four figures in large type, each with what it counts; `sub`, a short line of its scope (how and where it
+ * was counted); `mode`, a figure shown in that mode only (the others are in every mode).
+ */
 export interface KpisBlock extends BlockBase {
     readonly kind: "kpis";
-    readonly items: readonly { readonly value: string | Localized; readonly label: Localized; readonly sub?: Localized }[];
+    readonly items: readonly {
+        readonly value: string | Localized;
+        readonly label: Localized;
+        readonly sub?: Localized;
+        readonly mode?: Mode;
+    }[];
 }
 
 /** A small table, never cut: a header and at most seven rows. */
@@ -133,8 +145,11 @@ export interface ShowcaseBlock extends BlockBase {
     readonly callouts?: readonly ShowcaseCallout[];
     /** The callouts beside the screenshot (default) or under it. */
     readonly calloutsAt?: "right" | "bottom";
-    /** The "Confidential · 채용 심사 전용" badge over the picture. */
-    readonly confidential?: "top" | "bottom";
+    /**
+     * The "Confidential · 채용 심사 전용" badge over the picture, at its top right or bottom right; `{ top }`, at the
+     * right that far down the picture (percent), for a screen whose top right holds what a callout points at.
+     */
+    readonly confidential?: "top" | "bottom" | { readonly top: number };
     readonly caption?: Localized;
 }
 
@@ -301,6 +316,11 @@ export type Slot =
           readonly project?: string;
           /** Projects that have no card of their own and are told on this page (the contents points here). */
           readonly covers?: readonly string[];
+          /**
+           * The contents' one row for the projects this page covers (`covers`, two jobs on one page): its title and
+           * period, in place of a row each pointing to the same page.
+           */
+          readonly row?: { readonly title: Localized; readonly period: string };
           readonly only?: Only;
       };
 
@@ -339,7 +359,19 @@ const PUBLIC_MAP: readonly Slot[] = [
     /* p26 */ { kind: "project", company: "mxon", slug: "ros-amr-navigation", group: "amr" },
     /* p27 */ { kind: "curated", id: "amr-layers", group: "amr", section: "mxon", project: "ros-amr-navigation" },
     /* p28 */ { kind: "curated", id: "amr-lifecycle", group: "amr", section: "mxon", project: "ros-amr-navigation" },
-    /* p29 */ { kind: "curated", id: "mn-case", group: "mn", section: "mn", covers: ["mn-transport-analysis", "mn-fms-dispatch"] },
+    // The two jobs on one page: one row in the contents (round 2, 12-10), the résumé's merged title and period
+    // (src/resume/data.ts).
+    /* p29 */ {
+        kind: "curated",
+        id: "mn-case",
+        group: "mn",
+        section: "mn",
+        covers: ["mn-transport-analysis", "mn-fms-dispatch"],
+        row: {
+            title: { ko: "K사 현금·의약품 수송 차량 효율성 분석·AI 배차 FMS 연동", en: "Client K: fleet efficiency analysis and the AI dispatch FMS link" },
+            period: "2025.08 – 2026.01",
+        },
+    },
     /* p30 */ { kind: "curated", id: "mn-pipeline", group: "mn", section: "mn" },
     /* p31 */ { kind: "company", company: "wavem" },
     // Team work (ros-vehicle-control.md: 팀 개발, can_manager 작성): its card says so beside the period.
@@ -421,6 +453,8 @@ export interface CuratedPage {
     readonly career?: Career;
     readonly job?: CareerProject;
     readonly covers: readonly string[];
+    /** The contents' one row for the projects it covers (Slot.row). */
+    readonly row?: { readonly title: Localized; readonly period: string };
     readonly slide: CuratedSlide;
     /** Its place among the curated pages of its project (or of its company, where it has no project), from 1. */
     readonly part: number;
@@ -446,30 +480,36 @@ export type DeckPage =
     | CuratedPage;
 
 const kept = (only: Only | undefined, privateBuild: boolean): boolean => only === undefined || only === (privateBuild ? "private" : "public");
-const keptBlocks = (blocks: readonly Block[] | undefined, privateBuild: boolean): readonly Block[] =>
-    (blocks ?? []).filter((block: Block): boolean => kept(block.only, privateBuild));
+/** A build's blocks, with the key figures of other modes taken out. */
+const keptBlocks = (blocks: readonly Block[] | undefined, privateBuild: boolean, mode: Mode): readonly Block[] =>
+    (blocks ?? [])
+        .filter((block: Block): boolean => kept(block.only, privateBuild))
+        .map((block: Block): Block =>
+            block.kind === "kpis" ? { ...block, items: block.items.filter((item): boolean => item.mode === undefined || item.mode === mode) } : block,
+        );
 
-/** A slide with the blocks of the other build taken out. */
-function forBuild(slide: CuratedSlide, privateBuild: boolean): CuratedSlide {
+/** A slide with the blocks of the other build, and the figures of the other modes, taken out. */
+function forBuild(slide: CuratedSlide, privateBuild: boolean, mode: Mode): CuratedSlide {
     switch (slide.layout) {
         case "one":
-            return { ...slide, blocks: keptBlocks(slide.blocks, privateBuild) };
+            return { ...slide, blocks: keptBlocks(slide.blocks, privateBuild, mode) };
         case "two":
             return {
                 ...slide,
-                top: keptBlocks(slide.top, privateBuild),
-                left: keptBlocks(slide.left, privateBuild),
-                right: keptBlocks(slide.right, privateBuild),
-                bottom: keptBlocks(slide.bottom, privateBuild),
+                top: keptBlocks(slide.top, privateBuild, mode),
+                left: keptBlocks(slide.left, privateBuild, mode),
+                right: keptBlocks(slide.right, privateBuild, mode),
+                bottom: keptBlocks(slide.bottom, privateBuild, mode),
             };
         case "showcase":
-            return { ...slide, top: keptBlocks(slide.top, privateBuild), bottom: keptBlocks(slide.bottom, privateBuild) };
+            return { ...slide, top: keptBlocks(slide.top, privateBuild, mode), bottom: keptBlocks(slide.bottom, privateBuild, mode) };
     }
 }
 
 /**
- * The executive summary's products page in the private build: its flow swapped for the private group's, and its
- * callout before the diagram. The copy lives in the git-ignored src/private/deck.ts, so the public repo never holds it.
+ * The executive summary's products page in the private build: its flow swapped for the private group's, its
+ * callout before the diagram, and the diagram swapped too where the private group gives one. The copy lives in the
+ * git-ignored src/private/deck.ts, so the public repo never holds it.
  */
 function withPrivate(id: string, slide: CuratedSlide, privateBuild: boolean): CuratedSlide {
     const extra: PrivateDeck["evolution"] = privateDeck?.evolution;
@@ -477,7 +517,7 @@ function withPrivate(id: string, slide: CuratedSlide, privateBuild: boolean): Cu
     return {
         ...slide,
         blocks: slide.blocks.flatMap((block: Block): readonly Block[] =>
-            block.kind === "flow" ? [extra.flow] : block.kind === "mermaid" ? [extra.callout, block] : [block],
+            block.kind === "flow" ? [extra.flow] : block.kind === "mermaid" ? [extra.callout, extra.mermaid ?? block] : [block],
         ),
     };
 }
@@ -602,7 +642,8 @@ export function deckPages(privateBuild: boolean, mode: Mode): readonly DeckPage[
                     career: company === undefined ? undefined : companyOf(company),
                     job: company === undefined || slot.project === undefined ? undefined : projectOf(company, slot.project),
                     covers: [...(slot.project === undefined ? [] : [slot.project]), ...(slot.covers ?? [])],
-                    slide: withPrivate(slot.id, forBuild(slide, privateBuild), privateBuild),
+                    row: slot.row,
+                    slide: withPrivate(slot.id, forBuild(slide, privateBuild, mode), privateBuild),
                     part: 0,
                     parts: 0,
                     private: slot.only === "private",
