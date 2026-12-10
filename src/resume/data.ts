@@ -38,7 +38,7 @@ const kpi = (value: string, scope: string): Kpi => ({ value: ko(value), scope: k
 //            2026-09-08~11-10 (final). No per-controller split here
 //   44% → 7% evaluation audit ⑤-c: the share of drives with a position error over 0.3 m, after VO fed only its
 //            forward speed into the EKF (simulated robots) - not "EKF improves VO"
-//   32,639   ros-amr-navigation.md:20, :274 (C++, tests excluded, designed and built alone)
+//   32,639   ros-amr-navigation.md:5, :20, :274 (C++, tests excluded, designed alone, built with ChatGPT Codex)
 //   p95 4.6 cm  evaluation audit ④ · res.md:187 · src/testing.ts: the on-screen pose error (3D; 2D 6.3 cm) of two
 //            simulated robots over one lap (~47 m) against the simulator's truth, recomputed with the screen's
 //            placement rule - two robots, never six (default only: the robotics mode keeps 4,750 and 44% → 7%)
@@ -53,7 +53,7 @@ const KPIS: ResumeData["kpis"] = {
         kpi("20,422건", "시뮬레이션 로봇 7대 주행 기록, 2026.08–11, 완주 19,214건"),
         kpi("4,750회", "navigation2 컨트롤러 4종 튜닝 시도, 567회차 · 2026.09–11"),
         kpi("44% → 7%", "위치 오차 0.3 m 초과 주행, VO 진행 방향 속도만 EKF 입력"),
-        kpi("32,639줄", "C++17 AMR 내비게이션 스택 단독 구현, 테스트 제외"),
+        kpi("32,639줄", "C++17 AMR 내비게이션 스택(Codex 협업), 테스트 제외"),
     ],
 };
 
@@ -76,7 +76,7 @@ export const RESUME: ResumeData = {
             area: "robotics",
             items: ["C++17", "C", "ROS 2 (rclcpp · rclpy)", "rclc", "navigation2", "slam_toolbox", "BehaviorTree.CPP", "CMake", "SocketCAN", "UART", "epoll", "Gazebo", "GoogleTest"],
         },
-        { area: "ai", items: ["Docker", "Kubernetes (k3s)", "Linux (Ubuntu)", "Git", "Claude Code", "MCP", "Ollama"] },
+        { area: "ai", items: ["Docker", "Kubernetes (k3s)", "Linux (Ubuntu)", "Git", "Claude Code", "ChatGPT Codex", "GitHub Copilot", "MCP", "Ollama"] },
     ],
     projects: [
         {
@@ -133,9 +133,9 @@ export const RESUME: ResumeData = {
         {
             slug: "ros-amr-navigation",
             bullets: [
-                // ros-amr-navigation.md:5, :20-25, :274 (32,639줄 · 17개) · :117 (Lifecycle)
+                // ros-amr-navigation.md:5 (단독 설계 · ChatGPT Codex 협업 구현, jmkang 12-10), :20-25, :274 (32,639줄 · 17개) · :117 (Lifecycle)
                 line(
-                    "navigation2 의존 없는 C++17 32,639줄 내비게이션 스택 단독 설계·구현",
+                    "navigation2 의존 없는 C++17 32,639줄 내비게이션 스택 단독 설계·ChatGPT Codex 협업 구현",
                     "코스트맵·A*·BT 내비게이터·복구·모션 제어 17개 패키지, Lifecycle 순차 기동",
                 ),
                 // ros-amr-navigation.md:171 · :278 (28 = 9 + 19)

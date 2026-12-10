@@ -2,7 +2,7 @@
 title: "ros-amr-navigation · 주행 알고리즘"
 summary: "지도와 스캔이 cmd_vel이 되기까지의 계산을 코드에 적힌 식과 amr.yaml 값 그대로 정리했음. 코스트맵 인플레이션(안전 반경 확장), A* 전역 경로, 지역 경로 다듬기, 목표점 추종 제어, 행동 트리와 복구 정책, 미지 목표 주행, 공간 분할을 다룸."
 period: 2026-03 ~ 2026-07
-role: 혼자 설계·구현 (코스트맵·경로 생성·모션 제어·행동 트리·복구)
+role: 단독 설계 · ChatGPT Codex 협업 구현 (코스트맵·경로 생성·모션 제어·행동 트리·복구)
 kind: personal
 stack: [ROS 2 Humble, C++17, rclcpp_lifecycle, BehaviorTree.CPP v3, tf2, nav_msgs, slam_toolbox, GoogleTest]
 order: 302

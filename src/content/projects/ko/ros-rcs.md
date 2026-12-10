@@ -2,7 +2,7 @@
 title: ros-rcs
 summary: MQTT 브로커에 WebSocket으로 직접 연결해 AMR의 지도·코스트맵·경로·LiDAR 스캔·TF를 3D 장면에 시각화하고, 경유점 주행·초기 위치·조이스틱 명령을 전송하는 운영 콘솔. 단일 React 화면을 웹 앱과 Electron 앱이 공용으로 사용하며 AI 탭에는 채팅 패널을 갖췄음.
 period: 2026-04
-role: 단독 설계·구현 (일부 Claude Code 협업)
+role: 단독 설계 · ChatGPT Codex 협업 구현
 kind: work
 stack: [React 18, TypeScript, Three.js, Vite, Electron 33, MQTT.js, WebSocket, MCP (TypeScript SDK), Ollama, Zod, npm workspaces]
 order: 10
@@ -230,7 +230,5 @@ flowchart LR
 
 ## 내 역할
 
-단독으로 진행한 프로젝트이며 모든 커밋의 작성자임. 버전마다 브랜치를 분기해 개발했고, 0.1.0 ~ 0.1.2는 하루(04-10), 0.1.4 ~ 0.1.6은 이틀(04-13 ~ 14), AI 채팅 두 버전은 04-24 하루 만에 구현했음.
-
-전체 커밋 22개 중 6개에 Claude 공동 작성 표시가 있음(1인칭 카메라, v2 제어 토픽 전환, TF 처리 수정 2건, 주행 종료 시 경로 초기화, README 이미지 경로 — 모두 04-13 ~ 14 커밋).
+단독으로 진행한 프로젝트이며 모든 커밋의 작성자임. 설계는 단독으로 했고, 구현은 ChatGPT Codex와 협업했음. 전체 커밋 22개 중 6개(04-13 ~ 14)에는 Claude 공동 작성 표시가 있음. 버전마다 브랜치를 분기해 개발했고, 0.1.0 ~ 0.1.2는 하루(04-10), 0.1.4 ~ 0.1.6은 이틀(04-13 ~ 14), AI 채팅 두 버전은 04-24 하루 만에 구현했음.
 

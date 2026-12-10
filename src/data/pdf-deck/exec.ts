@@ -8,7 +8,7 @@ export const slides: GroupSlides = {
     // AI_PRACTICE (문서 기반 의사결정, 외부 영향 작업의 단계별 승인, 근거 기반 검증);
     // src/content/projects/ko/res-planning.md "기획 산출물" (정본 6종, 8종 ID; the counts table: 기능 ID 72,
     // 예외 ID 74), "결정 기록" (82건), "화면 설계 — Claude Design 브리프에서 구현까지" (불변 조건);
-    // res.md frontmatter kpis (GUI 테스트 코드 27,353줄); ros-amr-navigation.md frontmatter (단독 설계·구현,
+    // res.md frontmatter kpis (GUI 테스트 코드 27,353줄); ros-amr-navigation.md frontmatter (단독 설계 · ChatGPT Codex 협업 구현,
     // C++ 32,639줄, 테스트 제외); ros-vehicle-control.md frontmatter (can_manager 작성, 1,707줄).
     "exec-method": {
         layout: "two",
@@ -87,6 +87,11 @@ export const slides: GroupSlides = {
                 kind: "bullets",
                 title: { ko: "AI 협업 — 명세·테스트·검증으로 통제하는 워크플로", en: "AI teamwork — held to specs, tests and proof" },
                 items: [
+                    // The tools by project (jmkang 12-10): the lines below are the RES-era Claude Code practice.
+                    {
+                        ko: "도구: RES·Robot Runtime API는 Claude Code, RCS·AMR 스택은 ChatGPT Codex, 모빌리티네트웍스는 GitHub Copilot·ChatGPT Codex",
+                        en: "Tools: Claude Code for RES and the Robot Runtime API; RCS and the AMR stack designed alone, built with ChatGPT Codex; GitHub Copilot and Codex at Mobility Networks",
+                    },
                     {
                         ko: "작업 기준은 명세 ID(SCR~EXC)와 결정 기록, 세션은 문서를 근거로 작업하고 바뀐 결정과 근거는 문서·커밋에 반영",
                         en: "Work is held to the spec IDs (SCR to EXC) and the decision records; sessions work from the documents, and what changed goes back into them and the commits",
@@ -108,10 +113,10 @@ export const slides: GroupSlides = {
             {
                 kind: "callout",
                 tone: "note",
-                title: { ko: "바탕은 직접 짠 로우레벨 코드", en: "On top of low-level code written by hand" },
+                title: { ko: "바탕은 로우레벨 로봇 코드", en: "On top of low-level robot code" },
                 body: {
-                    ko: "ros-amr-navigation C++ 32,639줄(테스트 제외) 단독 설계·구현 · SocketCAN can_manager 1,707줄 작성",
-                    en: "ros-amr-navigation: 32,639 lines of C++ (tests excluded), designed and built alone · SocketCAN can_manager: 1,707 lines written",
+                    ko: "ros-amr-navigation C++ 32,639줄(테스트 제외) 단독 설계 · ChatGPT Codex 협업 구현 · SocketCAN can_manager 1,707줄 작성",
+                    en: "ros-amr-navigation: 32,639 lines of C++ (tests excluded) · SocketCAN can_manager: 1,707 lines",
                 },
             },
         ],
@@ -236,13 +241,14 @@ export const slides: GroupSlides = {
             },
             // What each product is: the summary and role lines of ros-amr-navigation.md, ros-rcs.md, res.md and
             // robot-runtime.md (frontmatter, lines 3 and 5 of each). The role first, and the Claude Code collaboration
-            // left to p03's AI line (round 2, 12-10) - except RCS's "일부", without which it would read as built alone.
+            // (RES, the runtime) left to p03's AI lines (round 2, 12-10); AMR and RCS name ChatGPT Codex on the card,
+            // without which they would read as built alone (jmkang 12-10: both built with Codex, not Claude Code).
             {
                 kind: "cards",
                 columns: 4,
                 items: [
                     {
-                        tag: { ko: "단독 설계·구현", en: "Designed and built alone" },
+                        tag: { ko: "단독 설계 · ChatGPT Codex 협업 구현", en: "Designed alone · built with ChatGPT Codex" },
                         title: { ko: "AMR 내비게이션 스택", en: "AMR navigation stack" },
                         body: {
                             ko: "코스트맵·전역/지역 플래너·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현",
@@ -250,7 +256,7 @@ export const slides: GroupSlides = {
                         },
                     },
                     {
-                        tag: { ko: "단독 설계·구현 · 일부 Claude Code 협업", en: "Designed and built alone · partly with Claude Code" },
+                        tag: { ko: "단독 설계 · ChatGPT Codex 협업 구현", en: "Designed alone · built with ChatGPT Codex" },
                         title: { ko: "RCS 운영 콘솔", en: "RCS operations console" },
                         body: {
                             ko: "MQTT 브로커에 WebSocket 직결, 지도·경로·LiDAR·TF 3D 시각화와 주행 명령",

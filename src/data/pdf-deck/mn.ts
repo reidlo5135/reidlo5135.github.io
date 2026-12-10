@@ -11,7 +11,7 @@ export const slides: GroupSlides = {
     // Companies: mn-fms-dispatch.md "무엇을 위한 시스템인가" table; profile.ts MN summary.
     // Flow: mn-fms-dispatch.md "구성" diagram + mn-transport-analysis.md "구성" diagram.
     // Left column: mn-transport-analysis.md "01 기획 의도", "결과"; right: mn-fms-dispatch.md "01 기획 의도",
-    // "맡은 일"; periods from each page's front matter (profile.ts periods).
+    // "맡은 일" (the tools: each page's role line, jmkang 12-10); periods from each page's front matter (profile.ts periods).
     "mn-case": {
         layout: "two",
         title: { ko: "K사 수송 차량 운행 데이터 — 효율성 분석에서 AI 배차 연동까지", en: "Client K's fleet trip data — from efficiency analysis to AI dispatch" },
@@ -87,8 +87,8 @@ export const slides: GroupSlides = {
                         en: "The report handed to C as groundwork for its dispatch engine",
                     },
                     {
-                        ko: "맡은 일: 운행 DB 추출·정제 ETL 파이프라인 설계·구현, 지표 산출 로직, 리포트 자동 생성",
-                        en: "My part: the extract-and-clean ETL pipeline, the KPI logic and the automatic reports",
+                        ko: "맡은 일: 운행 DB 추출·정제 ETL 파이프라인 설계·구현, 지표 산출 로직, 리포트 자동 생성 — GitHub Copilot·ChatGPT Codex 협업 구현",
+                        en: "My part: the extract-and-clean ETL pipeline, the KPI logic and the automatic reports, built with GitHub Copilot and ChatGPT Codex",
                     },
                 ],
             },
@@ -111,8 +111,8 @@ export const slides: GroupSlides = {
                         en: "The three-company data link designed: K's trip DB (MSSQL), our layer, C's FMS",
                     },
                     {
-                        ko: "1차 Python ETL 연동, 2차 API 직접 연동 설계 — C사와 협업",
-                        en: "A phase 1 Python ETL link and a phase 2 direct API link design, built together with C",
+                        ko: "1차 Python ETL 연동(GitHub Copilot·ChatGPT Codex 협업 구현), 2차 API 직접 연동 설계 — C사와 협업",
+                        en: "A phase 1 Python ETL link (built with GitHub Copilot and ChatGPT Codex) and a phase 2 direct API link design, together with C",
                     },
                     {
                         ko: "연동 구조: K사 데이터 → C사 AI 엔진의 경로 최적화 → FMS 배차",

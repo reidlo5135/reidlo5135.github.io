@@ -2,7 +2,7 @@
 title: AI Dispatch and Route Optimization, FMS Integration for a Cash and Medicine Transport Fleet (Client K)
 summary: Built with partner C - a three-company data link (client K, Mobility Networks, partner C) that feeds K's fleet trip data into C's AI dispatch and route-optimization engine and its FMS.
 period: 2025-11 – 2026-01
-role: Work — researcher at the Mobility Networks Co., Ltd. R&D lab. Three-company integration design, integration adapter, work with partner C
+role: Work — researcher at the Mobility Networks Co., Ltd. R&D lab. Three-company integration design, integration adapter, work with partner C. Built with GitHub Copilot and ChatGPT Codex
 kind: work
 stack: [MSSQL, Python]
 order: 21
@@ -48,6 +48,7 @@ flowchart LR
 - The three-company data link: client K, Mobility Networks, partner C
 - An integration adapter that turns K's MSSQL trip records into the input of C's AI dispatch and route-optimization engine
 - Feeding the OEE, CTE and FEE results in as the baseline for dispatch optimization, and working with C on fitting its FMS dispatch engine
+- Built with GitHub Copilot and ChatGPT Codex
 
 ## Tech
 

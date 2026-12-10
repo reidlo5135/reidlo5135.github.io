@@ -2,7 +2,7 @@
 title: K사 현금·의약품 수송 차량 AI 배차·경로 최적화 FMS 연동 개발
 summary: K사 수송 차량 운행 데이터를 엑셀 → JSON ETL로 C사의 AI 배차·경로 최적화 엔진에 잇고, 운행 DB와 엔진을 API로 직접 잇는 구조를 설계한 K사 ↔ 모빌리티네트웍스 ↔ C사 3사 협업 개발임.
 period: 2025-11 ~ 2026-01
-role: 실무 프로젝트 — (주)모빌리티네트웍스 부설연구소 연구원 (3사 연동 구조 설계, 연동 ETL 개발, API 연동 설계, C사 협업)
+role: 실무 프로젝트 — (주)모빌리티네트웍스 부설연구소 연구원 (3사 연동 구조 설계, 연동 ETL 개발, API 연동 설계, C사 협업) · GitHub Copilot·ChatGPT Codex 협업 구현
 kind: work
 stack: [MSSQL, Python]
 order: 21
@@ -88,6 +88,7 @@ flowchart LR
 - 1차 연동: K사 운행 기록 엑셀을 C사 AI 배차·경로 최적화 엔진 입력 규격의 JSON으로 변환하는 Python ETL 개발
 - 2차 연동: 엑셀 파일 전달을 대신하는 API 직접 연동 설계
 - OEE·CTE·FEE 효율성 분석 리포트를 C사 배차·경로 최적화 엔진의 기초 자료로 제공
+- 구현은 GitHub Copilot·ChatGPT Codex 협업
 
 ### 기술
 

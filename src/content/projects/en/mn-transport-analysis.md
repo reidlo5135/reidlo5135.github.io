@@ -2,7 +2,7 @@
 title: Efficiency Analysis for a Cash and Medicine Transport Fleet (Client K)
 summary: An analysis system that cleans the trip database (MSSQL) of client K's cash and medicine transport fleet with a Python ETL, standardises it into JSON/JSONL, and computes three efficiency KPIs - OEE, CTE and FEE - with reports.
 period: 2025-08 – 2025-11
-role: Work — researcher at the Mobility Networks Co., Ltd. R&D lab. ETL pipeline design and build, KPI logic, reports
+role: Work — researcher at the Mobility Networks Co., Ltd. R&D lab. ETL pipeline design and build, KPI logic, reports. Built with GitHub Copilot and ChatGPT Codex
 kind: work
 stack: [Python 3.12.10, Pandas, MSSQL, Ubuntu 20.04, Git]
 order: 22
@@ -64,6 +64,7 @@ Repeating an analysis means rerunning the same pipeline, so each result comes ou
 - Extracting and cleaning client K's trip data, and designing and building the ETL pipeline
 - The JSON/JSONL conversion and the OEE, CTE and FEE logic
 - Automatic KPI reports and writing up the results
+- Built with GitHub Copilot and ChatGPT Codex
 
 ## Results
 

@@ -112,7 +112,7 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
         // The robot runtime (VRR · PRR), the C++17 AMR navigation stack, SocketCAN vehicle control on real vehicles,
         // then the engineering tools (jmkang 12-10), in the order the projects are told. Every line from
         // src/profile.ts and the project pages: robot-runtime.md, ros-amr-navigation.md (32,639 lines, tests
-        // excluded, solo), ros-vehicle-control.md (the CAN manager: team codebase, so "작성", never "단독").
+        // excluded, designed alone, built with ChatGPT Codex), ros-vehicle-control.md (the CAN manager: team codebase, so "작성", never "단독").
         summary: [
             {
                 ko: "{years}, 실차·시뮬레이션 로봇의 ROS 2 로봇 런타임·내비게이션·차량 제어를 개발합니다.",
@@ -123,8 +123,8 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
                 en: "A robot runtime that opens each ROS 2 robot over REST, WebSocket and MQTT: VRR in C++17 for simulated robots, PRR in C#\u00a0.NET\u00a09, ASP.NET\u00a0Core and MSSQL for real ones, with six simulated robots running at once on one server.",
             },
             {
-                ko: "navigation2를 설정해 쓰는 대신 코스트맵·경로 생성·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현한 AMR 내비게이션 스택(테스트 제외 32,639줄)을 단독 설계·구현했습니다.",
-                en: "An AMR navigation stack I designed and built alone: costmaps, path planning, a BT navigator, recovery and motion control written in C++17 instead of configuring navigation2 (32,639 lines, tests excluded).",
+                ko: "navigation2를 설정해 쓰는 대신 코스트맵·경로 생성·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현한 AMR 내비게이션 스택(테스트 제외 32,639줄)을 단독 설계하고 ChatGPT\u00a0Codex와 협업해 구현했습니다.",
+                en: "An AMR navigation stack I designed alone and built with ChatGPT\u00a0Codex: costmaps, path planning, a BT navigator, recovery and motion control written in C++17 instead of configuring navigation2 (32,639 lines, tests excluded).",
             },
             {
                 ko: "골프 카트 SocketCAN CAN 매니저(50\u00a0ms 주기 재전송, 가속·제동 명령이 1초 끊기면 송신 중지)를 작성해 골프장 실차 주행까지 마쳤고, 엔지니어링·관제·원격 운전 도구도 React·Three.js로 만듭니다.",

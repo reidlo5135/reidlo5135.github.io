@@ -2,7 +2,7 @@
 title: K사 현금·의약품 수송 차량 효율성 분석 시스템 개발
 summary: K사 현금·의약품 수송 차량의 운행 DB(MSSQL) 데이터를 Python ETL로 정제해 JSON/JSONL로 표준화하고, OEE·CTE·FEE 세 가지 효율 지표와 리포트를 자동 산출하는 분석 시스템을 개발했음.
 period: 2025-08 ~ 2025-11
-role: 실무 프로젝트 — (주)모빌리티네트웍스 부설연구소 연구원 (ETL 파이프라인 설계·구현, KPI 산출 로직, 리포트 자동화)
+role: 실무 프로젝트 — (주)모빌리티네트웍스 부설연구소 연구원 (ETL 파이프라인 설계·구현, KPI 산출 로직, 리포트 자동화) · GitHub Copilot·ChatGPT Codex 협업 구현
 kind: work
 stack: [Python 3.12.10, Pandas, MSSQL, Ubuntu 20.04, Git]
 order: 22
@@ -91,6 +91,7 @@ sequenceDiagram
 - K사 운행 DB 데이터 추출·정제와 ETL 파이프라인 설계·구현
 - JSON/JSONL 표준화 변환과 OEE·CTE·FEE 산출 로직 개발
 - KPI 리포트 자동 생성과 분석 결과 정리
+- 구현은 GitHub Copilot·ChatGPT Codex 협업
 
 ### 결과
 

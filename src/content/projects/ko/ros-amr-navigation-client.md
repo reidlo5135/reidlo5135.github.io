@@ -2,7 +2,7 @@
 title: "ros-amr-navigation · 화면 · 연동"
 summary: "Qt6 운영 앱 AMR Visualization의 화면 정의와, 스택이 외부와 연결되는 세 경로 — RViz 목표 브리지, MQTT 로봇 API, 로컬 LLM을 연동한 AI 명령 처리기(MCP) — 의 설계를 정리함."
 period: 2026-03 ~ 2026-07
-role: 혼자 설계·구현 (Qt 운영 화면·MQTT 로봇 API·AI 명령 처리기)
+role: 단독 설계 · ChatGPT Codex 협업 구현 (Qt 운영 화면·MQTT 로봇 API·AI 명령 처리기)
 kind: personal
 stack: [C++17, Qt 6 Widgets, QPainter, ROS 2 Humble, rclcpp_action, Eclipse Paho MQTT C, MQTT, libcurl, Ollama, qwen3]
 order: 303

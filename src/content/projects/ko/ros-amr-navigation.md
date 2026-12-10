@@ -2,7 +2,7 @@
 title: ros-amr-navigation
 summary: ROS 2 Humble용 AMR 내비게이션 스택. navigation2를 설정해 쓰는 대신 코스트맵, 전역·지역 경로 생성, 행동 트리(BT) 내비게이터, 복구, 모션 제어를 C++17로 직접 구현했고, SLAM과 위치 추정은 외부 slam_toolbox에 위임함.
 period: 2026-03 ~ 2026-07
-role: 단독 설계·구현
+role: 단독 설계 · ChatGPT Codex 협업 구현
 kind: work
 stack: [ROS 2 Humble, C++17, rclcpp_lifecycle, BehaviorTree.CPP v3, slam_toolbox, tf2, Qt 6, Eclipse Paho MQTT C, Ollama, GoogleTest]
 order: 3
@@ -280,5 +280,5 @@ flowchart LR
 
 ## 내 역할
 
-단독으로 진행한 프로젝트이며 301개 커밋 모두 본인 GitHub 계정으로 작성했음. 그중 2건은 release 브랜치 PR을 GitHub 웹에서 병합한 커밋이며, README 수정 커밋 1건에 공동 작성자 1명이 포함되어 있음. 설계·구현·버전 브랜치 운영·`CHANGELOG.rst`·README·`DIAGRAMS.md` 정리를 모두 단독 수행했으며, 커밋 3건(2026-04-13, 액션 인터페이스 navigation2 호환화 및 MQTT 작업)에 Claude 공동 작성 표시가 있음.
+단독으로 진행한 프로젝트이며 301개 커밋 모두 본인 GitHub 계정으로 작성했음. 그중 2건은 release 브랜치 PR을 GitHub 웹에서 병합한 커밋이며, README 수정 커밋 1건에 공동 작성자 1명이 포함되어 있음. 설계와 버전 브랜치 운영은 단독으로 했고, 구현은 ChatGPT Codex와 협업했음. 커밋 3건(2026-04-13, 액션 인터페이스 navigation2 호환화 및 MQTT 작업)에는 Claude 공동 작성 표시가 있음.
 

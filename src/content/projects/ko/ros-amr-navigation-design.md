@@ -2,7 +2,7 @@
 title: "ros-amr-navigation · 시스템 설계"
 summary: "navigation2 없이 직접 구현한 ROS 2 내비게이션 스택의 구조를 정리함. 패키지 17개, 노드 그래프와 토픽·서비스·액션 계약, 런치와 라이프사이클 기동, TF 소유권, 커스텀 인터페이스, DFD, 시나리오, 상태, 파라미터와 안전 한계를 다룸."
 period: 2026-03 ~ 2026-07
-role: 혼자 설계·구현 (ROS 2 노드·인터페이스·런치)
+role: 단독 설계 · ChatGPT Codex 협업 구현 (ROS 2 노드·인터페이스·런치)
 kind: personal
 stack: [ROS 2 Humble, C++17, rclcpp_lifecycle, rclcpp_action, BehaviorTree.CPP v3, tf2, ament_cmake, launch_ros, slam_toolbox, GoogleTest]
 order: 301

@@ -1119,8 +1119,8 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
     {
         id: "robotics",
         level: {
-            ko: "실차와 시뮬레이션 환경에서 3년 이상 ROS 2 로봇 소프트웨어 개발. 내비게이션 스택을 처음부터 직접 구현하고, 차량·센서 인터페이스와 관제 연동 담당.",
-            en: "Over three years of ROS 2 robot software on real vehicles and in simulation: a navigation stack written from scratch, vehicle and sensor interfaces, and links to fleet control.",
+            ko: "실차와 시뮬레이션 환경에서 3년 이상 ROS 2 로봇 소프트웨어 개발. 내비게이션 스택을 처음부터 설계해 ChatGPT Codex와 협업 구현하고, 차량·센서 인터페이스와 관제 연동 담당.",
+            en: "Over three years of ROS 2 robot software on real vehicles and in simulation: a navigation stack designed from scratch and built with ChatGPT Codex, vehicle and sensor interfaces, and links to fleet control.",
         },
         evidence: [
             {
@@ -1170,7 +1170,7 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
     {
         id: "backend",
         level: {
-            ko: "로봇 데이터를 관리하는 백엔드 서버를 도메인 모델과 API 설계부터 직접 구현, 데이터 적재·검증 파이프라인까지 구축.",
+            ko: "로봇 데이터를 관리하는 백엔드 서버를 도메인 모델과 API 설계부터 구현까지 담당, 데이터 적재·검증 파이프라인까지 구축.",
             en: "Servers that manage robot data, designed from the domain model and the API down, and the pipelines that load and check data.",
         },
         evidence: [
@@ -1290,6 +1290,10 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
         ],
         items: [
             { label: "Claude Code", icon: { logo: `${BRAND}claude/ffffff` } },
+            // RCS and the AMR stack (ChatGPT Codex), Mobility Networks (GitHub Copilot, ChatGPT Codex) - jmkang 12-10.
+            // Simple Icons has no OpenAI mark, so Codex is a word tile.
+            { label: "ChatGPT Codex", icon: { word: "GPT" } },
+            { label: "GitHub Copilot", icon: { logo: `${BRAND}githubcopilot/ffffff` } },
             { label: "MCP", icon: { logo: `${BRAND}modelcontextprotocol/ffffff` } },
             { label: "Ollama", icon: { logo: `${BRAND}ollama/ffffff` } },
         ],
@@ -1630,8 +1634,8 @@ export const SPEC_CHAIN: SpecChain | undefined = {
 
 /** What opens 일하는 방식's AI-team part (it was the intro's fourth paragraph until 12-08). */
 export const AI_TEAM_INTRO: Localized = {
-    ko: "AI 에이전트를 하나의 팀처럼 구성해 협업. 세션마다 역할을 나누어 맡기고 서로 논의·검토하며 공동의 목표를 완수하도록 이끌되, 방향 설정과 최종 판단은 직접 수행.",
-    en: "I work with AI agents as a team: each session takes one role, the sessions review each other's work toward one shared goal, and I keep the direction and the final call.",
+    ko: "AI 에이전트를 하나의 팀처럼 구성해 협업. 세션마다 역할을 나누어 맡기고 서로 논의·검토하며 공동의 목표를 완수하도록 이끌되, 방향 설정과 최종 판단은 직접 수행. 아래 방식은 RES·Robot Runtime API의 Claude Code 협업이며, 앞선 RCS·AMR 내비게이션 스택은 ChatGPT Codex, (주)모빌리티네트웍스 실무는 GitHub Copilot·ChatGPT Codex와 협업해 구현.",
+    en: "I work with AI agents as a team: each session takes one role, the sessions review each other's work toward one shared goal, and I keep the direction and the final call. The ways below are those of RES and the Robot Runtime API, built with Claude Code; RCS and the AMR navigation stack before them were built with ChatGPT Codex, and the work at Mobility Networks with GitHub Copilot and ChatGPT Codex.",
 };
 
 /**
