@@ -6,6 +6,8 @@
 //   npm run pdf:resume -- --placeholders        ignore .env.resume (what CI checks the layout with)
 //   npm run pdf:resume -- --mode robotics       a mode of src/modes.ts (default: PORTFOLIO_MODE, else default),
 //                                               into junmo-kang-resume-robotics-<lang>.pdf
+//   npm run pdf:resume -- --private             with the private job (INCLUDE_PRIVATE=true,
+//                                               src/private/resume.ts) - npm run pdf:submit does both modes
 //
 //   RESUME_AS_OF=2027-01                         count the tenure to that month (default: this month in Seoul)
 //   RESUME_ROLE_OVERRIDE="..."                   the current company's role line (default: src/profile.ts CAREER)
@@ -26,6 +28,7 @@ import { extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { launchBrowser } from "./portfolio-pdf.mjs";
+import { requirePrivateFiles } from "./private-files.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, "output", "resume");
@@ -44,6 +47,7 @@ const HELP = `resume-pdf - the résumé, one A4 PDF per language, into output/re
   --lang <ko|en|ko,en>   (default RESUME_LANGS, else ko)
   --placeholders         leave .env.resume out: placeholders instead of the private fields
   --mode <default|robotics>  (default PORTFOLIO_MODE, else default)
+  --private              with the private job (INCLUDE_PRIVATE=true; src/private/resume.ts must be there)
   --help
 
   RESUME_AS_OF=YYYY-MM   the month the tenure is counted to (default: this month in Seoul)
@@ -251,6 +255,9 @@ function inspect(pdf) {
 
 class CheckError extends Error {}
 
+// --private without the private files would print the public résumé under the submission file name: stop instead.
+if (values.private) requirePrivateFiles(ROOT, "pdf:resume");
+
 let server;
 let browser;
 try {
@@ -259,6 +266,7 @@ try {
     // The résumé's own build: BUILD_RESUME injects its route (astro.config.mjs); RESUME_LANGS its languages.
     process.env.BUILD_RESUME = "true";
     process.env.RESUME_LANGS = langs.join(",");
+    // The mode (src/modes.ts PORTFOLIO_MODE) and, with --private, the private job (INCLUDE_PRIVATE).
     process.env.PORTFOLIO_MODE = mode;
     if (values.private) process.env.INCLUDE_PRIVATE = "true";
     const { build, preview } = await import("astro");

@@ -1,6 +1,7 @@
 // The curated deck's pictures, measured at build time (src/data/pdf-deck.ts imagesOf, Deck.astro): a slide
 // lays a screenshot out at its own proportions, so each needs its size, and the content files need not give
 // it. A picture from public/ keeps its address (the printer resizes it, scripts/portfolio-pdf.mjs). A picture
+// from private/ - the private work's screens, git-ignored, read only by the private PDF build - is read here, made smaller
 // (PRIVATE_WIDTH, WebP) and inlined as a data: URL: it is never copied into public/ or dist/.
 //
 // Plain JavaScript (the project has no Node types for TypeScript); sharp comes with Astro.
@@ -20,6 +21,7 @@ const cache = new Map();
 /**
  * One picture: { src, width, height } - src is the public path, or a data: URL for a private file.
  * @param {string | { private: string }} source
+ * @param {boolean} privateAllowed only the private build may read private/
  * @returns {Promise<{ src: string, width: number, height: number }>}
  */
 async function load(source, privateAllowed) {

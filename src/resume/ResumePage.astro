@@ -13,6 +13,7 @@
 // The mode (src/modes.ts PRINT_MODE, from PORTFOLIO_MODE) gives the title, the summary (its first line, in bold,
 // is the headline), the skill areas' order and names (and the chips set first and in bold), and the order of the
 // companies, jobs and side projects; the page-1 figures are the résumé's own per mode (data.ts kpis). A private
+// build (INCLUDE_PRIVATE=true) adds the private job from the git-ignored src/private/resume.ts.
 //
 // Each job and side project names its page in the portfolio PDF ("포트폴리오 p.17"), counted from the deck of the
 // same mode and build (src/data/pdf-deck.ts deckPages) - so the numbers differ by mode, and always match the PDF
@@ -55,8 +56,12 @@ const mode: Mode = PRINT_MODE;
 const title: string = titleOf(mode, lang);
 
 /**
+ * The private job, git-ignored (src/private/resume.ts): picked up when it is there, used only by a private build.
+ * A private build without it stops, so a submission never goes out without it by mistake.
  */
-const ieaJob: PrivateJob | undefined = INCLUDE_PRIVATE ? Object.values(privateFiles)[0]?.job : undefined;
+const privateFiles: Readonly<Record<string, { readonly job: PrivateJob }>> = import.meta.glob<{ readonly job: PrivateJob }>("../private/resume.ts", { eager: true });
+const privateJob: PrivateJob | undefined = INCLUDE_PRIVATE ? Object.values(privateFiles)[0]?.job : undefined;
+if (INCLUDE_PRIVATE && privateJob === undefined) throw new Error("resume: INCLUDE_PRIVATE=true but src/private/resume.ts is not here (it is git-ignored: is this the machine that has it?)");
 const SITE: string = "https://reidlo5135.github.io";
 
 type Word = "skills" | "experience" | "side" | "education" | "awards" | "languages" | "certificates" | "page" | "deck" | "total" | "personal" | "work" | "kpis";
@@ -97,6 +102,7 @@ const words: Readonly<Record<Word, string>> = WORDS[lang];
 const pages: CollectionEntry<"projects">[] = await getCollection("projects");
 /** The project's page in this language where it has one, else the Korean one. */
 function pageOf(slug: string): CollectionEntry<"projects"> | undefined {
+    // A draft page is not on the live site: no link to it.
     const find = (language: Lang): CollectionEntry<"projects"> | undefined =>
         pages.find((page: CollectionEntry<"projects">): boolean => page.id.startsWith(`${language}/`) && slugOf(page) === slug && page.data.draft !== true);
     return find(lang) ?? find("ko");
@@ -175,19 +181,21 @@ interface Company {
 }
 const entries: readonly ResumeProject[] = [
     ...RESUME.projects,
-    ...(ieaJob?.project.slug === undefined ? [] : [{ slug: ieaJob.project.slug, bullets: ieaJob.bullets }]),
+    ...(privateJob?.project.slug === undefined ? [] : [{ slug: privateJob.project.slug, bullets: privateJob.bullets }]),
 ];
 const entryOf: Map<string, ResumeProject> = new Map(entries.map((entry: ResumeProject): [string, ResumeProject] => [entry.slug, entry]));
 /** A job told inside another's entry (merged): the slug of the entry that tells it. */
 const tellerOf: Map<string, string> = new Map(
     entries.flatMap((entry: ResumeProject): [string, string][] => (entry.merged?.slugs ?? []).map((slug: string): [string, string] => [slug, entry.slug])),
 );
+/** The companies with their jobs in the mode's order; a private build has the private job among its company's. */
 const career: readonly Career[] = careerInOrder(
     mode,
     CAREER.map((one: Career): Career => {
-        const withIea: Career = ieaJob !== undefined && one.company.en === COMPANY_NAMES.mxon ? { ...one, projects: [ieaJob.project, ...one.projects] } : one;
+        const withPrivate: Career =
+            privateJob !== undefined && one.company.en === COMPANY_NAMES[privateJob.company] ? { ...one, projects: [privateJob.project, ...one.projects] } : one;
         // RESUME_ROLE_OVERRIDE: the current company (no end) only.
-        return roleOverride !== undefined && withIea.end === undefined ? { ...withIea, role: { ko: roleOverride, en: roleOverride } } : withIea;
+        return roleOverride !== undefined && withPrivate.end === undefined ? { ...withPrivate, role: { ko: roleOverride, en: roleOverride } } : withPrivate;
     }),
 );
 /**

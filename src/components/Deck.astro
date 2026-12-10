@@ -6,6 +6,7 @@
 // sky; only the diagrams sit on light cards. The cards come from src/profile.ts, the reading slides from
 // src/data/pdf-deck/*.ts.
 //
+// The private pages are in a private build only (INCLUDE_PRIVATE=true, src/modes.ts): without it they are not drawn
 // at all. The mode (src/modes.ts PRINT_MODE, from PORTFOLIO_MODE) gives the title, the cover's summary, the
 // skills' order and the order of the companies and projects; the public build is always the default mode.
 //
@@ -22,11 +23,11 @@ import { STRINGS, homePath, monthInSeoul, stayMonths, tenure } from "../i18n";
 import type { Career, CareerProject, Link, Localized, Shot, SkillIcon, StackLayer } from "../profile";
 import { LINKS, NDA_NOTE, PROFILE, STACK_AREAS, bornAndYear, orderedStack, shotSrc, shotsOf, stackIcon } from "../profile";
 import type { Mode } from "../modes";
-import { PRINT_MODE, summaryOf, titleOf } from "../modes";
+import { INCLUDE_PRIVATE, PRINT_MODE, summaryOf, titleOf } from "../modes";
 import type { WorkPage } from "../projects";
 import { workPagesIn } from "../projects";
 import type { CuratedPage, DeckPage, ImageSrc } from "../data/pdf-deck";
-import { IEA_PDF, deckCareer, deckPages, imagesOf } from "../data/pdf-deck";
+import { deckCareer, deckPages, imagesOf } from "../data/pdf-deck";
 import { loadImages } from "../data/pdf-deck-assets.mjs";
 
 interface Props {
@@ -72,16 +73,18 @@ const words = {
 }[lang];
 
 /** The slides, in order (src/data/pdf-deck.ts PAGE_MAP for this build); a slide's number is its place, from 1. */
-const slides: readonly DeckPage[] = deckPages(IEA_PDF, mode);
-const career: readonly Career[] = deckCareer(IEA_PDF, mode);
+const slides: readonly DeckPage[] = deckPages(INCLUDE_PRIVATE, mode);
+/** The companies as this build has them (the private build lists its private card first under its company). */
+const career: readonly Career[] = deckCareer(INCLUDE_PRIVATE, mode);
 const total: number = slides.length;
 const anchor = (number: number): string => `slide-${number}`;
 const numberOf = (test: (slide: DeckPage) => boolean): number => slides.findIndex(test) + 1;
 const two = (number: number): string => String(number).padStart(2, "0");
 
+/** Every picture of the curated slides, measured; the private build's private screens inlined (pdf-deck-assets.mjs). */
 const pictures: ReadonlyMap<string, Picture> = await loadImages(
     slides.flatMap((slide: DeckPage): readonly ImageSrc[] => (slide.kind === "curated" ? imagesOf(slide.slide) : [])),
-    IEA_PDF,
+    INCLUDE_PRIVATE,
 );
 
 /** Where a project is told: its card, or the first curated slide that covers it (a project without a card). */
@@ -191,7 +194,7 @@ const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? 
 ---
 
 <!doctype html>
-<html lang={lang} data-site={site.href} data-mode={mode} data-private={IEA_PDF ? "" : undefined}>
+<html lang={lang} data-site={site.href} data-mode={mode} data-private={INCLUDE_PRIVATE ? "" : undefined}>
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=1920" />
@@ -205,7 +208,9 @@ const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? 
             slides.map((slide: DeckPage, index: number) => {
                 const number: number = index + 1;
                 const kind: readonly string[] = slide.kind === "curated" ? ["curated", paperOf(slide)] : [slide.kind];
+                const isPrivate: boolean = (slide.kind === "curated" || slide.kind === "project") && slide.private;
                 return (
+                    <section class:list={["slide", ...kind]} id={anchor(number)} data-slide={number} data-slide-id={idOf(slide)} data-group={slide.kind === "curated" || slide.kind === "project" ? slide.group : "deck"} data-private={isPrivate ? "" : undefined}>
                         <div class="sky" aria-hidden="true" />
                         <header class="bar">
                             <div class="label section">
@@ -613,6 +618,7 @@ const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? 
     }
 
     /* One accent in the deck: a drawn tile or a card's flow takes the brand's cyan, not its seeded hue
+       (visual check 12-10: one project's tile and flow came out the deck's only green). */
     .slide .thumb {
         --hue: var(--brand) !important;
     }

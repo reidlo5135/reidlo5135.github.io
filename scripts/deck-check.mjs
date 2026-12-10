@@ -6,6 +6,7 @@
 //   node scripts/deck-check.mjs --only res                   a group's slides (and its project cards)
 //   node scripts/deck-check.mjs --only res-structure,card-res  slides by id
 //   node scripts/deck-check.mjs --lang ko --shots /tmp/shots  also a PNG of each slide checked
+//   node scripts/deck-check.mjs --url http://127.0.0.1:4341  another server (the private pages: one started with
 //                                                            INCLUDE_PRIVATE=true; a mode: PORTFOLIO_MODE=robotics)
 //
 // For each slide: its number, id and group; what spills (scripts/portfolio-pdf.mjs findSpills - the print
@@ -23,6 +24,7 @@ const HELP = `deck-check - the PDF deck's slides, checked as the print checks th
 
   --url <origin>     the running site (default http://localhost:4321)
   --lang <ko|en|all> (default all)
+  --only <list>      groups (exec, testing, private, runtime, res, rcs, amr, mn, wavem, side, deck) or slide ids, comma-separated
   --shots <folder>   write a PNG of each slide checked (<lang>-<number>-<id>.png)
   --help`;
 
@@ -98,6 +100,8 @@ try {
             const slides = await page.evaluate(describe);
             const spills = new Map((await page.evaluate(findSpills)).map((spill) => [spill.slide, spill]));
             const chosen = slides.filter((slide) => only === undefined || only.includes(slide.group) || only.includes(slide.id));
+            const privateBuild = slides.some((slide) => slide.group === "private");
+            console.log(`${lang}: ${slides.length} slides${privateBuild ? " (private build)" : ""}, checking ${chosen.length}`);
             for (const slide of chosen) {
                 const spill = spills.get(slide.number);
                 const small = slide.fonts.filter((font) => font < SMALLEST_FONT);

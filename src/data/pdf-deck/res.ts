@@ -1,10 +1,12 @@
-// servers and the screen <-> state store <-> API map (res-structure), three screens (res-fleet: the launcher
-// and its robot list, res-dashboard: the 2D/3D dashboard, res-teleop: the P·R·N·D cockpit with routes,
-// history and statistics), and rendering, camera, degraded states, WebView with an ADR (res-rendering).
+// Robot Engineering Studio, the five pages after its card (PAGE_MAP in src/data/pdf-deck.ts numbers them per
+// build and mode): the three servers and the screen <-> state store <-> API map (res-structure), three screens
+// (res-fleet: the launcher and its robot list, res-dashboard: the 2D/3D dashboard, res-teleop: the P·R·N·D
+// cockpit with routes, history and statistics), and rendering, camera, degraded states, WebView with an ADR
+// (res-rendering).
 //
 // Every fact comes from src/content/projects/{ko,en}/res*.md or src/profile.ts; the comment above each slide
-// names the sections. The card page (card-res) shows /projects/res/tour.webp, so the dashboard page uses the
-// light-theme capture instead of the dark one, which looks the same as the card's still.
+// names the sections. The card page (card-res) opens on /projects/res/tour.webp, the dashboard with robot #03;
+// the dashboard page shows dashboard-dark.webp, another capture of that screen (robot #05), so no picture repeats.
 import type { GroupSlides } from "../pdf-deck";
 
 export const slides: GroupSlides = {

@@ -4,8 +4,10 @@
 // other page is a curated slide written for the PDF, in one of the group files under ./pdf-deck/ (one file a
 // part of the deck, so each can be written on its own). src/components/Deck.astro draws the pages.
 //
-// before anything is drawn, so neither its words nor its pictures reach the deck's HTML
-// (scripts/check-public-build.mjs checks dist/).
+// The private work is in the PDF only, and only in a private build: INCLUDE_PRIVATE=true (src/modes.ts) -
+// `npm run pdf:submit`. Without it, every page and block marked `only: "private"` is left out before anything
+// is drawn, so neither its words nor its pictures reach the deck's HTML (scripts/check-public-build.mjs checks
+// dist/). Its pages and their slots are in the git-ignored src/private/deck.ts (PrivateDeck below).
 //
 // The mode (src/modes.ts, PORTFOLIO_MODE) orders the deck: PAGE_MAP below is written once, in the default
 // order, and pageMapFor(mode) moves whole companies and whole projects (a card with its pages) into the mode's
@@ -13,7 +15,7 @@
 import type { Career, CareerProject, Localized, Shot } from "../profile";
 import { CAREER } from "../profile";
 import type { CompanyKey, Mode } from "../modes";
-import { COMPANY_NAMES, INCLUDE_PRIVATE, careerInOrder, overridesOf, projectRank, sideInOrder, sideRank } from "../modes";
+import { COMPANY_NAMES, careerInOrder, overridesOf, projectRank, sideInOrder, sideRank } from "../modes";
 import * as amr from "./pdf-deck/amr";
 import * as exec from "./pdf-deck/exec";
 import * as mn from "./pdf-deck/mn";
@@ -25,19 +27,29 @@ import * as testing from "./pdf-deck/testing";
 import * as wavem from "./pdf-deck/wavem";
 
 /**
- * checkout without it - CI - still builds: the file is picked up when it is there, and the public build
- * never draws its pages anyway.
+ * The private group is git-ignored (src/private/deck.ts: nothing of it in the public repo), so a checkout
+ * without it - CI - still builds: the file is picked up when it is there, and the public build never draws its
+ * pages anyway.
  */
-type IeaGroup = {
+type PrivateDeck = {
+    /** The company whose projects its card joins; its pages go right after that company's own slide. */
+    readonly company: CompanyKey;
+    /** Its pages, in PAGE_MAP's form (group "private", only "private"). */
+    readonly pages: readonly Slot[];
     readonly card: CareerProject;
     readonly slides: GroupSlides;
+    /** The products page in the private build: its flow swapped for this one, and the callout before the diagram. */
     readonly evolution?: { readonly flow: FlowBlock; readonly callout: CalloutBlock };
 };
+const privateFiles: Readonly<Record<string, PrivateDeck>> = import.meta.glob<PrivateDeck>("../private/deck.ts", { eager: true });
+const privateDeck: PrivateDeck | undefined = Object.values(privateFiles)[0];
 
-export const IEA_PDF: boolean = INCLUDE_PRIVATE;
-
+/** A page or block for one build only: the private PDF ("private") or the public deck ("public"). Left out, both. */
+export type Only = "private" | "public";
 
 /**
+ * A picture: a path under public/ ("/projects/res/route.webp"), or a file under private/ that only the private
+ * build may read ({ private: "<folder>/<file>.png" }) - it is inlined into the page as a data: URL and never
  * copied into public/ or dist/.
  */
 export type ImageSrc = string | { readonly private: string };
@@ -235,10 +247,12 @@ export type CuratedSlide = OneColumnSlide | TwoColumnSlide | ShowcaseSlide;
 export type GroupSlides = Readonly<Record<string, CuratedSlide>>;
 
 /** The parts of the deck, one file each under ./pdf-deck/. */
+export type GroupId = "exec" | "testing" | "private" | "runtime" | "res" | "rcs" | "amr" | "mn" | "wavem" | "side";
 
 const GROUPS: Readonly<Record<GroupId, GroupSlides>> = {
     exec: exec.slides,
     testing: testing.slides,
+    private: privateDeck?.slides ?? {},
     runtime: runtime.slides,
     res: res.slides,
     rcs: rcs.slides,
@@ -292,9 +306,13 @@ export type Slot =
 
 /**
  * The deck, page by page (Gemini's 38-page map, 12-09, with the testing page after the two executive summaries,
- * is its place among the pages that are kept, in its mode's order - the p-numbers below are this list's.
+ * 12-10: 39, and the private work's sixth page, 12-10: 40), in one order: pageMapFor(mode) gives each mode's.
+ * The private build has every page (40, the most a submission deck may have): its six pages (p08-p13, marked
+ * only "private") are in the git-ignored src/private/deck.ts and go in right after their company's slide
+ * (PrivateDeck.pages); the public build has the rest (34 pages, of at most 35). A page's number is its place
+ * among the pages that are kept, in its mode's order - the p-numbers below are the private build's.
  */
-export const PAGE_MAP: readonly Slot[] = [
+const PUBLIC_MAP: readonly Slot[] = [
     /* p01 */ { kind: "cover" },
     /* p02 */ { kind: "contents" },
     /* p03 */ { kind: "curated", id: "exec-method", group: "exec", section: "summary" },
@@ -303,13 +321,14 @@ export const PAGE_MAP: readonly Slot[] = [
     /* p05 */ { kind: "curated", id: "exec-testing", group: "testing", section: "summary" },
     /* p06 */ { kind: "curated", id: "exec-evolution", group: "exec", section: "summary" },
     /* p07 */ { kind: "company", company: "mxon" },
-    // The virtual-robot runtime API's design and the ROS 2 C++ SDK's four layers, with the tuning score's design (12-10).
+    // p08-p13: the private pages (src/private/deck.ts), in the private build only.
     /* p14 */ { kind: "project", company: "mxon", slug: "robot-runtime", group: "runtime" },
     /* p15 */ { kind: "curated", id: "runtime-vrr", group: "runtime", section: "mxon", project: "robot-runtime" },
     /* p16 */ { kind: "curated", id: "runtime-prr", group: "runtime", section: "mxon", project: "robot-runtime" },
     /* p17 */ { kind: "curated", id: "runtime-k3s", group: "runtime", section: "mxon", project: "robot-runtime" },
-    // The site's first RES screen (the tour's still) is the dashboard p21 shows: the card leads with the world editor.
-    /* p18 */ { kind: "project", company: "mxon", slug: "res", group: "res", shot: "/projects/res/world-editor.webp" },
+    // RES opens on its main screen, the 2D/3D dashboard (jmkang 12-10): the card keeps the site's first screen, the
+    // tour's still; the dashboard page three slides on shows another capture of it (dashboard-dark.webp).
+    /* p18 */ { kind: "project", company: "mxon", slug: "res", group: "res" },
     /* p19 */ { kind: "curated", id: "res-structure", group: "res", section: "mxon", project: "res" },
     /* p20 */ { kind: "curated", id: "res-fleet", group: "res", section: "mxon", project: "res" },
     /* p21 */ { kind: "curated", id: "res-dashboard", group: "res", section: "mxon", project: "res" },
@@ -334,6 +353,14 @@ export const PAGE_MAP: readonly Slot[] = [
     /* p39 */ { kind: "project", company: "wavem", slug: "wavem-5g-vehicle", group: "wavem" },
     /* p40 */ { kind: "curated", id: "side-summary", group: "side", section: "side" },
 ];
+
+/** The deck, page by page: PUBLIC_MAP with the private pages, where this checkout has them, after their company's slide. */
+export const PAGE_MAP: readonly Slot[] =
+    privateDeck === undefined
+        ? PUBLIC_MAP
+        : PUBLIC_MAP.flatMap((slot: Slot): readonly Slot[] =>
+              slot.kind === "company" && slot.company === privateDeck.company ? [slot, ...privateDeck.pages] : [slot],
+          );
 
 /** The company a page is under, if any. */
 const companyOfSlot = (slot: Slot): CompanyKey | undefined =>
@@ -398,6 +425,8 @@ export interface CuratedPage {
     /** Its place among the curated pages of its project (or of its company, where it has no project), from 1. */
     readonly part: number;
     readonly parts: number;
+    /** A private page (only in the private build): marked data-private, which the public build's check refuses. */
+    readonly private: boolean;
 }
 
 /** A page of the deck, resolved: with its company, project and slide. */
@@ -410,36 +439,41 @@ export type DeckPage =
           readonly group: GroupId;
           readonly career: Career;
           readonly job: CareerProject;
+          readonly private: boolean;
           /** The card's role line (Slot.role), shown beside its company and period. */
           readonly role?: Localized;
       }
     | CuratedPage;
 
-const keptBlocks = (blocks: readonly Block[] | undefined, ieaBuild: boolean): readonly Block[] =>
-    (blocks ?? []).filter((block: Block): boolean => kept(block.only, ieaBuild));
+const kept = (only: Only | undefined, privateBuild: boolean): boolean => only === undefined || only === (privateBuild ? "private" : "public");
+const keptBlocks = (blocks: readonly Block[] | undefined, privateBuild: boolean): readonly Block[] =>
+    (blocks ?? []).filter((block: Block): boolean => kept(block.only, privateBuild));
 
 /** A slide with the blocks of the other build taken out. */
-function forBuild(slide: CuratedSlide, ieaBuild: boolean): CuratedSlide {
+function forBuild(slide: CuratedSlide, privateBuild: boolean): CuratedSlide {
     switch (slide.layout) {
         case "one":
-            return { ...slide, blocks: keptBlocks(slide.blocks, ieaBuild) };
+            return { ...slide, blocks: keptBlocks(slide.blocks, privateBuild) };
         case "two":
             return {
                 ...slide,
-                top: keptBlocks(slide.top, ieaBuild),
-                left: keptBlocks(slide.left, ieaBuild),
-                right: keptBlocks(slide.right, ieaBuild),
-                bottom: keptBlocks(slide.bottom, ieaBuild),
+                top: keptBlocks(slide.top, privateBuild),
+                left: keptBlocks(slide.left, privateBuild),
+                right: keptBlocks(slide.right, privateBuild),
+                bottom: keptBlocks(slide.bottom, privateBuild),
             };
         case "showcase":
-            return { ...slide, top: keptBlocks(slide.top, ieaBuild), bottom: keptBlocks(slide.bottom, ieaBuild) };
+            return { ...slide, top: keptBlocks(slide.top, privateBuild), bottom: keptBlocks(slide.bottom, privateBuild) };
     }
 }
 
 /**
+ * The executive summary's products page in the private build: its flow swapped for the private group's, and its
+ * callout before the diagram. The copy lives in the git-ignored src/private/deck.ts, so the public repo never holds it.
  */
-function withIea(id: string, slide: CuratedSlide, ieaBuild: boolean): CuratedSlide {
-    if (!ieaBuild || id !== "exec-evolution" || extra === undefined || slide.layout !== "one") return slide;
+function withPrivate(id: string, slide: CuratedSlide, privateBuild: boolean): CuratedSlide {
+    const extra: PrivateDeck["evolution"] = privateDeck?.evolution;
+    if (!privateBuild || id !== "exec-evolution" || extra === undefined || slide.layout !== "one") return slide;
     return {
         ...slide,
         blocks: slide.blocks.flatMap((block: Block): readonly Block[] =>
@@ -452,16 +486,21 @@ function withIea(id: string, slide: CuratedSlide, ieaBuild: boolean): CuratedSli
 const careerFor: Map<string, readonly Career[]> = new Map();
 
 /**
+ * The companies as the deck has them, in the mode's order: in the private build the private card is among its
  * company's projects (where the mode puts it: first). The same objects on every call (12-10: a second copy of
+ * the company left the private build's contents numbering it "00"), as Deck.astro matches a page's company against
  * these by identity.
  */
-export function deckCareer(ieaBuild: boolean, mode: Mode): readonly Career[] {
-    const key: string = `${String(ieaBuild)}/${mode}`;
+export function deckCareer(privateBuild: boolean, mode: Mode): readonly Career[] {
+    const key: string = `${String(privateBuild)}/${mode}`;
     const made: readonly Career[] | undefined = careerFor.get(key);
     if (made !== undefined) return made;
-    const withIea: readonly Career[] = CAREER.map((one: Career): Career =>
+    const withPrivate: readonly Career[] = CAREER.map((one: Career): Career =>
+        privateBuild && privateDeck !== undefined && one.company.en === COMPANY_NAMES[privateDeck.company]
+            ? { ...one, projects: [privateDeck.card, ...one.projects] }
+            : one,
     );
-    const career: readonly Career[] = careerInOrder(mode, withIea);
+    const career: readonly Career[] = careerInOrder(mode, withPrivate);
     careerFor.set(key, career);
     return career;
 }
@@ -496,8 +535,8 @@ function inSideOrder(slide: CuratedSlide, mode: Mode): CuratedSlide {
  * The deck's pages for one build, checked: every curated page has its slide in its group's file and every
  * slide of a group file has its page; every company and project named exists. A mistake stops the build.
  */
-export function deckPages(ieaBuild: boolean, mode: Mode): readonly DeckPage[] {
-    const career: readonly Career[] = deckCareer(ieaBuild, mode);
+export function deckPages(privateBuild: boolean, mode: Mode): readonly DeckPage[] {
+    const career: readonly Career[] = deckCareer(privateBuild, mode);
     const companyOf = (key: CompanyKey): Career => {
         const found: Career | undefined = career.find((one: Career): boolean => one.company.en === COMPANY_NAMES[key]);
         if (found === undefined) throw new Error(`pdf-deck: no company "${COMPANY_NAMES[key]}" in src/profile.ts CAREER`);
@@ -527,7 +566,8 @@ export function deckPages(ieaBuild: boolean, mode: Mode): readonly DeckPage[] {
         }
     }
     for (const slot of slots) {
-        if (!kept(slot.only, ieaBuild)) continue;
+        // A page of the other build is never drawn (and without src/private/deck.ts - CI - there is none).
+        if (!kept(slot.only, privateBuild)) continue;
         if (GROUPS[slot.group][slot.id] === undefined) throw new Error(`pdf-deck/${slot.group}.ts: no slide "${slot.id}" for its page in PAGE_MAP`);
     }
 
@@ -542,14 +582,15 @@ export function deckPages(ieaBuild: boolean, mode: Mode): readonly DeckPage[] {
                 pages.push({ kind: "company", key: slot.company, career: companyOf(slot.company) });
                 break;
             case "project":
-                if (kept(slot.only, ieaBuild)) {
+                if (kept(slot.only, privateBuild)) {
                     const job: CareerProject = leading(projectOf(slot.company, slot.slug), slot.shot);
                     const role: Localized | undefined = slot.role === true ? job.meta?.[0] : undefined;
                     if (slot.role === true && role === undefined) throw new Error(`pdf-deck: the project "${slot.slug}" has no meta line for its role`);
+                    pages.push({ kind: "project", group: slot.group, career: companyOf(slot.company), job, private: slot.only === "private", role });
                 }
                 break;
             case "curated": {
-                if (!kept(slot.only, ieaBuild)) break;
+                if (!kept(slot.only, privateBuild)) break;
                 const company: CompanyKey | undefined = slot.section === "summary" || slot.section === "side" ? undefined : slot.section;
                 const written: CuratedSlide = GROUPS[slot.group][slot.id] as CuratedSlide;
                 const slide: CuratedSlide = slot.section === "side" ? inSideOrder(written, mode) : written;
@@ -561,9 +602,10 @@ export function deckPages(ieaBuild: boolean, mode: Mode): readonly DeckPage[] {
                     career: company === undefined ? undefined : companyOf(company),
                     job: company === undefined || slot.project === undefined ? undefined : projectOf(company, slot.project),
                     covers: [...(slot.project === undefined ? [] : [slot.project]), ...(slot.covers ?? [])],
-                    slide: withIea(slot.id, forBuild(slide, ieaBuild), ieaBuild),
+                    slide: withPrivate(slot.id, forBuild(slide, privateBuild), privateBuild),
                     part: 0,
                     parts: 0,
+                    private: slot.only === "private",
                 });
                 break;
             }

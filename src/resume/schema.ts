@@ -8,7 +8,7 @@
 // of the companies, the jobs and the side projects. One more thing is per mode here, as the résumé's own data
 // (src/modes.ts keeps to its four fields): the page-1 figures (kpis).
 import type { CareerProject, Localized } from "../profile";
-import type { Mode, SkillArea } from "../modes";
+import type { CompanyKey, Mode, SkillArea } from "../modes";
 
 export type { SkillArea } from "../modes";
 
@@ -71,11 +71,14 @@ export interface ResumeData {
 }
 
 /**
+ * The résumé's private job: in src/private/resume.ts, git-ignored (it stays out of the public repo, jmkang
  * 12-09), read only by a private build (INCLUDE_PRIVATE=true) - `npm run pdf:submit`. It is told under its
  * company like any job, where the mode puts it (first).
  */
 export interface PrivateJob {
-    /** Its title, period and tools (src/profile.ts IEA_PROJECT, with the period its page gives). */
+    /** The company it is told under. */
+    readonly company: CompanyKey;
+    /** Its title, period and tools (the private card, src/private/work.ts, with the period its page gives). */
     readonly project: CareerProject;
     /** Two or three lines, as every job, the result first. */
     readonly bullets: readonly Bullet[];

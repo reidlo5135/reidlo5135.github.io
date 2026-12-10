@@ -71,9 +71,10 @@ const freePort = () =>
         });
     });
 
+// This prints the public deck into dist/: a private build belongs to npm run pdf:submit, which keeps
 // it out of dist/. A shell left with the flag set would otherwise leave an unchecked private dist/ behind.
-if (process.env.INCLUDE_PRIVATE === "true" || process.env.BUILD_IEA_PDF === "true") {
-    console.error("[pdf] INCLUDE_PRIVATE (or BUILD_IEA_PDF) is set: this prints the public deck - unset it, or run npm run pdf:submit");
+if (process.env.INCLUDE_PRIVATE === "true") {
+    console.error("[pdf] INCLUDE_PRIVATE is set: this prints the public deck - unset it, or run npm run pdf:submit");
     process.exit(1);
 }
 

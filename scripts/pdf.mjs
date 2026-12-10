@@ -1,5 +1,6 @@
 // Prints the deck (src/components/Deck.astro) of each language to a PDF in dist/, after `astro build`:
 // dist/junmo-kang-portfolio-ko.pdf and -en.pdf, the files the sidebar's download button points at. Off CI
+// it also keeps a copy in output/portfolio/public/ (the public deck: nothing private, default mode - the submission
 // PDFs in output/portfolio/ are npm run pdf:submit's, never written over by a build).
 // It serves dist/ with `astro preview` and prints through scripts/portfolio-pdf.mjs.
 //

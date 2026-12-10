@@ -2,12 +2,15 @@
 // exec-proof): the four layers as a diagram on a light card, and each layer's projects with their tools and
 // numbers. All of it is src/testing.ts, the site's Engineering part's source, so the two never drift.
 //
+// The private build adds the private work's own tests under the layers: that block lives in the git-ignored
+// src/private/deck-testing.ts, so the public repo never holds it; without the file (CI) the page is the public one.
 import type { Localized } from "../../profile";
 import type { Block, GroupSlides } from "../pdf-deck";
 import type { TestingItem, TestingLayer } from "../../testing";
 import { TESTING_DIAGRAM, TESTING_LAYERS } from "../../testing";
 
-const ieaBlock: Block | undefined = Object.values(privateFiles)[0]?.block;
+const privateFiles: Readonly<Record<string, { readonly block: Block }>> = import.meta.glob<{ readonly block: Block }>("../../private/deck-testing.ts", { eager: true });
+const privateBlock: Block | undefined = Object.values(privateFiles)[0]?.block;
 
 /** A layer as a list under its name: "project — what and how much" per line. */
 const layerBlock = (layer: TestingLayer): Block => ({
@@ -26,7 +29,10 @@ export const slides: GroupSlides = {
         // The site's opening line (TESTING_INTRO) is the title's here, the total with it, so the diagram keeps its room.
         title: { ko: "4개 층 자동 시험 2,600건 이상 — 로우레벨 C++부터 멀티플랫폼 UI까지", en: "Over 2,600 automated tests in four layers — low-level C++ to multi-platform UI" },
         top: [{ kind: "mermaid", source: TESTING_DIAGRAM }],
+        // The base two layers on the left (the wider column: more lines), the upper two on the right; in the private
+        // build its own tests close the right column, the shorter one since the precision lines joined layer ①
         // (12-10), so the diagram keeps a readable size.
         left: TESTING_LAYERS.slice(0, 2).map(layerBlock),
+        right: [...TESTING_LAYERS.slice(2).map(layerBlock), ...(privateBlock === undefined ? [] : [{ ...privateBlock, only: "private" } as const])],
     },
 };

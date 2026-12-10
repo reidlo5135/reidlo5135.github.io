@@ -1,4 +1,5 @@
 import type { Lang } from "./i18n";
+import type { Mode } from "./modes";
 
 /** Text in both languages. */
 export type Localized = Readonly<Record<Lang, string>>;
@@ -231,10 +232,24 @@ export const LINKS: readonly Link[] = [
 // The opening paragraphs (INTRO until 12-10) are the mode's top summary now: src/modes.ts MODE_OVERRIDES summary.
 
 /**
- * the data below is kept as it was - putting this back to true restores everything at once.
- *
+ * A work project kept out of the public repo: its data is in the git-ignored src/private/work.ts (a checkout
+ * without it - CI - builds without it). It is drawn only by a private build (INCLUDE_PRIVATE, src/modes.ts) -
+ * the PDF deck and the résumé take its card from their own private files - and on the site only once `visible`.
  */
-export const IEA_VISIBLE: boolean = false;
+export interface PrivateWork {
+    readonly card: CareerProject;
+    /** On the built site: its card (first under its company), showcase slides and evidence lines. */
+    readonly visible: boolean;
+    /** Its place among the work projects in each mode's order (src/modes.ts order.projects), from 0. */
+    readonly place: Readonly<Record<Mode, number>>;
+    readonly showcase: readonly Showcase[];
+    /** Its lines under the skill areas, each at its place in the area's list. */
+    readonly evidence: Readonly<Partial<Record<SkillArea, readonly { readonly at: number; readonly line: SkillEvidence }[]>>>;
+}
+
+const privateFiles: Readonly<Record<string, { readonly work: PrivateWork }>> = import.meta.glob<{ readonly work: PrivateWork }>("./private/work.ts", { eager: true });
+/** The private work project where this checkout has it. */
+export const PRIVATE_WORK: PrivateWork | undefined = Object.values(privateFiles)[0]?.work;
 
 /** Which side of the work a showcase slide shows: its corner badge (the same words in both languages). */
 export type ShowcaseArea = "REAL VEHICLE" | "OPERATOR UI" | "FIELD TEST" | "ROS 2 CORE" | "AI COMMAND";
@@ -300,28 +315,9 @@ const SHOWCASE_ALL: readonly Showcase[] = [
         keywords: { ko: "Ollama · qwen3 8B · MCP 도구 호출 · MQTT.js · Three.js", en: "Ollama · qwen3 8B · MCP tool call · MQTT.js · Three.js" },
         slug: "ros-rcs",
     },
-    {
-        area: "OPERATOR UI",
-        keywords: { ko: "React · NestJS · PostgreSQL", en: "React · NestJS · PostgreSQL" },
-    },
-    {
-        area: "OPERATOR UI",
-        keywords: { ko: "React · NestJS · PostgreSQL", en: "React · NestJS · PostgreSQL" },
-    },
-    {
-        area: "OPERATOR UI",
-        keywords: { ko: "React · Three.js · NestJS", en: "React · Three.js · NestJS" },
-    },
-    {
-        area: "OPERATOR UI",
-        keywords: { ko: "React · NestJS · PostgreSQL", en: "React · NestJS · PostgreSQL" },
-    },
-    {
-        area: "OPERATOR UI",
-        keywords: { ko: "React · Three.js · Gazebo", en: "React · Three.js · Gazebo" },
-    },
 ];
 
+export const SHOWCASE: readonly Showcase[] = [...SHOWCASE_ALL, ...(PRIVATE_WORK?.visible === true ? PRIVATE_WORK.showcase : [])];
 
 /**
  * One way of working with AI agents, shown under the work projects as "AI 활용 / Working with AI": how
@@ -379,42 +375,6 @@ export const AI_PRACTICE: readonly AiPractice[] = [
         },
     },
 ];
-
-/**
- */
-export const IEA_PROJECT: CareerProject = {
-    mark: "app",
-    shots: [
-        {
-        },
-    ],
-    summary: {
-        ko: "로봇을 현장에 투입하기까지 필요한 모든 산출물(로봇 모델·파라미터·맵·월드·작업·시뮬레이션·하드웨어)을 단일 프로젝트 안에서 단계별로 제작하고, 버전을 관리해 릴리스로 패키징하는 엔지니어링 앱.",
-        en: "An engineering app where everything a robot needs before it goes to site — robot model, parameters, map and world, tasks, simulation, hardware — is built stage by stage in one project, versioned, and bundled into releases.",
-    },
-    points: [
-        {
-            ko: "단계별 아티팩트 보드: 각 단계마다 작업본과 확정 버전을 분리 관리하고, 확정된 버전들을 모아 릴리스로 패키징",
-            en: "A stage board of artifacts: each stage keeps a working copy and confirmed versions, and confirmed versions are bundled into a release",
-        },
-        {
-            ko: "ROS 2 파라미터를 구동·센서·위치 추정·navigation2 계층으로 구조화해 노드와 토픽 흐름을 다이어그램으로 시각화하고 릴리스 간 변경점 비교",
-            en: "ROS 2 parameters split into drive, sensor, localization and navigation2 layers, drawn as a diagram of nodes and topic flow, and compared between releases",
-        },
-        {
-            ko: "2D 맵·3D 월드 편집, 경로 노드에 작업을 할당하는 작업 편집기, 텔레메트리 차트를 지원하는 시뮬레이션 환경 구축",
-            en: "2D map and 3D world, a task editor that attaches tasks to path nodes, and simulation with telemetry charts",
-        },
-    ],
-    stack: ["React 19", "Node.js", "C++17", "Three.js", "NestJS", "TypeORM", "PostgreSQL", "ROS 2 Jazzy", "navigation2", "Gazebo", "URDF", "WebSocket", "Node-API"],
-    layers: [
-        { name: { ko: "로봇", en: "Robot" }, items: ["ROS 2 Jazzy", "navigation2", "Gazebo", "URDF"] },
-        { name: { ko: "Backend", en: "Backend" }, items: ["Node.js", "NestJS", "C++17", "Node-API"] },
-        { name: { ko: "Frontend", en: "Frontend" }, items: ["React 19", "TypeScript", "Three.js"] },
-        { name: { ko: "Database", en: "Database" }, items: ["PostgreSQL", "TypeORM"] },
-        { name: { ko: "Infra", en: "Infra" }, items: ["Docker"] },
-    ],
-};
 
 /** The robot runtime package: one runtime per robot beside ROS 2; VRR is its simulation side, PRR its real-robot side (jmkang 12-09). */
 const RUNTIME_PROJECT: CareerProject = {
@@ -480,7 +440,7 @@ export const CAREER: readonly Career[] = [
             en: "I own robot engineering tools, fleet control and teleoperation screens, the robot-side runtime servers and the AMR navigation stack beneath them, from planning to implementation.",
         },
         projects: [
-            ...(IEA_VISIBLE ? [IEA_PROJECT] : []),
+            ...(PRIVATE_WORK?.visible === true ? [PRIVATE_WORK.card] : []),
             RUNTIME_PROJECT,
             {
                 title: { ko: "Robot Engineering Studio (RES)", en: "Robot Engineering Studio (RES)" },
@@ -1111,7 +1071,7 @@ const STACK_ICONS: ReadonlyArray<readonly [RegExp, SkillIcon]> = [
     [/^Capacitor$/, { logo: `${BRAND}capacitor` }],
     // robotics
     [/^ROS 2/, { tile: `${SKILL}ros` }],
-    [/^(navigation2|Nav2)$/, { word: "NAV" }],
+    [/^navigation2$/, { word: "NAV" }],
     [/^(slam_toolbox|SLAM)$/, { word: "SLAM" }],
     [/^BehaviorTree/, { word: "BT" }],
     [/^Gazebo$/, { word: "GZ" }],
@@ -1192,12 +1152,6 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
                 text: { ko: "외부 TCP/IP·MQTT 관제 명령을 ROS 2 작업으로 변환하는 통합 컨트롤러", en: "An integrated controller turning TCP/IP and MQTT fleet commands into ROS 2 tasks" },
                 slug: "wavem-delivery-trial",
             },
-            {
-                text: {
-                    ko: "ROS 2 파라미터를 구동·센서·위치 추정·navigation2 계층으로 구조화해 노드·토픽 흐름을 시각화하는 엔지니어링 도구",
-                    en: "An engineering tool that splits ROS 2 parameters into drive, sensor, localization and navigation2 layers and draws their nodes and topics",
-                },
-            },
         ],
         items: [
             skill("ROS 2 (rclcpp · rclpy)", "ros"),
@@ -1220,10 +1174,6 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             en: "Servers that manage robot data, designed from the domain model and the API down, and the pipelines that load and check data.",
         },
         evidence: [
-            {
-                text: {
-                },
-            },
             {
                 text: { ko: "RES 관리 서버(NestJS·PostgreSQL) 및 SLAM 지도를 3D 월드로 변환하는 패키지", en: "The RES management server (NestJS, PostgreSQL) and a package that turns a SLAM map into a 3D world" },
                 slug: "res",
@@ -1294,12 +1244,6 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "단계별 아티팩트 보드, 파라미터 계층 다이어그램, 경로 노드 기반 작업 편집기",
-                    en: "A per-stage artifact board, parameter layer diagrams, and a task editor that hangs tasks on route nodes",
-                },
-            },
-            {
-                text: {
                     ko: "Qt 6 데스크톱 운영 앱: 지도·코스트맵·경로·스캔·TF 시각화, 지도 드래그로 경유지 주행 지시, 화면 조이스틱",
                     en: "A Qt 6 desktop operations app: map, costmaps, path, scan and TF on screen, waypoint drives set by dragging on the map, an on-screen joystick",
                 },
@@ -1352,9 +1296,14 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
     },
 ];
 
-export const SKILL_GROUPS: readonly SkillGroup[] = SKILL_GROUPS_ALL.map(
-    (group: SkillGroup): SkillGroup =>
-);
+/** The areas as shown: the private work's lines join them only once it is on the site (PRIVATE_WORK.visible). */
+export const SKILL_GROUPS: readonly SkillGroup[] = SKILL_GROUPS_ALL.map((group: SkillGroup): SkillGroup => {
+    const extra: readonly { readonly at: number; readonly line: SkillEvidence }[] = PRIVATE_WORK?.visible === true ? (PRIVATE_WORK.evidence[group.id] ?? []) : [];
+    if (extra.length === 0) return group;
+    const evidence: SkillEvidence[] = [...group.evidence];
+    for (const { at, line } of extra) evidence.splice(at, 0, line);
+    return { ...group, evidence };
+});
 
 /**
  * The project pages a work project links to. Each belongs to the work projects alone: it stays off the

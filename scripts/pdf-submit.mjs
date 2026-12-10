@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Every submission PDF, with the private material (src/private/, private/), in both modes (src/modes.ts, jmkang 12-10):
 //
 //   npm run pdf:submit
 //
@@ -8,23 +9,22 @@
 //   output/resume/junmo-kang-resume-robotics-ko.pdf                          robotics mode
 //
 // (The résumé's languages are RESUME_LANGS', else Korean only, as `npm run pdf:resume`.) Each is its own build
+// in a temporary folder - scripts/portfolio-pdf-private.mjs and scripts/resume-pdf.mjs, run one after the other with
 // INCLUDE_PRIVATE=true and PORTFOLIO_MODE=<mode> - removed when it is done; dist/ is never touched. The first
 // that fails stops the rest (exit code 2: a slide or a line does not fit).
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { requirePrivateFiles } from "./private-files.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MODES = ["default", "robotics"];
 
-const missing = NEEDED.filter((path) => !existsSync(join(ROOT, path)));
-if (missing.length > 0) {
-    console.error(`[pdf:submit] the private files are not here (git-ignored - is this the machine that has them?):\n  ${missing.join("\n  ")}`);
-    process.exit(1);
-}
+// The private files it needs (src/private/manifest.json `needed`); without them it stops before printing.
+requirePrivateFiles(ROOT, "pdf:submit");
 
 const steps = MODES.flatMap((mode) => [
+    { name: `portfolio, ${mode}`, script: "scripts/portfolio-pdf-private.mjs", args: ["--mode", mode] },
     { name: `résumé, ${mode}`, script: "scripts/resume-pdf.mjs", args: ["--mode", mode, "--private"] },
 ]);
 

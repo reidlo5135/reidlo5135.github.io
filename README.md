@@ -20,7 +20,7 @@ npm run pdf:submit              # 제출용 PDF(비공개 자료 포함) 두 모
 같은 내용을 두 독자에게: `default`("Product Engineer", 공개 사이트와 일반 제출용)와 `robotics`("Robotics Software Engineer", 제출용 PDF 전용). 모드마다 다른 것은 직함 · 맨 위 요약 · 기술 분야 순서와 강조 · 회사/프로젝트/사이드 프로젝트 순서 네 가지뿐이고, 모두 `src/modes.ts` 에 데이터로 있다.
 
 - `PORTFOLIO_MODE=default|robotics` (비우면 default). 사이트 페이지는 항상 default, 덱·이력서는 `astro dev`·이력서 빌드·비공개 빌드에서만 이 값을 따른다 — 공개 `npm run build` 는 무엇을 넣어도 default.
-- `INCLUDE_PRIVATE=true` (옛 이름 `BUILD_IEA_PDF=true` 도 받음): 비공개 자료(git 제외 파일)를 덱·이력서에 넣는다. `npm run pdf:submit` 만 켠다.
+- `INCLUDE_PRIVATE=true`: 비공개 자료(git 제외 파일, `src/private/` · `private/`)를 덱·이력서에 넣는다. `npm run pdf:submit`(포트폴리오 한 모드만은 `npm run pdf:private`)만 켠다. 비공개 자료가 없는 체크아웃(CI)도 그대로 빌드된다.
 - `scripts/check-public-build.mjs` 가 dist/ 에 robotics 모드·비공개 자료·이력서가 있으면 빌드를 멈춘다.
 
 ### 포트폴리오 PDF

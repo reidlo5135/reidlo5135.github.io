@@ -31,5 +31,9 @@ output/
 # the résumé photo (RESUME_PHOTO in .env.resume) - private, never committed
 entry_photo.jpg
 
+# Private material (jmkang 12-09, 12-10): never committed, read only by the private build (INCLUDE_PRIVATE=true,
+# npm run pdf:submit). /private/ holds its screens and parked site pictures; /src/private/ its data, deck pages,
+# testing block, résumé job and the build guard's word list (manifest.json). The public build works without them.
+# Rules that would name what is private are in .git/info/exclude, which is local.
 /private/
-/src/resume/private/
+/src/private/

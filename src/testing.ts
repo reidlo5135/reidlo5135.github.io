@@ -5,6 +5,8 @@
 //
 // Every number is from the audited test inventory of 12-10 (its rows named per line below) and agrees with the
 // project pages where they state it; nothing here is automated end to end, run in a public CI, or a visual
+// regression test, and the CDP checks were made by hand. The private work is not on this page: its figures are
+// for the private PDF only (src/private/deck-testing.ts, git-ignored).
 import type { Localized } from "./profile";
 
 /** One project's tests in a layer: the project, what is tested and how much; its page where there is one. */

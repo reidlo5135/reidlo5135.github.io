@@ -36,6 +36,8 @@ export const pdfName = (lang, mode = "default") => `junmo-kang-portfolio-${mode 
 export const OUTPUT = fileURLToPath(new URL("../output/portfolio/", import.meta.url));
 
 /**
+ * Where a print of the public deck (nothing private) is kept: output/portfolio/public/ - `npm run build` and `npx
+ * portfolio-pdf`. Apart from OUTPUT, where the submission PDFs (npm run pdf:submit, with the private pages) live under the
  * same names, so a later build never writes over them (12-10).
  */
 export const PUBLIC_OUTPUT = join(OUTPUT, "public");
@@ -145,7 +147,8 @@ export function findSpills() {
             }
         }
         // A curated slide's columns (CuratedSlide.astro .cs-col) shrink to the room their row leaves: what runs
-        // past a column's bottom is drawn over the blocks under the columns, still inside the panel (12-09: an
+        // past a column's bottom is drawn over the blocks under the columns, still inside the panel (12-09: a
+        // private slide's last bullet under its table, not caught above) - and the print lays such a row out taller
         // than the screen does, pushing the blocks under it into the panel's edge (12-10, the MN page's table
         // under its web line). So nothing drawn may pass a column's bottom.
         for (const column of slide.querySelectorAll(".cs-col")) {

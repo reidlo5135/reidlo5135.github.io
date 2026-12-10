@@ -19,10 +19,12 @@
 // (BUILD_RESUME) and in a private build (INCLUDE_PRIVATE). A public `astro build` with PORTFOLIO_MODE=robotics
 // still draws the default (PRINT_MODE), and scripts/check-public-build.mjs refuses a dist/ with robotics in it.
 //
-// on the deck's pages and the résumé. Only the submission scripts set it (npm run pdf:submit).
+// INCLUDE_PRIVATE=true puts the private material in (the git-ignored src/private/): the private work, on the deck's
+// pages and the résumé. Only the submission scripts set it (npm run pdf:submit). The private work's place in
+// each mode's project order is its own (src/profile.ts PRIVATE_WORK.place), so the lists below never name it.
 import type { Lang } from "./i18n";
 import type { Career, CareerProject, Localized, Skill, SkillArea, SkillGroup } from "./profile";
-import { CAREER, PROFILE, SKILL_GROUPS, careerYear } from "./profile";
+import { CAREER, PRIVATE_WORK, PROFILE, SKILL_GROUPS, careerYear } from "./profile";
 
 export type { SkillArea } from "./profile";
 
@@ -70,6 +72,7 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
         // The GUI products' finish in front, with the C++17 runtime and the C# .NET 9 · MSSQL back end carried at the
         // same weight (jmkang 12-10). Every line from src/profile.ts: RES (summary, points), Robot Runtime API
         // (summary), Mobility Networks (the trip-data ETL) and the AI area's RES evidence line. The public web's
+        // hero draws these, so no private name here.
         summary: [
             {
                 ko: "{years}, 로봇·모빌리티 제품을 화면부터 서버·로봇 런타임까지 한 흐름으로 개발합니다.",
@@ -100,6 +103,7 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
         },
         order: {
             companies: ["mxon", "mn", "wavem"],
+            projects: ["res", "robot-runtime", "ros-rcs", "ros-amr-navigation"],
             side: ["pictomaker", "ros-mqtt-bridge"],
         },
     },
@@ -142,6 +146,7 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
             // newest-first, so the robot work reads in one run.
             companies: ["mxon", "wavem", "mn"],
             // RCS is not named in the decision: it keeps its place after the named ones (after RES).
+            projects: ["robot-runtime", "ros-amr-navigation", "res", "ros-rcs", "ros-vehicle-control"],
             side: ["ros-slam-mapper", "ros-follow-navigation", "ros-teleop-twist"],
         },
     },
@@ -151,7 +156,8 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
 const ENV: Readonly<Record<string, string | undefined>> =
     (globalThis as { readonly process?: { readonly env?: Readonly<Record<string, string | undefined>> } }).process?.env ?? {};
 
-export const INCLUDE_PRIVATE: boolean = ENV.INCLUDE_PRIVATE === "true" || ENV.BUILD_IEA_PDF === "true";
+/** Whether the private material (src/private/) is in this build: INCLUDE_PRIVATE=true. */
+export const INCLUDE_PRIVATE: boolean = ENV.INCLUDE_PRIVATE === "true";
 
 /** The mode asked for (PORTFOLIO_MODE); anything else stops the build. */
 const REQUESTED: Mode = ((): Mode => {
@@ -260,9 +266,21 @@ export function companyKeyOf(career: Career): CompanyKey {
 export const companiesInOrder = (mode: Mode, career: readonly Career[]): Career[] =>
     inOrder(career, (one: Career): number => placeIn(MODE_OVERRIDES[mode].order.companies, companyKeyOf(one)));
 
+/**
+ * A mode's work projects by slug (order.projects), with the private work at its own place where this checkout has
+ * it (src/profile.ts PRIVATE_WORK.place; drawn only by a private build).
+ */
+function projectOrder(mode: Mode): readonly string[] {
+    const base: readonly string[] = MODE_OVERRIDES[mode].order.projects;
+    const slug: string | undefined = PRIVATE_WORK?.card.slug;
+    if (PRIVATE_WORK === undefined || slug === undefined) return base;
+    const at: number = PRIVATE_WORK.place[mode];
+    return [...base.slice(0, at), slug, ...base.slice(at)];
+}
+
 /** A company's projects in this mode's order. */
 export const projectsInOrder = <T extends { readonly slug?: string | undefined }>(mode: Mode, projects: readonly T[]): T[] =>
-    inOrder(projects, (one: T): number => placeIn(MODE_OVERRIDES[mode].order.projects, one.slug));
+    inOrder(projects, (one: T): number => placeIn(projectOrder(mode), one.slug));
 
 /**
  * (d) The companies and their projects in this mode's order - new objects: call it once and keep the answer
@@ -273,7 +291,7 @@ export function careerInOrder(mode: Mode, career: readonly Career[] = CAREER): C
 }
 
 /** Work projects' slugs, in this mode's order, for a project list that is not grouped by company. */
-export const projectRank = (mode: Mode, slug: string | undefined): number => placeIn(MODE_OVERRIDES[mode].order.projects, slug);
+export const projectRank = (mode: Mode, slug: string | undefined): number => placeIn(projectOrder(mode), slug);
 
 /** (d) Research & side projects in this mode's order, by their slug. */
 export const sideInOrder = <T>(mode: Mode, items: readonly T[], slugOf: (item: T) => string | undefined): T[] =>
@@ -284,6 +302,8 @@ export const sideRank = (mode: Mode, slug: string | undefined): number => placeI
 
 // The data checked once: every company once, every area once, one to four summary lines, no unknown project.
 const KNOWN_PROJECTS: ReadonlySet<string> = new Set([
+    // The private work's card is off the site (src/profile.ts PRIVATE_WORK.visible) but drawn by the private builds.
+    ...(PRIVATE_WORK?.card.slug === undefined ? [] : [PRIVATE_WORK.card.slug]),
     ...CAREER.flatMap((one: Career): readonly CareerProject[] => one.projects).flatMap((job: CareerProject): string[] => (job.slug === undefined ? [] : [job.slug])),
 ]);
 for (const career of CAREER) companyKeyOf(career);
