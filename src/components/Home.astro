@@ -7,7 +7,7 @@ import Panel from "./Panel.astro";
 import Flow from "./Flow.astro";
 import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
+import { STRINGS, homePath, monthInSeoul, projectPath, stayMonths, tenure } from "../i18n";
 import type { AiPractice, Career, CareerProject, Case, Education, Failure, FlowStep, Localized, Principle, Shot, SkillEvidence, SkillIcon, SpecLink } from "../profile";
 import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, EDUCATION, FAILURES, PRINCIPLES, PROFILE, SIDE_FLOWS, SPEC_CHAIN, STAGE_LABEL, TROUBLESHOOTING, iconStack, shotSrc, shotsOf, stackIcon } from "../profile";
 import type { ModeSkillGroup } from "../modes";
@@ -43,7 +43,7 @@ const dotted = (month: string): string => month.replace("-", ".");
 const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
     career,
     when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)}`,
-    length: tenure(lang, monthsBetween(career.start, career.end ?? thisMonth)),
+    length: tenure(lang, stayMonths(career.start, career.end, career.startDay, new Date())),
 }));
 ---
 
@@ -75,7 +75,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                 </div>
                                 <p class="label tenure">
                                     {when}
-                                    <span data-since={career.end === undefined ? career.start : undefined}>{length}</span>
+                                    <span data-since={career.end === undefined ? career.start : undefined} data-since-day={career.end === undefined ? career.startDay : undefined}>{length}</span>
                                 </p>
                             </header>
                             <p class="company-summary">{career.summary[lang]}</p>
@@ -522,14 +522,14 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
 
 <script>
     import type { Lang } from "../i18n";
-    import { monthInSeoul, monthsBetween, tenure } from "../i18n";
+    import { stayMonths, tenure } from "../i18n";
 
     // A stay that hasn't ended: count its length again from today, not from the day the site was built.
     const lang: Lang = document.documentElement.lang === "en" ? "en" : "ko";
-    const today: string = monthInSeoul(new Date());
+    const now: Date = new Date();
     for (const span of document.querySelectorAll<HTMLElement>("[data-since]")) {
         if (span.dataset.since !== undefined) {
-            span.textContent = tenure(lang, monthsBetween(span.dataset.since, today));
+            span.textContent = tenure(lang, stayMonths(span.dataset.since, undefined, span.dataset.sinceDay, now));
         }
     }
 

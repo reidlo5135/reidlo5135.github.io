@@ -18,7 +18,7 @@ import WithheldCover from "./WithheldCover.astro";
 import CuratedSlide from "./deck/CuratedSlide.astro";
 import type { Picture } from "./deck/DeckBlock.astro";
 import type { Lang } from "../i18n";
-import { STRINGS, homePath, monthInSeoul, monthsBetween, tenure } from "../i18n";
+import { STRINGS, homePath, monthInSeoul, stayMonths, tenure } from "../i18n";
 import type { Career, CareerProject, Link, Localized, Shot, SkillIcon, StackLayer } from "../profile";
 import { LINKS, NDA_NOTE, PROFILE, STACK_AREAS, bornAndYear, orderedStack, shotSrc, shotsOf, stackIcon } from "../profile";
 import type { Mode } from "../modes";
@@ -108,7 +108,7 @@ const summaries: readonly { readonly at: number; readonly title: string }[] = sl
 
 const stay = (company: Career) => ({
     when: `${dotted(company.start)} – ${company.end === undefined ? t.present : dotted(company.end)}`,
-    length: tenure(lang, monthsBetween(company.start, company.end ?? thisMonth)),
+    length: tenure(lang, stayMonths(company.start, company.end, company.startDay, new Date())),
 });
 
 /** The label at the top left of a slide: where it is in the deck. */
