@@ -9,17 +9,29 @@
 // The pages flow - two or three - and break only between rows: each row (a section's first entry with its
 // name, a company's heading with its first job, any later entry) stays whole. The foot of every page carries
 // the name, the title and the page number. Every line is text, so it can be selected and searched.
+//
+// The mode (src/modes.ts PRINT_MODE, from PORTFOLIO_MODE) gives the title, the summary, the skill areas' order
+// and names (and the chips set first and in bold), and the order of the companies, jobs and side projects. A
+//
+// The snapshot the tenure is counted to: RESUME_AS_OF=YYYY-MM (default: this month in Seoul) - the career's
+// year in the summary and headline, the current company's length and the total. RESUME_ROLE_OVERRIDE (no
+// default) replaces the current company's role line; unset, the role is the one in src/profile.ts CAREER.
+//
+// Text a recruiting system extracts reads plainly: tools joined by ", ", the side projects' kind set off by " | ",
+// and the icons (links, the page arrow) drawn and aria-hidden, never characters.
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
 import type { Lang } from "../i18n";
 import { STRINGS, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
 import type { Career, CareerProject, Localized } from "../profile";
 import { CAREER, LINKS, PROFILE, careerMonths, careerYear } from "../profile";
+import type { Mode } from "../modes";
+import { COMPANY_NAMES, INCLUDE_PRIVATE, PRINT_MODE, careerInOrder, emphasizedFirst, isEmphasized, overridesOf, sideInOrder, summaryOf, titleOf } from "../modes";
 import { slugOf } from "../projects";
 import ResumeCompany from "./ResumeCompany.astro";
 import type { Job } from "./ResumeCompany.astro";
 import { RESUME } from "./data";
-import type { ResumeProject, SideEntry, SkillArea, SkillRow } from "./schema";
+import type { PrivateJob, ResumeProject, SideEntry, SkillArea, SkillRow } from "./schema";
 import type { Piece } from "./text";
 import { marked } from "./text";
 import "./resume.css";
@@ -32,6 +44,13 @@ export async function getStaticPaths() {
 
 const lang: Lang = Astro.params.lang as Lang;
 const t = STRINGS[lang];
+/** This build's mode (src/modes.ts). */
+const mode: Mode = PRINT_MODE;
+const title: string = titleOf(mode, lang);
+
+/**
+ */
+const ieaJob: PrivateJob | undefined = INCLUDE_PRIVATE ? Object.values(privateFiles)[0]?.job : undefined;
 const SITE: string = "https://reidlo5135.github.io";
 
 type Word = "skills" | "experience" | "side" | "education" | "awards" | "languages" | "certificates" | "page" | "total" | "personal" | "work";
@@ -69,7 +88,7 @@ const pages: CollectionEntry<"projects">[] = await getCollection("projects");
 /** The project's page in this language where it has one, else the Korean one. */
 function pageOf(slug: string): CollectionEntry<"projects"> | undefined {
     const find = (language: Lang): CollectionEntry<"projects"> | undefined =>
-        pages.find((page: CollectionEntry<"projects">): boolean => page.id.startsWith(`${language}/`) && slugOf(page) === slug);
+        pages.find((page: CollectionEntry<"projects">): boolean => page.id.startsWith(`${language}/`) && slugOf(page) === slug && page.data.draft !== true);
     return find(lang) ?? find("ko");
 }
 /** That page's address on the live site. */
@@ -78,20 +97,41 @@ function urlOf(slug: string): string | undefined {
     return page === undefined ? undefined : `${SITE}${projectPath(page.id.startsWith("en/") ? "en" : "ko", slug)}`;
 }
 
+/** The build's environment (Node), read as src/modes.ts reads it: the project has no Node types. */
+const ENV: Readonly<Record<string, string | undefined>> =
+    (globalThis as { readonly process?: { readonly env?: Readonly<Record<string, string | undefined>> } }).process?.env ?? {};
+/** The month the résumé is told as of (RESUME_AS_OF, "YYYY-MM"), else this month in Seoul. */
+const thisMonth: string = ((): string => {
+    const raw: string = (ENV.RESUME_AS_OF ?? "").trim();
+    if (raw === "") return monthInSeoul(new Date());
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(raw)) throw new Error(`resume: RESUME_AS_OF="${raw}" - a month as YYYY-MM`);
+    const first: string = CAREER.map((one: Career): string => one.start).sort()[0] ?? raw;
+    if (raw < first) throw new Error(`resume: RESUME_AS_OF=${raw} is before the career starts (${first})`);
+    return raw;
+})();
+/** The current company's role as asked (RESUME_ROLE_OVERRIDE), or undefined: then CAREER's. */
+const roleOverride: string | undefined = ((ENV.RESUME_ROLE_OVERRIDE ?? "").trim() || undefined);
+
 const dotted = (month: string): string => month.replaceAll("-", ".");
 const github: string = LINKS.find((link) => link.icon === "github")?.href ?? `https://github.com/${PROFILE.handle}`;
 const bare = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
-const thisMonth: string = monthInSeoul(new Date());
 const fillIn = (text: string): string => text.replaceAll("{name}", PROFILE.name[lang]).replaceAll("{years}", careerYear(lang, thisMonth));
 const emphasis: string[] = RESUME.emphasis.map(fillIn);
 const strongOf = (text: string): Piece[] => marked(text, emphasis);
 
+interface Skills {
+    readonly label: string;
+    readonly items: readonly { readonly name: string; readonly emphasized: boolean }[];
+}
 const byArea: Map<SkillArea, SkillRow> = new Map(RESUME.skills.map((row: SkillRow): [SkillArea, SkillRow] => [row.area, row]));
-const skills: SkillRow[] = RESUME.skillOrder.map((area: SkillArea): SkillRow => {
+const skills: Skills[] = overridesOf(mode).skills.order.map((area: SkillArea): Skills => {
     const row: SkillRow | undefined = byArea.get(area);
     if (row === undefined) throw new Error(`resume: no skills row "${area}"`);
-    return row;
+    return {
+        label: overridesOf(mode).skills.titles[area],
+        items: emphasizedFirst(mode, area, row.items, (item: string): string => item).map((name: string) => ({ name, emphasized: isEmphasized(mode, area, name) })),
+    };
 });
 
 interface Company {
@@ -99,13 +139,40 @@ interface Company {
     readonly when: string;
     readonly jobs: readonly Job[];
 }
-const entryOf: Map<string, ResumeProject> = new Map(RESUME.projects.map((entry: ResumeProject): [string, ResumeProject] => [entry.slug, entry]));
-const jobsOf = (career: Career): Job[] =>
-    career.projects.flatMap((project: CareerProject): Job[] => {
-        const entry: ResumeProject | undefined = project.slug === undefined ? undefined : entryOf.get(project.slug);
-        return entry === undefined || project.slug === undefined ? [] : [{ project, lines: entry.bullets, url: urlOf(project.slug) }];
+const entries: readonly ResumeProject[] = [
+    ...RESUME.projects,
+    ...(ieaJob?.project.slug === undefined ? [] : [{ slug: ieaJob.project.slug, bullets: ieaJob.bullets }]),
+];
+const entryOf: Map<string, ResumeProject> = new Map(entries.map((entry: ResumeProject): [string, ResumeProject] => [entry.slug, entry]));
+/** A job told inside another's entry (merged): the slug of the entry that tells it. */
+const tellerOf: Map<string, string> = new Map(
+    entries.flatMap((entry: ResumeProject): [string, string][] => (entry.merged?.slugs ?? []).map((slug: string): [string, string] => [slug, entry.slug])),
+);
+const career: readonly Career[] = careerInOrder(
+    mode,
+    CAREER.map((one: Career): Career => {
+        const withIea: Career = ieaJob !== undefined && one.company.en === COMPANY_NAMES.mxon ? { ...one, projects: [ieaJob.project, ...one.projects] } : one;
+        // RESUME_ROLE_OVERRIDE: the current company (no end) only.
+        return roleOverride !== undefined && withIea.end === undefined ? { ...withIea, role: { ko: roleOverride, en: roleOverride } } : withIea;
+    }),
+);
+/** A company's jobs: each entry once, where its first job stands (a merged entry under its own title, period and tools). */
+const jobsOf = (career: Career): Job[] => {
+    const done: Set<string> = new Set();
+    return career.projects.flatMap((project: CareerProject): Job[] => {
+        if (project.slug === undefined) return [];
+        const slug: string = tellerOf.get(project.slug) ?? project.slug;
+        const entry: ResumeProject | undefined = entryOf.get(slug);
+        if (entry === undefined || done.has(slug)) return [];
+        done.add(slug);
+        const told: CareerProject =
+            entry.merged === undefined
+                ? project
+                : { ...project, title: entry.merged.title, period: entry.merged.period, stack: entry.merged.stack };
+        return [{ project: told, lines: entry.bullets, url: urlOf(slug) }];
     });
-const companies: Company[] = CAREER.map(
+};
+const companies: Company[] = career.map(
     (career: Career): Company => ({
         career,
         when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)} · ${tenure(lang, monthsBetween(career.start, career.end ?? thisMonth))}`,
@@ -121,15 +188,15 @@ interface Side {
     readonly url: string | undefined;
     readonly repo: string | undefined;
 }
-const side: Side[] = RESUME.side.map((entry: SideEntry): Side => {
+const side: Side[] = sideInOrder(mode, RESUME.side, (entry: SideEntry): string => entry.slug).map((entry: SideEntry): Side => {
     const page: CollectionEntry<"projects"> | undefined = pageOf(entry.slug);
     if (page === undefined) throw new Error(`resume: no project page "${entry.slug}"`);
-    // "개인 프로젝트 · ROS 2 Humble · C++17": the kind, then the first tools of its card.
+    // "개인 프로젝트 | ROS 2 Humble, C++17, rclcpp": the kind, then the first tools of its card.
     const tools: string[] = (page.data.core ?? page.data.stack).slice(0, 3);
     return {
         title: page.data.title,
         when: dotted(page.data.period),
-        sub: [page.data.kind === "personal" ? words.personal : words.work, ...tools].join(" · "),
+        sub: `${page.data.kind === "personal" ? words.personal : words.work} | ${tools.join(", ")}`,
         lines: entry.lines,
         url: urlOf(entry.slug),
         repo: page.data.repo?.href ?? page.data.links.find((link: { readonly href: string }): boolean => link.href.startsWith("https://github.com/"))?.href,
@@ -138,7 +205,7 @@ const side: Side[] = RESUME.side.map((entry: SideEntry): Side => {
 
 // The foot of every page (an @page margin box can only hold text given in CSS).
 const quoted = (text: string): string => `"${text.replace(/["\\]/g, "\\$&")}"`;
-const footer: string = `@page { @bottom-left { content: ${quoted(`${PROFILE.name[lang]} · ${RESUME.title[lang]}`)}; } }`;
+const footer: string = `@page { @bottom-left { content: ${quoted(`${PROFILE.name[lang]} · ${title}`)}; } }`;
 
 /** The private sections, in the order they print; scripts/resume-pdf.mjs fills or removes each. */
 const optional: readonly { key: "education" | "awards" | "languages" | "certificates"; title: string }[] = [
@@ -150,12 +217,12 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
 ---
 
 <!doctype html>
-<html lang={lang} data-resume>
+<html lang={lang} data-resume data-mode={mode} data-private={INCLUDE_PRIVATE ? "" : undefined}>
     <head>
         <meta charset="utf-8" />
         <meta name="robots" content="noindex, nofollow" />
         <meta name="viewport" content="width=device-width" />
-        <title>{`${PROFILE.name[lang]} — ${RESUME.title[lang]}`}</title>
+        <title>{`${PROFILE.name[lang]} — ${title}`}</title>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
         <style set:html={footer}></style>
     </head>
@@ -164,7 +231,7 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
             <header class="head">
                 <div class="who">
                     <h1>{PROFILE.name[lang]}</h1>
-                    <p class="title">{RESUME.title[lang]}</p>
+                    <p class="title">{title}</p>
                     <p class="info" data-private-line="about">
                         <span data-private="birth"></span>
                         <span data-private="location"></span>
@@ -203,19 +270,19 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
 
             <section class="intro">
                 <p class="headline">{fillIn(RESUME.headline[lang])}</p>
-                <p class="summary">{fillIn(RESUME.summary[lang])}</p>
+                <p class="summary">{summaryOf(mode, lang, thisMonth).join(" ")}</p>
             </section>
 
             <section class="part skills">
                 {
-                    skills.map((row: SkillRow, index: number) => (
+                    skills.map((row: Skills, index: number) => (
                         <div class="row">
                             {index === 0 ? <h2>{words.skills}</h2> : <span />}
                             <div class="skill-group">
-                                <h3>{row.label[lang]}</h3>
+                                <h3>{row.label}</h3>
                                 <ul class="chips">
-                                    {row.items.map((item: string) => (
-                                        <li>{item}</li>
+                                    {row.items.map((item) => (
+                                        <li class:list={{ em: item.emphasized }}>{item.name}</li>
                                     ))}
                                 </ul>
                             </div>
@@ -248,14 +315,16 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
                             {index === 0 ? <h2>{words.side}</h2> : <span />}
                             <article class="entry">
                                 <div class="entry-head">
-                                    <h4>{item.title}</h4>
+                                    <h4>
+                                        {item.title}
+                                        {item.url !== undefined && " "}
+                                        {item.url !== undefined && <a class="deep" href={item.url}>Portfolio</a>}
+                                        {item.repo !== undefined && " "}
+                                        {item.repo !== undefined && <a class="deep" href={item.repo}>GitHub</a>}
+                                    </h4>
                                     <span class="when">{item.when}</span>
                                 </div>
                                 <p class="sub">{item.sub}</p>
-                                <p class="refs">
-                                    {item.url !== undefined && <a href={item.url}>Portfolio</a>}
-                                    {item.repo !== undefined && <a href={item.repo}>GitHub</a>}
-                                </p>
                                 <ul class="lines">
                                     {item.lines.map((line: Localized) => (
                                         <li>{strongOf(line[lang]).map((piece: Piece) => (piece.strong ? <strong>{piece.text}</strong> : piece.text))}</li>

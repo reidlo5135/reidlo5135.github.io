@@ -2,6 +2,9 @@
 // One company on the résumé, as rows of the experience section: its heading (name, dates and length, role)
 // rides with its first job - and, for the first company, the section's name and the total length too - so a
 // page never ends on a heading. Each job: its title with the page link, its period, its tools and its lines.
+//
+// Read by machines too (a recruiting system's text extraction): the link's arrow is a drawn icon, not a
+// character, so the text says just "상세"; the tools are separated by ", ", never by a sign that may drop out.
 import type { Lang } from "../i18n";
 import type { Career, CareerProject, Localized } from "../profile";
 import type { Piece } from "./text";
@@ -49,15 +52,19 @@ const { lang, career, when, jobs, emphasis, pageWord, heading, total }: Props = 
                     <div class="entry-head">
                         <h4>
                             {job.project.title[lang]}
+                            {job.url !== undefined && " "}
                             {job.url !== undefined && (
                                 <a class="deep" href={job.url}>
-                                    {pageWord} ↗
+                                    {pageWord}
+                                    <svg viewBox="0 0 12 12" aria-hidden="true">
+                                        <path d="M4.5 2.5h5v5M9.5 2.5 3 9" />
+                                    </svg>
                                 </a>
                             )}
                         </h4>
                         {job.project.period !== undefined && <span class="when">{job.project.period}</span>}
                     </div>
-                    <p class="sub">{job.project.stack.join(" · ")}</p>
+                    <p class="sub">{job.project.stack.join(", ")}</p>
                     <ul class="lines">
                         {job.lines.map((line: Localized) => (
                             <li>{marked(line[lang], emphasis).map((piece: Piece) => (piece.strong ? <strong>{piece.text}</strong> : piece.text))}</li>
