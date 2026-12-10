@@ -7,8 +7,9 @@
 import type { Lang } from "../../i18n";
 import type { Block, ImageSrc, Tone } from "../../data/pdf-deck";
 import { imageKey } from "../../data/pdf-deck";
-import type { Localized, Skill, SkillGroup } from "../../profile";
-import { SKILL_GROUPS } from "../../profile";
+import type { Localized } from "../../profile";
+import type { ModeSkillGroup } from "../../modes";
+import { PRINT_MODE, skillGroupsFor } from "../../modes";
 import KeyframeStrip from "./KeyframeStrip.astro";
 import type { Keyframe } from "./KeyframeStrip.astro";
 import UiShowcase from "./UiShowcase.astro";
@@ -243,12 +244,12 @@ if (block.kind === "webRef" && web === undefined) throw new Error(`pdf-deck: no 
 {
     block.kind === "skills" && (
         <ul class="b-skills">
-            {SKILL_GROUPS.map((group: SkillGroup) => (
+            {skillGroupsFor(PRINT_MODE).map((group: ModeSkillGroup) => (
                 <li class="b-skill-row">
                     <strong>{group.title}</strong>
                     <ul class="b-tiles">
-                        {group.items.map((item: Skill) => (
-                            <li>
+                        {group.items.map((item: ModeSkillGroup["items"][number]) => (
+                            <li class:list={{ em: item.emphasized }}>
                                 {"tile" in item.icon ? (
                                     <img class="tile" src={item.icon.tile} alt="" width="34" height="34" />
                                 ) : "logo" in item.icon ? (
@@ -610,8 +611,9 @@ if (block.kind === "webRef" && web === undefined) throw new Error(`pdf-deck: no 
 
     .b-skill-row {
         display: grid;
-        grid-template-columns: 170px minmax(0, 1fr);
-        gap: 18px;
+        /* Wide enough for the longest area name on one line ("Robotics & Embedded"). */
+        grid-template-columns: 186px minmax(0, 1fr);
+        gap: 16px;
         align-items: center;
         padding: 10px 16px;
         border: 1px solid var(--border);
@@ -621,7 +623,8 @@ if (block.kind === "webRef" && web === undefined) throw new Error(`pdf-deck: no 
 
     .b-skill-row > strong {
         color: var(--brand);
-        font-size: 18px;
+        font-size: 17px;
+        white-space: nowrap;
     }
 
     .b-tiles {
@@ -669,5 +672,10 @@ if (block.kind === "webRef" && web === undefined) throw new Error(`pdf-deck: no 
         color: var(--text);
         font-size: 16px;
         white-space: nowrap;
+    }
+
+    /* A tool the mode emphasizes (src/modes.ts skills.emphasis): set first in its row, and in bold. */
+    .b-tiles .em .name {
+        font-weight: 700;
     }
 </style>

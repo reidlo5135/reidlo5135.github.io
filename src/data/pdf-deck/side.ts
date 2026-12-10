@@ -23,6 +23,7 @@ export const slides: GroupSlides = {
                     // 6개 · 63개), "결정 기록" (스캔마다 반응하는 국소 추종; 비용순 탐욕 배정으로 ID 잇기; _core 분리),
                     // "추종 제어와 안전 장치" (the six-row table: 0.18 m/s, 0.22 m among them).
                     {
+                        slug: "ros-follow-navigation",
                         tag: { ko: "2026.07 · C++17 · ROS 2 Humble · 단독", en: "2026.07 · C++17 · ROS 2 Humble · solo" },
                         title: { ko: "ros-follow-navigation — LaserScan 하나로 하는 물체 추종", en: "ros-follow-navigation — object following on one LaserScan" },
                         body: {
@@ -34,6 +35,7 @@ export const slides: GroupSlides = {
                     // "무엇을 위한 패키지인가" (SlamMapper 1,621줄), "결정 기록" (AMR 0.14.4 기준선 고정),
                     // "키프레임과 루프 클로저" (거짓 루프 방지 우선), "포즈 그래프 최적화와 다시 그리기" (반복 완화 20번).
                     {
+                        slug: "ros-slam-mapper",
                         tag: { ko: "2026.04 · C++17 · ROS 2 Humble · 단독", en: "2026.04 · C++17 · ROS 2 Humble · solo" },
                         title: { ko: "ros-slam-mapper — 외부 SLAM 라이브러리 없는 2D LiDAR SLAM", en: "ros-slam-mapper — 2D LiDAR SLAM with no SLAM library" },
                         body: {
@@ -45,6 +47,7 @@ export const slides: GroupSlides = {
                     // the opening paragraphs (rclc, micro-ROS, pthread), "무엇을 위한 패키지인가" (three threads),
                     // "범위와 제약" (isatty).
                     {
+                        slug: "ros-teleop-twist",
                         tag: { ko: "2026.03 · C · rclc · 단독", en: "2026.03 · C · rclc · solo" },
                         title: { ko: "ros-teleop-twist — 순수 C로 짠 키보드 원격 조종", en: "ros-teleop-twist — keyboard teleop in plain C" },
                         body: {
@@ -61,6 +64,7 @@ export const slides: GroupSlides = {
                     // src/content/projects/ko/ros-mqtt-bridge.md: frontmatter (period 2026-04, kpis 1,000줄 · 19개),
                     // "무엇을 위한 패키지인가" (2초마다 스캔, CDR 바이트, base64 JSON 봉투), "결정 기록".
                     {
+                        slug: "ros-mqtt-bridge",
                         tag: { ko: "2026.04 · Python · rclpy · MQTT 3.1.1 · 단독", en: "2026.04 · Python · rclpy · MQTT 3.1.1 · solo" },
                         title: { ko: "ros-mqtt-bridge — ROS 그래프를 탐색해 MQTT와 잇는 동적 브리지", en: "ros-mqtt-bridge — a dynamic bridge that finds the ROS graph and joins it to MQTT" },
                         body: {
@@ -71,6 +75,7 @@ export const slides: GroupSlides = {
                     // src/content/projects/ko/pictomaker.md: frontmatter (period 2022-03 ~ 2022-11, role, summary 입선,
                     // kpis 2,803줄 · 15개 · 3곳), "한눈에 보는 구조" (jar 하나, STATELESS JWT, AWS RDS · S3).
                     {
+                        slug: "pictomaker",
                         tag: { ko: "2022.03 – 11 · Java · Spring Boot · 3인 팀 백엔드 단독", en: "2022.03 – 11 · Java · Spring Boot · back end alone in a team of three" },
                         title: { ko: "picTOMaker — 몸 동작으로 픽토그램을 만드는 웹 서비스", en: "picTOMaker — a web service that turns a pose into a pictogram" },
                         body: {

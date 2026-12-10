@@ -8,9 +8,13 @@
 //   - dist/.prerender, Astro's server-side leftover of a build that failed half way;
 //   - .env.resume (the contact details), the photo (entry_photo.jpg) or output/ tracked by git.
 //
-// fails if any of it reached dist/ or git:
+// pdf:submit, jmkang 12-09); the build fails if any of it reached dist/ or git:
 //
-//   - its screens (private/) tracked by git.
+//     its bookmarks or links;
+//
+// The public site is the default mode (src/modes.ts, jmkang 12-10); the robotics mode is for submission PDFs
+// only. The build fails if dist/ has any of it: a page marked data-mode="robotics" (the deck's and the
+// résumé's root), or the robotics title ("Robotics Software Engineer") in any text file or PDF.
 //
 //   node scripts/check-public-build.mjs [folder]   checks another folder instead of dist/ (to test the check)
 import { execFileSync } from "node:child_process";
@@ -22,6 +26,13 @@ import { inflateSync } from "node:zlib";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DIST = process.argv[2] === undefined ? join(ROOT, "dist") : resolve(process.cwd(), process.argv[2]);
+/**
+ * The attributes the private pages carry: the résumé's root and its private fields (src/resume/ResumePage.astro),
+ */
+/** The robotics mode's title - src/modes.ts MODE_OVERRIDES.robotics.title (which checks that the two agree). */
+const ROBOTICS_TITLE = "Robotics Software Engineer";
+/** The robotics mode, by its mark or its title. */
+const ROBOTICS = [/data-mode\s*=\s*["']?robotics\b/i, new RegExp(ROBOTICS_TITLE, "i")];
 const TEXT = /\.(html|js|mjs|css|json|xml|txt|webmanifest|svg|md)$/;
 
 const problems = [];
@@ -71,6 +82,7 @@ async function walk(folder) {
         else if (entry.name.endsWith(".pdf")) text = pdfStrings(await readFile(path));
         if (text === undefined) continue;
         for (const mark of MARKS) if (text.includes(mark)) problems.push(`${name}: carries a private page's mark (${mark})`);
+        for (const sign of ROBOTICS) if (sign.test(text)) problems.push(`${name}: the robotics mode in the public site (${sign})`);
     }
 }
 
@@ -81,9 +93,15 @@ if (!existsSync(DIST)) {
 await walk(DIST);
 if (existsSync(join(DIST, ".prerender"))) problems.push(".prerender: a half-finished build's server files");
 
+// The private files git must never hold (.gitignore lists them; a file tracked before that line keeps being
+// tracked, so it is checked here too).
+// index (the files stay on disk), a warning; then move them into LOCAL_ONLY. The site never draws them (draft).
 try {
-    const tracked = execFileSync("git", ["ls-files", "--", ".env.resume", "entry_photo.jpg", "output", "private"], { cwd: ROOT, encoding: "utf8" }).trim();
+    const tracked = execFileSync("git", ["ls-files", "--", ...LOCAL_ONLY], { cwd: ROOT, encoding: "utf8" }).trim();
     for (const file of tracked.split("\n").filter(Boolean)) problems.push(`${file}: tracked by git - it must stay local`);
+    const pending = execFileSync("git", ["ls-files", "--", ...UNTRACK_PENDING], { cwd: ROOT, encoding: "utf8" }).trim();
+    for (const file of pending.split("\n").filter(Boolean))
+        console.warn(`[public-build] ${file}: still tracked by git though .gitignore lists it - git rm --cached ${file}`);
 } catch {
     console.warn("[public-build] git not available: tracked files not checked.");
 }

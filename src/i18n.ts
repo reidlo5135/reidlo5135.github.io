@@ -45,6 +45,8 @@ interface Strings {
     readonly specPrinciples: string;
     readonly aiCollab: string;
     readonly failures: string;
+    /** How I work's testing part (jmkang 12-10): the four layers, src/testing.ts. */
+    readonly testing: string;
     /** A failure card's three steps. */
     readonly whatFailed: string;
     readonly lesson: string;
@@ -113,6 +115,7 @@ export const STRINGS: Record<Lang, Strings> = {
         specPrinciples: "명세·원칙",
         aiCollab: "AI 협업",
         failures: "실패와 개선",
+        testing: "테스트",
         whatFailed: "실패",
         lesson: "교훈",
         improvement: "개선",
@@ -138,7 +141,7 @@ export const STRINGS: Record<Lang, Strings> = {
         aiWorkflow: "대신 택한 작업 방식",
     },
     en: {
-        title: "Junmo Kang — Robotics Product Engineer",
+        title: "Junmo Kang — Product Engineer",
         greeting: "From robot control to operator UI, I design it all as one system",
         about: "About",
         career: "Work experience",
@@ -175,6 +178,7 @@ export const STRINGS: Record<Lang, Strings> = {
         specPrinciples: "Spec & principles",
         aiCollab: "Working with AI",
         failures: "Failures and fixes",
+        testing: "Testing",
         whatFailed: "Failed",
         lesson: "Lesson",
         improvement: "Changed",

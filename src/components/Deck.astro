@@ -6,6 +6,8 @@
 // sky; only the diagrams sit on light cards. The cards come from src/profile.ts, the reading slides from
 // src/data/pdf-deck/*.ts.
 //
+// at all. The mode (src/modes.ts PRINT_MODE, from PORTFOLIO_MODE) gives the title, the cover's summary, the
+// skills' order and the order of the companies and projects; the public build is always the default mode.
 //
 // scripts/portfolio-pdf.mjs prints this page to the PDF (`npx portfolio-pdf`, the build, the dev
 // server's download); it opens in a browser too, as a preview of the slides. It is not linked from the site.
@@ -18,7 +20,9 @@ import type { Picture } from "./deck/DeckBlock.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, tenure } from "../i18n";
 import type { Career, CareerProject, Link, Localized, Shot, SkillIcon, StackLayer } from "../profile";
-import { INTRO, LINKS, NDA_NOTE, PROFILE, STACK_AREAS, bornAndYear, orderedStack, shotSrc, shotsOf, stackIcon } from "../profile";
+import { LINKS, NDA_NOTE, PROFILE, STACK_AREAS, bornAndYear, orderedStack, shotSrc, shotsOf, stackIcon } from "../profile";
+import type { Mode } from "../modes";
+import { PRINT_MODE, summaryOf, titleOf } from "../modes";
 import type { WorkPage } from "../projects";
 import { workPagesIn } from "../projects";
 import type { CuratedPage, DeckPage, ImageSrc } from "../data/pdf-deck";
@@ -40,6 +44,9 @@ const thisMonth: string = monthInSeoul(new Date());
 /** "2023-02" → "2023.02". */
 const dotted = (month: string): string => month.replace("-", ".");
 const homeUrl: string = absolute(homePath(lang));
+/** This build's mode (src/modes.ts): the public build's is always the default. */
+const mode: Mode = PRINT_MODE;
+const title: string = titleOf(mode, lang);
 
 const words = {
     ko: {
@@ -65,8 +72,8 @@ const words = {
 }[lang];
 
 /** The slides, in order (src/data/pdf-deck.ts PAGE_MAP for this build); a slide's number is its place, from 1. */
-const slides: readonly DeckPage[] = deckPages(IEA_PDF);
-const career: readonly Career[] = deckCareer(IEA_PDF);
+const slides: readonly DeckPage[] = deckPages(IEA_PDF, mode);
+const career: readonly Career[] = deckCareer(IEA_PDF, mode);
 const total: number = slides.length;
 const anchor = (number: number): string => `slide-${number}`;
 const numberOf = (test: (slide: DeckPage) => boolean): number => slides.findIndex(test) + 1;
@@ -184,7 +191,7 @@ const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? 
 ---
 
 <!doctype html>
-<html lang={lang} data-site={site.href}>
+<html lang={lang} data-site={site.href} data-mode={mode} data-private={IEA_PDF ? "" : undefined}>
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=1920" />
@@ -206,7 +213,7 @@ const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? 
                                 {headOf(slide).rest !== "" && <span class="rest">· {headOf(slide).rest}</span>}
                             </div>
                             <span class="label">
-                                {PROFILE.name[lang]} · {PROFILE.role[lang]}
+                                {PROFILE.name[lang]} · {title}
                             </span>
                         </header>
 
@@ -221,7 +228,7 @@ const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? 
                                             ))}
                                         </p>
                                         <div class="intro">
-                                            {INTRO[lang].map((line: string) => (
+                                            {summaryOf(mode, lang, thisMonth).map((line: string) => (
                                                 <p>{line}</p>
                                             ))}
                                         </div>
@@ -230,7 +237,7 @@ const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? 
                                         <div class="who-head">
                                             <div class="who-name">
                                                 <h2>{PROFILE.name[lang]}</h2>
-                                                <p class="role">{PROFILE.role[lang]}</p>
+                                                <p class="role">{title}</p>
                                                 <p class="label">
                                                     {bornAndYear(lang, thisMonth)} · {PROFILE.location[lang]}
                                                 </p>

@@ -8,10 +8,14 @@ import Flow from "./Flow.astro";
 import Thumb from "./Thumb.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
-import type { AiPractice, Career, CareerProject, Case, Education, Failure, FlowStep, Localized, Principle, Shot, Skill, SkillEvidence, SkillGroup, SkillIcon, SpecLink } from "../profile";
-import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, EDUCATION, FAILURES, INTRO, PRINCIPLES, PROFILE, SIDE_FLOWS, SKILL_GROUPS, SPEC_CHAIN, STAGE_LABEL, TROUBLESHOOTING, iconStack, shotSrc, shotsOf, stackIcon } from "../profile";
+import type { AiPractice, Career, CareerProject, Case, Education, Failure, FlowStep, Localized, Principle, Shot, SkillEvidence, SkillIcon, SpecLink } from "../profile";
+import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, EDUCATION, FAILURES, PRINCIPLES, PROFILE, SIDE_FLOWS, SPEC_CHAIN, STAGE_LABEL, TROUBLESHOOTING, iconStack, shotSrc, shotsOf, stackIcon } from "../profile";
+import type { ModeSkillGroup } from "../modes";
+import { WEB_MODE, careerInOrder, sideInOrder, skillGroupsFor, summaryOf } from "../modes";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
+import type { TestingItem, TestingLayer } from "../testing";
+import { TESTING_INTRO, TESTING_LAYERS } from "../testing";
 
 interface Props {
     readonly lang: Lang;
@@ -20,15 +24,23 @@ interface Props {
 const { lang }: Props = Astro.props;
 const t = STRINGS[lang];
 // A project a work project owns stays off the research & side projects; with none left the panel goes.
-const sideProjects: CollectionEntry<"projects">[] = await sideProjectsIn(lang);
+// The site is always the default mode (src/modes.ts WEB_MODE): its summary, skills' order and projects' order.
+const sideProjects: CollectionEntry<"projects">[] = sideInOrder(WEB_MODE, await sideProjectsIn(lang), slugOf);
 // Every work project's page, in this language or else in Korean.
 const pageOf = await workPagesIn(lang);
+/** A testing line with its compiler flags ("-Wall -Wextra -Wpedantic") kept on one line: a browser breaks after a hyphen. */
+interface LinePart {
+    readonly text: string;
+    readonly flags: boolean;
+}
+const withFlags = (line: string): LinePart[] =>
+    line.split(/(-W\w+(?: -W\w+)*)/).map((text: string, index: number) => ({ text, flags: index % 2 === 1 }));
 // The length of a stay that hasn't ended is counted at build time here, then again in the browser (the
 // script below), so the live site doesn't go stale between deploys.
 const thisMonth: string = monthInSeoul(new Date());
 /** "2023-02" → "2023.02". */
 const dotted = (month: string): string => month.replace("-", ".");
-const stays = CAREER.map((career: Career) => ({
+const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
     career,
     when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)}`,
     length: tenure(lang, monthsBetween(career.start, career.end ?? thisMonth)),
@@ -44,7 +56,7 @@ const stays = CAREER.map((career: Career) => ({
                     <p class="label eyebrow">{PROFILE.eyebrow}</p>
                     <h1>{t.greeting.split(", ").map((part: string, index: number, all: readonly string[]) => <span class="line">{index < all.length - 1 ? `${part},` : part}</span>)}</h1>
                 </header>
-                {INTRO[lang].map((line: string) => <p class="intro">{line}</p>)}
+                {summaryOf(WEB_MODE, lang, thisMonth).map((line: string) => <p class="intro">{line}</p>)}
             </div>
             <Showcase lang={lang} />
         </div>
@@ -240,9 +252,9 @@ const stays = CAREER.map((career: Career) => ({
     }
 
     {
-        (SPEC_CHAIN !== undefined || PRINCIPLES.length > 0 || AI_PRACTICE.length > 0 || TROUBLESHOOTING.length > 0 || FAILURES.length > 0) && (
+        (SPEC_CHAIN !== undefined || PRINCIPLES.length > 0 || TESTING_LAYERS.length > 0 || AI_PRACTICE.length > 0 || TROUBLESHOOTING.length > 0 || FAILURES.length > 0) && (
             <Panel id="how-i-work" icon="route" title={t.howIWork}>
-                {/* Four parts, each a menu entry (Sidebar.astro): spec & principles, AI, troubleshooting, failures. */}
+                {/* Five parts, each a menu entry (Sidebar.astro): spec & principles, testing, AI, troubleshooting, failures. */}
                 {SPEC_CHAIN !== undefined && (
                     <section class="way" id="how-spec">
                         <h3 class="label way-head">{t.specChain}</h3>
@@ -287,6 +299,52 @@ const stays = CAREER.map((career: Career) => ({
                                     </li>
                                 );
                             })}
+                        </ul>
+                    </section>
+                )}
+                {TESTING_LAYERS.length > 0 && (
+                    <section class="way" id="how-testing">
+                        <h3 class="label way-head">{t.testing}</h3>
+                        <p class="way-intro">{TESTING_INTRO[lang]}</p>
+                        {/* The four layers on the same blueprint frame as the spec chain and the AI team (a row on a wide
+                            screen, a column on a narrow one), then a card a layer. The PDF draws them as mermaid (TESTING_DIAGRAM). */}
+                        <Thumb seed="testing-layers" mark="app" diagram>
+                            <Flow
+                                lang={lang}
+                                label={t.testing}
+                                steps={TESTING_LAYERS.map((layer: TestingLayer): FlowStep => ({ label: layer.title, sub: layer.stack[lang] }))}
+                            />
+                        </Thumb>
+                        <ul class="principles testing">
+                            {TESTING_LAYERS.map((layer: TestingLayer) => (
+                                <li class="principle">
+                                    <h4>{layer.title[lang]}</h4>
+                                    <p>{layer.stack[lang]}</p>
+                                    <ul class="evidence">
+                                        {layer.items.map((item: TestingItem) => {
+                                            const page: WorkPage | undefined = item.slug === undefined ? undefined : pageOf(item.slug);
+                                            const parts: LinePart[] = withFlags(`${item.project[lang]} — ${item.text[lang]}`);
+                                            const line = parts.map((part: LinePart) => (part.flags ? <span class="nobr">{part.text}</span> : part.text));
+                                            return (
+                                                <li>
+                                                    {page !== undefined ? (
+                                                        <a href={page.href} hreflang={page.korean ? "ko" : undefined}>
+                                                            {line}
+                                                        </a>
+                                                    ) : (
+                                                        line
+                                                    )}
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                    <ul class="chips">
+                                        {layer.tools.map((tool: string) => (
+                                            <li>{tool}</li>
+                                        ))}
+                                    </ul>
+                                </li>
+                            ))}
                         </ul>
                     </section>
                 )}
@@ -414,7 +472,7 @@ const stays = CAREER.map((career: Career) => ({
         {/* One area a row: where I stand, the work that shows it (each line opens that project), the tools. */}
         <div class="areas">
             {
-                SKILL_GROUPS.map((group: SkillGroup) => {
+                skillGroupsFor(WEB_MODE).map((group: ModeSkillGroup) => {
                     // How AI works in my engineering is under "How I work" (Gemini's plan, jmkang 12-07).
                     return (
                         <section class="area" id={`skills-${group.id}`}>
@@ -439,8 +497,8 @@ const stays = CAREER.map((career: Career) => ({
                                 </ul>
                             </div>
                             <ul class="tiles">
-                                {group.items.map((item: Skill) => (
-                                    <li>
+                                {group.items.map((item: ModeSkillGroup["items"][number]) => (
+                                    <li class:list={{ em: item.emphasized }}>
                                         {"tile" in item.icon ? (
                                             <img class="tile" src={item.icon.tile} alt="" width="48" height="48" loading="lazy" decoding="async" />
                                         ) : "logo" in item.icon ? (
@@ -1253,6 +1311,15 @@ const stays = CAREER.map((career: Career) => ({
         margin-top: 8px;
     }
 
+    /* Testing's layer cards: the tools under the projects. */
+    .testing .chips {
+        margin-top: 12px;
+    }
+
+    .testing .nobr {
+        white-space: nowrap;
+    }
+
     .areas {
         display: flex;
         flex-direction: column;
@@ -1369,6 +1436,12 @@ const stays = CAREER.map((career: Career) => ({
         line-height: 1.35;
         text-align: center;
         word-break: keep-all;
+    }
+
+    /* A tool the mode emphasizes (src/modes.ts skills.emphasis): set first in its area, its name in bold. */
+    .em .name {
+        color: var(--text);
+        font-weight: 700;
     }
 
     /* The AI team's five cards 3 + 2 on a six-part row: the first three a third each, the last two a half. */

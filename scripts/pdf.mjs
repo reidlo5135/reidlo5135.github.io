@@ -1,12 +1,12 @@
 // Prints the deck (src/components/Deck.astro) of each language to a PDF in dist/, after `astro build`:
 // dist/junmo-kang-portfolio-ko.pdf and -en.pdf, the files the sidebar's download button points at. Off CI
-// it also keeps a copy in output/portfolio/, where every local print lands.
+// PDFs in output/portfolio/ are npm run pdf:submit's, never written over by a build).
 // It serves dist/ with `astro preview` and prints through scripts/portfolio-pdf.mjs.
 //
 // Without a browser it stops the build on CI and only warns elsewhere, so a local build still works.
 import { fileURLToPath } from "node:url";
 import { preview } from "astro";
-import { OUTPUT, PAGES, SpillError, launchBrowser, printPortfolios, writePdfs } from "./portfolio-pdf.mjs";
+import { PAGES, PUBLIC_OUTPUT, SpillError, launchBrowser, printPortfolios, writePdfs } from "./portfolio-pdf.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PORT = 4329;
@@ -32,7 +32,7 @@ try {
     // Both languages or neither: a slide that does not fit stops the build before any PDF is written.
     const printed = await printPortfolios(browser, origin, PAGES.map(({ lang }) => lang));
     for (const file of await writePdfs(printed, `${ROOT}dist`)) console.log(`[pdf] ${file}`);
-    if (!process.env.CI) for (const file of await writePdfs(printed, OUTPUT)) console.log(`[pdf] ${file}`);
+    if (!process.env.CI) for (const file of await writePdfs(printed, PUBLIC_OUTPUT)) console.log(`[pdf] ${file}`);
 } catch (error) {
     if (error instanceof SpillError) {
         console.error(`[pdf] not printed - the build stops:\n${error.message}`);

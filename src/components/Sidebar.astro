@@ -4,9 +4,11 @@ import type { IconName } from "./Icon.astro";
 import type { Lang } from "../i18n";
 import { STRINGS, homePath, monthInSeoul } from "../i18n";
 import type { Link } from "../profile";
-import type { SkillGroup } from "../profile";
-import { AI_PRACTICE, CAREER, EMAIL, FAILURES, LINKS, bornAndYear, PRINCIPLES, PROFILE, SKILL_GROUPS, SPEC_CHAIN, TROUBLESHOOTING } from "../profile";
+import { AI_PRACTICE, CAREER, EMAIL, FAILURES, LINKS, bornAndYear, PRINCIPLES, PROFILE, SPEC_CHAIN, TROUBLESHOOTING } from "../profile";
+import type { ModeSkillGroup } from "../modes";
+import { WEB_MODE, skillGroupsFor, titleOf } from "../modes";
 import { sideProjectsIn } from "../projects";
+import { TESTING_LAYERS } from "../testing";
 
 /** A section of the page being read: its anchor and its title. */
 export interface TocEntry {
@@ -54,6 +56,7 @@ const firstPart: NavPart | undefined = projectParts[0];
 // How I work's parts, in the panel's order (Home.astro).
 const wayParts: readonly NavPart[] = [
     ...(SPEC_CHAIN !== undefined || PRINCIPLES.length > 0 ? [{ id: "how-spec", label: t.specPrinciples }] : []),
+    ...(TESTING_LAYERS.length > 0 ? [{ id: "how-testing", label: t.testing }] : []),
     ...(AI_PRACTICE.length > 0 ? [{ id: "how-ai", label: t.aiCollab }] : []),
     ...(TROUBLESHOOTING.length > 0 ? [{ id: "troubleshooting", label: t.troubleshooting }] : []),
     ...(FAILURES.length > 0 ? [{ id: "failures", label: t.failures }] : []),
@@ -66,7 +69,7 @@ const nav: readonly NavItem[] = [
         id: "skills",
         label: t.skills,
         icon: "code",
-        children: SKILL_GROUPS.map((group: SkillGroup): NavPart => ({ id: `skills-${group.id}`, label: group.title })),
+        children: skillGroupsFor(WEB_MODE).map((group: ModeSkillGroup): NavPart => ({ id: `skills-${group.id}`, label: group.title })),
     },
 ];
 ---
@@ -76,7 +79,7 @@ const nav: readonly NavItem[] = [
         <img class="avatar" src={PROFILE.avatar} alt="" width="88" height="88" loading="eager" />
         <div>
             <p class="name"><a href={home}>{PROFILE.name[lang]}</a></p>
-            <p class="role">{PROFILE.role[lang]}</p>
+            <p class="role">{titleOf(WEB_MODE, lang)}</p>
         </div>
     </div>
     <ul class="facts">

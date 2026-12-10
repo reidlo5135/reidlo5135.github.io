@@ -20,8 +20,12 @@ export const PAGES = [
     { lang: "en", path: "/en/deck/" },
 ];
 
-/** The PDF's file name, kept in dist/ and output/portfolio/ (the site no longer links to it, jmkang 12-09). */
-export const pdfName = (lang) => `junmo-kang-portfolio-${lang}.pdf`;
+/**
+ * The PDF's file name, kept in dist/ and output/portfolio/ (the site no longer links to it, jmkang 12-09): the
+ * default mode's junmo-kang-portfolio-<lang>.pdf, another mode's junmo-kang-portfolio-<mode>-<lang>.pdf
+ * (src/modes.ts; npm run pdf:submit).
+ */
+export const pdfName = (lang, mode = "default") => `junmo-kang-portfolio-${mode === "default" ? "" : `${mode}-`}${lang}.pdf`;
 
 /**
  * Where a print made on this machine is kept: output/portfolio/ in the checkout (git-ignored, beside the
@@ -31,15 +35,20 @@ export const pdfName = (lang) => `junmo-kang-portfolio-${lang}.pdf`;
  */
 export const OUTPUT = fileURLToPath(new URL("../output/portfolio/", import.meta.url));
 
+/**
+ * same names, so a later build never writes over them (12-10).
+ */
+export const PUBLIC_OUTPUT = join(OUTPUT, "public");
+
 /** The checkout's folder, with its closing separator (astro.config.mjs hands it to the deck's picture loader). */
 export const CHECKOUT = fileURLToPath(new URL("../", import.meta.url));
 
-/** Writes printed PDFs ({ lang, pdf }) into a folder, made if missing; returns the files written. */
-export async function writePdfs(printed, folder = OUTPUT) {
+/** Writes printed PDFs ({ lang, pdf }) of a mode into a folder, made if missing; returns the files written. */
+export async function writePdfs(printed, folder = PUBLIC_OUTPUT, mode = "default") {
     await mkdir(folder, { recursive: true });
     const files = [];
     for (const { lang, pdf } of printed) {
-        const file = join(folder, pdfName(lang));
+        const file = join(folder, pdfName(lang, mode));
         await writeFile(file, pdf);
         files.push(file);
     }

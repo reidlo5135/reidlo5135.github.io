@@ -32,6 +32,7 @@ async function load(source, privateAllowed) {
         });
         return { src: source, width, height };
     }
+    if (!privateAllowed) throw new Error(`pdf-deck: private/${source.private} is for a private build only (INCLUDE_PRIVATE=true)`);
     if (source.private.includes("..")) throw new Error(`pdf-deck: private/${source.private} - stay inside private/`);
     const bytes = await readFile(`${PRIVATE}${source.private}`).catch(() => {
         throw new Error(`pdf-deck: no picture private/${source.private} (it is git-ignored: is this the machine that has it?)`);

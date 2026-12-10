@@ -4,9 +4,16 @@
 // other page is a curated slide written for the PDF, in one of the group files under ./pdf-deck/ (one file a
 // part of the deck, so each can be written on its own). src/components/Deck.astro draws the pages.
 //
-// so neither its words nor its pictures reach the deck's HTML (scripts/check-public-build.mjs checks dist/).
+// before anything is drawn, so neither its words nor its pictures reach the deck's HTML
+// (scripts/check-public-build.mjs checks dist/).
+//
+// The mode (src/modes.ts, PORTFOLIO_MODE) orders the deck: PAGE_MAP below is written once, in the default
+// order, and pageMapFor(mode) moves whole companies and whole projects (a card with its pages) into the mode's
+// order; the research & side page's cards follow the mode's side order (their `slug`). Nothing else changes.
 import type { Career, CareerProject, Localized, Shot } from "../profile";
 import { CAREER } from "../profile";
+import type { CompanyKey, Mode } from "../modes";
+import { COMPANY_NAMES, INCLUDE_PRIVATE, careerInOrder, overridesOf, projectRank, sideInOrder, sideRank } from "../modes";
 import * as amr from "./pdf-deck/amr";
 import * as exec from "./pdf-deck/exec";
 import * as mn from "./pdf-deck/mn";
@@ -14,6 +21,7 @@ import * as rcs from "./pdf-deck/rcs";
 import * as res from "./pdf-deck/res";
 import * as runtime from "./pdf-deck/runtime";
 import * as side from "./pdf-deck/side";
+import * as testing from "./pdf-deck/testing";
 import * as wavem from "./pdf-deck/wavem";
 
 /**
@@ -26,11 +34,7 @@ type IeaGroup = {
     readonly evolution?: { readonly flow: FlowBlock; readonly callout: CalloutBlock };
 };
 
-/**
- * Read through globalThis, as the project has no Node types; at build time this runs in Node.
- */
-export const IEA_PDF: boolean =
-    (globalThis as { readonly process?: { readonly env?: Readonly<Record<string, string | undefined>> } }).process?.env?.BUILD_IEA_PDF === "true";
+export const IEA_PDF: boolean = INCLUDE_PRIVATE;
 
 
 /**
@@ -162,7 +166,14 @@ export interface FlowBlock extends BlockBase {
 export interface CardsBlock extends BlockBase {
     readonly kind: "cards";
     readonly columns?: 2 | 3 | 4;
-    readonly items: readonly { readonly tag?: Localized; readonly title: Localized; readonly body?: Localized; readonly tone?: Tone }[];
+    readonly items: readonly {
+        readonly tag?: Localized;
+        readonly title: Localized;
+        readonly body?: Localized;
+        readonly tone?: Tone;
+        /** The research & side project a card tells: on the side page, the cards follow the mode's side order. */
+        readonly slug?: string;
+    }[];
 }
 
 /** The skills matrix: each area of src/profile.ts SKILL_GROUPS on a row, its tools as tiles. */
@@ -227,6 +238,7 @@ export type GroupSlides = Readonly<Record<string, CuratedSlide>>;
 
 const GROUPS: Readonly<Record<GroupId, GroupSlides>> = {
     exec: exec.slides,
+    testing: testing.slides,
     runtime: runtime.slides,
     res: res.slides,
     rcs: rcs.slides,
@@ -236,13 +248,8 @@ const GROUPS: Readonly<Record<GroupId, GroupSlides>> = {
     side: side.slides,
 };
 
-/** The companies, by the English name in src/profile.ts CAREER. */
-export type CompanyKey = "mxon" | "mn" | "wavem";
-const COMPANY_NAMES: Readonly<Record<CompanyKey, string>> = {
-    mxon: "MX On Co., Ltd.",
-    mn: "Mobility Networks Co., Ltd.",
-    wavem: "WaveM Co., Ltd.",
-};
+/** The companies (src/modes.ts COMPANY_NAMES: by the English name in src/profile.ts CAREER). */
+export type { CompanyKey } from "../modes";
 
 /** Where a curated page sits in the deck: the executive summary, a company's work, or research & side. */
 export type Section = "summary" | "side" | CompanyKey;
@@ -284,44 +291,98 @@ export type Slot =
       };
 
 /**
+ * The deck, page by page (Gemini's 38-page map, 12-09, with the testing page after the two executive summaries,
+ * is its place among the pages that are kept, in its mode's order - the p-numbers below are this list's.
  */
 export const PAGE_MAP: readonly Slot[] = [
     /* p01 */ { kind: "cover" },
     /* p02 */ { kind: "contents" },
     /* p03 */ { kind: "curated", id: "exec-method", group: "exec", section: "summary" },
     /* p04 */ { kind: "curated", id: "exec-proof", group: "exec", section: "summary" },
-    /* p05 */ { kind: "curated", id: "exec-evolution", group: "exec", section: "summary" },
-    /* p06 */ { kind: "company", company: "mxon" },
-    /* p12 */ { kind: "project", company: "mxon", slug: "robot-runtime", group: "runtime" },
-    /* p13 */ { kind: "curated", id: "runtime-vrr", group: "runtime", section: "mxon", project: "robot-runtime" },
-    /* p14 */ { kind: "curated", id: "runtime-prr", group: "runtime", section: "mxon", project: "robot-runtime" },
-    /* p15 */ { kind: "curated", id: "runtime-k3s", group: "runtime", section: "mxon", project: "robot-runtime" },
-    // The site's first RES screen (the tour's still) is the dashboard p19 shows: the card leads with the world editor.
-    /* p16 */ { kind: "project", company: "mxon", slug: "res", group: "res", shot: "/projects/res/world-editor.webp" },
-    /* p17 */ { kind: "curated", id: "res-structure", group: "res", section: "mxon", project: "res" },
-    /* p18 */ { kind: "curated", id: "res-fleet", group: "res", section: "mxon", project: "res" },
-    /* p19 */ { kind: "curated", id: "res-dashboard", group: "res", section: "mxon", project: "res" },
-    /* p20 */ { kind: "curated", id: "res-teleop", group: "res", section: "mxon", project: "res" },
-    /* p21 */ { kind: "curated", id: "res-rendering", group: "res", section: "mxon", project: "res" },
-    /* p22 */ { kind: "project", company: "mxon", slug: "ros-rcs", group: "rcs" },
-    /* p23 */ { kind: "curated", id: "rcs-structure", group: "rcs", section: "mxon", project: "ros-rcs" },
-    /* p24 */ { kind: "project", company: "mxon", slug: "ros-amr-navigation", group: "amr" },
-    /* p25 */ { kind: "curated", id: "amr-layers", group: "amr", section: "mxon", project: "ros-amr-navigation" },
-    /* p26 */ { kind: "curated", id: "amr-lifecycle", group: "amr", section: "mxon", project: "ros-amr-navigation" },
-    /* p27 */ { kind: "curated", id: "mn-case", group: "mn", section: "mn", covers: ["mn-transport-analysis", "mn-fms-dispatch"] },
-    /* p28 */ { kind: "curated", id: "mn-pipeline", group: "mn", section: "mn" },
-    /* p29 */ { kind: "company", company: "wavem" },
+    // How the work is tested, in four layers (jmkang 12-10): src/testing.ts, the site's Engineering part too.
+    /* p05 */ { kind: "curated", id: "exec-testing", group: "testing", section: "summary" },
+    /* p06 */ { kind: "curated", id: "exec-evolution", group: "exec", section: "summary" },
+    /* p07 */ { kind: "company", company: "mxon" },
+    /* p13 */ { kind: "project", company: "mxon", slug: "robot-runtime", group: "runtime" },
+    /* p14 */ { kind: "curated", id: "runtime-vrr", group: "runtime", section: "mxon", project: "robot-runtime" },
+    /* p15 */ { kind: "curated", id: "runtime-prr", group: "runtime", section: "mxon", project: "robot-runtime" },
+    /* p16 */ { kind: "curated", id: "runtime-k3s", group: "runtime", section: "mxon", project: "robot-runtime" },
+    // The site's first RES screen (the tour's still) is the dashboard p20 shows: the card leads with the world editor.
+    /* p17 */ { kind: "project", company: "mxon", slug: "res", group: "res", shot: "/projects/res/world-editor.webp" },
+    /* p18 */ { kind: "curated", id: "res-structure", group: "res", section: "mxon", project: "res" },
+    /* p19 */ { kind: "curated", id: "res-fleet", group: "res", section: "mxon", project: "res" },
+    /* p20 */ { kind: "curated", id: "res-dashboard", group: "res", section: "mxon", project: "res" },
+    /* p21 */ { kind: "curated", id: "res-teleop", group: "res", section: "mxon", project: "res" },
+    /* p22 */ { kind: "curated", id: "res-rendering", group: "res", section: "mxon", project: "res" },
+    /* p23 */ { kind: "project", company: "mxon", slug: "ros-rcs", group: "rcs" },
+    /* p24 */ { kind: "curated", id: "rcs-structure", group: "rcs", section: "mxon", project: "ros-rcs" },
+    /* p25 */ { kind: "project", company: "mxon", slug: "ros-amr-navigation", group: "amr" },
+    /* p26 */ { kind: "curated", id: "amr-layers", group: "amr", section: "mxon", project: "ros-amr-navigation" },
+    /* p27 */ { kind: "curated", id: "amr-lifecycle", group: "amr", section: "mxon", project: "ros-amr-navigation" },
+    /* p28 */ { kind: "curated", id: "mn-case", group: "mn", section: "mn", covers: ["mn-transport-analysis", "mn-fms-dispatch"] },
+    /* p29 */ { kind: "curated", id: "mn-pipeline", group: "mn", section: "mn" },
+    /* p30 */ { kind: "company", company: "wavem" },
     // Team work (ros-vehicle-control.md: 팀 개발, can_manager 작성): its card says so beside the period.
-    /* p30 */ { kind: "project", company: "wavem", slug: "ros-vehicle-control", group: "wavem", role: true },
-    /* p31 */ { kind: "curated", id: "golfcart-can", group: "wavem", section: "wavem", project: "ros-vehicle-control" },
-    /* p32 */ { kind: "curated", id: "golfcart-control", group: "wavem", section: "wavem", project: "ros-vehicle-control" },
-    /* p33 */ { kind: "project", company: "wavem", slug: "wavem-delivery-trial", group: "wavem" },
-    /* p34 */ { kind: "curated", id: "delivery-detail", group: "wavem", section: "wavem", project: "wavem-delivery-trial" },
-    /* p35 */ { kind: "project", company: "wavem", slug: "ros-gps-slam-conversion", group: "wavem" },
-    /* p36 */ { kind: "curated", id: "unmanned-detail", group: "wavem", section: "wavem", project: "ros-gps-slam-conversion", covers: ["wavem-ugv"] },
-    /* p37 */ { kind: "project", company: "wavem", slug: "wavem-5g-vehicle", group: "wavem" },
-    /* p38 */ { kind: "curated", id: "side-summary", group: "side", section: "side" },
+    /* p31 */ { kind: "project", company: "wavem", slug: "ros-vehicle-control", group: "wavem", role: true },
+    /* p32 */ { kind: "curated", id: "golfcart-can", group: "wavem", section: "wavem", project: "ros-vehicle-control" },
+    /* p33 */ { kind: "curated", id: "golfcart-control", group: "wavem", section: "wavem", project: "ros-vehicle-control" },
+    /* p34 */ { kind: "project", company: "wavem", slug: "wavem-delivery-trial", group: "wavem" },
+    /* p35 */ { kind: "curated", id: "delivery-detail", group: "wavem", section: "wavem", project: "wavem-delivery-trial" },
+    /* p36 */ { kind: "project", company: "wavem", slug: "ros-gps-slam-conversion", group: "wavem" },
+    /* p37 */ { kind: "curated", id: "unmanned-detail", group: "wavem", section: "wavem", project: "ros-gps-slam-conversion", covers: ["wavem-ugv"] },
+    /* p38 */ { kind: "project", company: "wavem", slug: "wavem-5g-vehicle", group: "wavem" },
+    /* p39 */ { kind: "curated", id: "side-summary", group: "side", section: "side" },
 ];
+
+/** The company a page is under, if any. */
+const companyOfSlot = (slot: Slot): CompanyKey | undefined =>
+    slot.kind === "company" || slot.kind === "project"
+        ? slot.company
+        : slot.kind === "curated" && slot.section !== "summary" && slot.section !== "side"
+          ? slot.section
+          : undefined;
+
+/**
+ * PAGE_MAP in a mode's order (src/modes.ts order): the pages before the first company stay first and the pages
+ * after the last stay last; the companies come in the mode's order, each with its own slide first, then its
+ * projects in the mode's order - a project is its card and the pages after it, moved whole. A company's page
+ * that belongs to no project rides with the project before it (or, first, stands as its own).
+ */
+export function pageMapFor(mode: Mode): readonly Slot[] {
+    interface Unit {
+        readonly key: string | undefined;
+        readonly slots: Slot[];
+    }
+    const head: Slot[] = [];
+    const tail: Slot[] = [];
+    const blocks: Map<CompanyKey, { readonly own: Slot[]; readonly units: Unit[] }> = new Map();
+    for (const slot of PAGE_MAP) {
+        const company: CompanyKey | undefined = companyOfSlot(slot);
+        if (company === undefined) {
+            (blocks.size === 0 ? head : tail).push(slot);
+            continue;
+        }
+        if (tail.length > 0) throw new Error(`pdf-deck: a company page after the research & side pages - ${JSON.stringify(slot)}`);
+        const block = blocks.get(company) ?? { own: [], units: [] };
+        blocks.set(company, block);
+        if (slot.kind === "company") {
+            block.own.push(slot);
+            continue;
+        }
+        const project: string | undefined = slot.kind === "project" ? slot.slug : slot.kind === "curated" ? slot.project : undefined;
+        const last: Unit | undefined = block.units.at(-1);
+        if (last !== undefined && (project === undefined || project === last.key)) last.slots.push(slot);
+        else block.units.push({ key: project, slots: [slot] });
+    }
+    const middle: Slot[] = overridesOf(mode).order.companies.flatMap((key: CompanyKey): Slot[] => {
+        const block = blocks.get(key);
+        if (block === undefined) return [];
+        const units: Unit[] = [...block.units].sort((a: Unit, b: Unit): number => projectRank(mode, a.key) - projectRank(mode, b.key));
+        return [...block.own, ...units.flatMap((unit: Unit): Slot[] => unit.slots)];
+    });
+    if (middle.length + head.length + tail.length !== PAGE_MAP.length) throw new Error("pdf-deck: a page was lost putting PAGE_MAP in its mode's order");
+    return [...head, ...middle, ...tail];
+}
 
 /** A curated page as Deck.astro draws it. */
 export interface CuratedPage {
@@ -386,27 +447,56 @@ function withIea(id: string, slide: CuratedSlide, ieaBuild: boolean): CuratedSli
     };
 }
 
-/** deckCareer's answer per build, made once: the deck finds a company's pages by the object itself. */
-const careerFor: Map<boolean, readonly Career[]> = new Map();
+/** deckCareer's answer per build and mode, made once: the deck finds a company's pages by the object itself. */
+const careerFor: Map<string, readonly Career[]> = new Map();
 
 /**
- * it "00"), as Deck.astro matches a page's company against these by identity.
+ * company's projects (where the mode puts it: first). The same objects on every call (12-10: a second copy of
+ * these by identity.
  */
-export function deckCareer(ieaBuild: boolean): readonly Career[] {
-    const made: readonly Career[] | undefined = careerFor.get(ieaBuild);
+export function deckCareer(ieaBuild: boolean, mode: Mode): readonly Career[] {
+    const key: string = `${String(ieaBuild)}/${mode}`;
+    const made: readonly Career[] | undefined = careerFor.get(key);
     if (made !== undefined) return made;
-    const career: readonly Career[] = CAREER.map((one: Career): Career =>
+    const withIea: readonly Career[] = CAREER.map((one: Career): Career =>
     );
-    careerFor.set(ieaBuild, career);
+    const career: readonly Career[] = careerInOrder(mode, withIea);
+    careerFor.set(key, career);
     return career;
+}
+
+/**
+ * The research & side page with its cards in the mode's side order: within a row of cards by their `slug`, and
+ * the rows by their first card's place; a table's rows by their first cell when it is a project's slug
+ * ("ros-slam-mapper"). Rows without slugs, and every other block, stay where they are.
+ */
+function inSideOrder(slide: CuratedSlide, mode: Mode): CuratedSlide {
+    if (slide.layout !== "one") return slide;
+    const isSide = (block: Block): block is CardsBlock => block.kind === "cards" && block.items.some((item) => item.slug !== undefined);
+    const rows: CardsBlock[] = slide.blocks
+        .filter(isSide)
+        .map((block: CardsBlock): CardsBlock => ({ ...block, items: sideInOrder(mode, block.items, (item) => item.slug) }));
+    const first = (block: CardsBlock): number => Math.min(...block.items.map((item) => sideRank(mode, item.slug)));
+    const ordered: CardsBlock[] = [...rows].sort((a: CardsBlock, b: CardsBlock): number => first(a) - first(b));
+    let next: number = 0;
+    return {
+        ...slide,
+        blocks: slide.blocks.map((block: Block): Block =>
+            isSide(block)
+                ? (ordered[next++] as CardsBlock)
+                : block.kind === "table"
+                  ? { ...block, rows: sideInOrder(mode, block.rows, (row: readonly Localized[]): string | undefined => row[0]?.en) }
+                  : block,
+        ),
+    };
 }
 
 /**
  * The deck's pages for one build, checked: every curated page has its slide in its group's file and every
  * slide of a group file has its page; every company and project named exists. A mistake stops the build.
  */
-export function deckPages(ieaBuild: boolean): readonly DeckPage[] {
-    const career: readonly Career[] = deckCareer(ieaBuild);
+export function deckPages(ieaBuild: boolean, mode: Mode): readonly DeckPage[] {
+    const career: readonly Career[] = deckCareer(ieaBuild, mode);
     const companyOf = (key: CompanyKey): Career => {
         const found: Career | undefined = career.find((one: Career): boolean => one.company.en === COMPANY_NAMES[key]);
         if (found === undefined) throw new Error(`pdf-deck: no company "${COMPANY_NAMES[key]}" in src/profile.ts CAREER`);
@@ -441,7 +531,7 @@ export function deckPages(ieaBuild: boolean): readonly DeckPage[] {
     }
 
     const pages: DeckPage[] = [];
-    for (const slot of PAGE_MAP) {
+    for (const slot of pageMapFor(mode)) {
         switch (slot.kind) {
             case "cover":
             case "contents":
@@ -460,7 +550,8 @@ export function deckPages(ieaBuild: boolean): readonly DeckPage[] {
             case "curated": {
                 if (!kept(slot.only, ieaBuild)) break;
                 const company: CompanyKey | undefined = slot.section === "summary" || slot.section === "side" ? undefined : slot.section;
-                const slide: CuratedSlide = GROUPS[slot.group][slot.id] as CuratedSlide;
+                const written: CuratedSlide = GROUPS[slot.group][slot.id] as CuratedSlide;
+                const slide: CuratedSlide = slot.section === "side" ? inSideOrder(written, mode) : written;
                 pages.push({
                     kind: "curated",
                     id: slot.id,

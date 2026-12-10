@@ -12,6 +12,7 @@
     "dev": "astro dev",
     "build": "astro build && node scripts/pdf.mjs && node scripts/check-public-build.mjs",
     "pdf": "node scripts/portfolio-pdf-cli.mjs",
+    "pdf:submit": "node scripts/pdf-submit.mjs",
     "pdf:resume": "node scripts/resume-pdf.mjs",
     "pdf:all": "node scripts/portfolio-pdf-cli.mjs && node scripts/resume-pdf.mjs",
     "preview": "astro preview",

@@ -6,7 +6,7 @@
 //   node scripts/deck-check.mjs --only res                   a group's slides (and its project cards)
 //   node scripts/deck-check.mjs --only res-structure,card-res  slides by id
 //   node scripts/deck-check.mjs --lang ko --shots /tmp/shots  also a PNG of each slide checked
-//                                                            BUILD_IEA_PDF=true)
+//                                                            INCLUDE_PRIVATE=true; a mode: PORTFOLIO_MODE=robotics)
 //
 // For each slide: its number, id and group; what spills (scripts/portfolio-pdf.mjs findSpills - the print
 // refuses those); the size a diagram's words print at (under 13px is unreadable); and how much room is left

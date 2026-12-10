@@ -1,0 +1,301 @@
+// Two modes on one source of truth (jmkang 12-10): the same portfolio, résumé and PDF deck, told for two kinds
+// of reader. Exactly four things differ between them, and all four live here as data:
+//
+//   (a) the title                      MODE_OVERRIDES[mode].title
+//   (b) the top summary (four lines)   MODE_OVERRIDES[mode].summary
+//   (c) the skill areas' order, names  MODE_OVERRIDES[mode].skills
+//       and emphasized tools
+//   (d) the order of companies,        MODE_OVERRIDES[mode].order
+//       work projects and side projects
+//
+// Nothing else differs. Every fact, card, page and line is the same in both.
+//
+//   default   "Product Engineer" - the public site (dist/) is always this mode, and the general submission PDFs.
+//   robotics  "Robotics Software Engineer" - submission PDFs only (robotics, autonomous driving, defense).
+//
+// Which one a build draws: PORTFOLIO_MODE=default|robotics (unset = default; not MODE, which Astro keeps for
+// itself as import.meta.env.MODE). The site's own pages ignore it (WEB_MODE). The deck and the résumé honour it
+// only where they can never become the public site: under `astro dev`, in the résumé's own build
+// (BUILD_RESUME) and in a private build (INCLUDE_PRIVATE). A public `astro build` with PORTFOLIO_MODE=robotics
+// still draws the default (PRINT_MODE), and scripts/check-public-build.mjs refuses a dist/ with robotics in it.
+//
+// on the deck's pages and the résumé. Only the submission scripts set it (npm run pdf:submit).
+import type { Lang } from "./i18n";
+import type { Career, CareerProject, Localized, Skill, SkillArea, SkillGroup } from "./profile";
+import { CAREER, PROFILE, SKILL_GROUPS, careerYear } from "./profile";
+
+export type { SkillArea } from "./profile";
+
+export type Mode = "default" | "robotics";
+export const MODES: readonly Mode[] = ["default", "robotics"];
+
+/** The companies, by the English name in src/profile.ts CAREER. */
+export type CompanyKey = "mxon" | "mn" | "wavem";
+export const COMPANY_NAMES: Readonly<Record<CompanyKey, string>> = {
+    mxon: "MX On Co., Ltd.",
+    mn: "Mobility Networks Co., Ltd.",
+    wavem: "WaveM Co., Ltd.",
+};
+
+export interface ModeOverrides {
+    /** (a) The title beside the name: the sidebar, the deck's cover and every slide's top bar, the résumé's head and foot. */
+    readonly title: Localized;
+    /**
+     * (b) The top summary, a sentence a line (four): the site's opening paragraphs (one <p> a line), the deck's
+     * cover (one <p> a line) and the résumé's summary (the lines as one paragraph). "{name}" is the name and
+     * "{years}" the year of the career ("4년 차"), filled in when drawn (summaryOf).
+     */
+    readonly summary: readonly Localized[];
+    /** (c) The skill areas: their order, their names, and the tools set first and in bold in each. */
+    readonly skills: {
+        readonly order: readonly [SkillArea, SkillArea, SkillArea, SkillArea];
+        readonly titles: Readonly<Record<SkillArea, string>>;
+        /** Matched against a tool's name by its start ("C++17" finds "C++", ".NET 9" finds ".NET"): skillMatches. */
+        readonly emphasis: Readonly<Record<SkillArea, readonly string[]>>;
+    };
+    /** (d) The order things are told in. */
+    readonly order: {
+        /** Every company, once each. */
+        readonly companies: readonly [CompanyKey, CompanyKey, CompanyKey];
+        /** Work projects by slug: within each company these come first, in this order; any other keeps its place after them. */
+        readonly projects: readonly string[];
+        /** Research & side projects by slug: these first, in this order; the rest keep their order after them. */
+        readonly side: readonly string[];
+    };
+}
+
+export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
+    default: {
+        title: { ko: "Product Engineer", en: "Product Engineer" },
+        // The GUI products' finish in front, with the C++17 runtime and the C# .NET 9 · MSSQL back end carried at the
+        // same weight (jmkang 12-10). Every line from src/profile.ts: RES (summary, points), Robot Runtime API
+        // (summary), Mobility Networks (the trip-data ETL) and the AI area's RES evidence line. The public web's
+        summary: [
+            {
+                ko: "{years}, 로봇·모빌리티 제품을 화면부터 서버·로봇 런타임까지 한 흐름으로 개발합니다.",
+                en: "Now in {years}, I build robot and mobility products in one run, from the screens through the servers to the robot runtime.",
+            },
+            {
+                ko: "React·Three.js로 2D 지도·3D 월드 관제, 원격 운전, 엔지니어링 도구 화면을 만들고, 단일 GUI 코드베이스로 웹·데스크톱·모바일을 모두 지원합니다.",
+                en: "In React and Three.js I build 2D map and 3D world dashboards, teleoperation and engineering tools, from one GUI codebase for the web, the desktop and mobile.",
+            },
+            {
+                ko: "화면 뒤의 C++17·ROS 2 로봇 런타임, C#\u00a0.NET\u00a09·ASP.NET\u00a0Core·MSSQL과 NestJS·PostgreSQL 백엔드, 수송 차량 운행 데이터 ETL도 직접 설계·구현합니다.",
+                en: "Behind them I design and build a C++17 and ROS 2 robot runtime, back ends in C#\u00a0.NET\u00a09, ASP.NET\u00a0Core and MSSQL and in NestJS and PostgreSQL, and an ETL for transport-vehicle trip data.",
+            },
+            {
+                ko: "화면·기능·인터페이스·상태·예외를 한 ID 체계로 잇는 명세와 결정 기록, 자동 테스트·화면 대조로 Claude Code와의 협업 개발을 통제합니다.",
+                en: "Spec IDs that tie screens, functions, interfaces, states and exceptions together, decision records, automated tests and visual checks keep the work with Claude Code under control.",
+            },
+        ],
+        skills: {
+            order: ["frontend", "backend", "robotics", "ai"],
+            titles: { frontend: "Frontend & 3D", backend: "Backend & Data", robotics: "Systems & Robotics", ai: "AI & Infra" },
+            emphasis: {
+                frontend: ["TypeScript", "React", "Three.js"],
+                backend: ["C#", ".NET 9", "ASP.NET Core", "MSSQL", "NestJS", "PostgreSQL"],
+                robotics: ["C++17", "ROS 2"],
+                ai: [],
+            },
+        },
+        order: {
+            companies: ["mxon", "mn", "wavem"],
+            side: ["pictomaker", "ros-mqtt-bridge"],
+        },
+    },
+    robotics: {
+        title: { ko: "Robotics Software Engineer", en: "Robotics Software Engineer" },
+        // The robot runtime (VRR · PRR), the C++17 AMR navigation stack, SocketCAN vehicle control on real vehicles,
+        // then the engineering tools (jmkang 12-10), in the order the projects are told. Every line from
+        // src/profile.ts and the project pages: robot-runtime.md, ros-amr-navigation.md (32,639 lines, tests
+        // excluded, solo), ros-vehicle-control.md (the CAN manager: team codebase, so "작성", never "단독").
+        summary: [
+            {
+                ko: "{years}, 실차와 시뮬레이션 로봇에서 동작하는 ROS 2 소프트웨어를 로봇 런타임·내비게이션·차량 제어까지 개발합니다.",
+                en: "Now in {years}, I write ROS 2 software for real vehicles and simulated robots: the robot runtime, navigation and vehicle control.",
+            },
+            {
+                ko: "ROS 2 로봇을 REST·WebSocket·MQTT API로 제공하는 로봇 런타임을 시뮬레이션용 C++17 VRR과 실물용 C#\u00a0.NET\u00a09·ASP.NET\u00a0Core·MSSQL PRR로 구현해, 시뮬레이션 로봇 6대를 한 서버에서 동시에 운용합니다.",
+                en: "A robot runtime that opens each ROS 2 robot over REST, WebSocket and MQTT: VRR in C++17 for simulated robots, PRR in C#\u00a0.NET\u00a09, ASP.NET\u00a0Core and MSSQL for real ones, with six simulated robots running at once on one server.",
+            },
+            {
+                ko: "navigation2를 설정해 쓰는 대신 코스트맵·경로 계획·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현한 AMR 내비게이션 스택(테스트 제외 32,639줄)을 단독 설계·구현했습니다.",
+                en: "An AMR navigation stack I designed and built alone: costmaps, path planning, a BT navigator, recovery and motion control written in C++17 instead of configuring navigation2 (32,639 lines, tests excluded).",
+            },
+            {
+                ko: "골프 카트 SocketCAN CAN 매니저(50\u00a0ms 주기 재전송, 명령이 1초 끊기면 송신 중지)를 작성해 골프장 실차 주행 시험까지 거쳤고, 엔지니어링·관제·원격 운전 도구도 React·Three.js로 만듭니다.",
+                en: "On vehicles I wrote a golf cart's SocketCAN manager (commands resent every 50\u00a0ms, sending stopped after 1\u00a0s without a new one) and took it through on-course trials; the engineering, control and teleoperation tools I build in React and Three.js.",
+            },
+        ],
+        skills: {
+            order: ["robotics", "backend", "frontend", "ai"],
+            titles: { robotics: "Robotics & Embedded", backend: "Backend", frontend: "Frontend & 3D", ai: "AI & Infra" },
+            emphasis: {
+                robotics: ["ROS 2", "C++17", "navigation2", "SocketCAN", "BehaviorTree.CPP"],
+                backend: [".NET 9", "MSSQL", "NestJS"],
+                frontend: ["React", "Three.js"],
+                ai: [],
+            },
+        },
+        order: {
+            // (주)웨이브엠's vehicle work before (주)모빌리티네트웍스 (jmkang 12-10): the one place the companies leave
+            // newest-first, so the robot work reads in one run.
+            companies: ["mxon", "wavem", "mn"],
+            // RCS is not named in the decision: it keeps its place after the named ones (after RES).
+            side: ["ros-slam-mapper", "ros-follow-navigation", "ros-teleop-twist"],
+        },
+    },
+};
+
+/** The build's environment (Node, at build time and under `astro dev`); read through globalThis, the project has no Node types. */
+const ENV: Readonly<Record<string, string | undefined>> =
+    (globalThis as { readonly process?: { readonly env?: Readonly<Record<string, string | undefined>> } }).process?.env ?? {};
+
+export const INCLUDE_PRIVATE: boolean = ENV.INCLUDE_PRIVATE === "true" || ENV.BUILD_IEA_PDF === "true";
+
+/** The mode asked for (PORTFOLIO_MODE); anything else stops the build. */
+const REQUESTED: Mode = ((): Mode => {
+    const raw: string = (ENV.PORTFOLIO_MODE ?? "").trim();
+    if (raw === "") return "default";
+    if ((MODES as readonly string[]).includes(raw)) return raw as Mode;
+    throw new Error(`PORTFOLIO_MODE="${raw}" - it is ${MODES.join(" or ")} (unset = default)`);
+})();
+
+/** The site's pages: always the default, whatever PORTFOLIO_MODE says (dist/ is the public site). */
+export const WEB_MODE: Mode = "default";
+
+/**
+ * The deck's and the résumé's mode: PORTFOLIO_MODE where the build can never be the public site (the dev server,
+ * the résumé's build, a private build), the default everywhere else.
+ */
+export const PRINT_MODE: Mode = ((): Mode => {
+    if (REQUESTED === "default") return "default";
+    const notPublic: boolean = import.meta.env.DEV === true || INCLUDE_PRIVATE || ENV.BUILD_RESUME === "true";
+    if (notPublic) return REQUESTED;
+    console.warn(`[modes] PORTFOLIO_MODE=${REQUESTED} ignored: a public build is always the default mode (npm run pdf:submit prints the others)`);
+    return "default";
+})();
+
+export const overridesOf = (mode: Mode): ModeOverrides => MODE_OVERRIDES[mode];
+
+/** (a) The title. */
+export const titleOf = (mode: Mode, lang: Lang): string => MODE_OVERRIDES[mode].title[lang];
+
+/** (b) The summary's lines, "{name}" and "{years}" filled in ("{years}" counted to thisMonth, "YYYY-MM"). */
+export function summaryOf(mode: Mode, lang: Lang, thisMonth: string): string[] {
+    return MODE_OVERRIDES[mode].summary.map((line: Localized): string =>
+        line[lang].replaceAll("{name}", PROFILE.name[lang]).replaceAll("{years}", careerYear(lang, thisMonth)),
+    );
+}
+
+/**
+ * Whether a tool's name is one asked for: the same, or the one with only a version or a note in brackets added
+ * ("C++" · "C++17", ".NET" · ".NET 9", "ROS 2" · "ROS 2 (rclcpp · rclpy)") - never "C" for "C#" or "C++",
+ * "MQTT" for "MQTT.js", or "React" for "React Three Fiber".
+ */
+export function skillMatches(name: string, wanted: string): boolean {
+    const [short, long] = name.length <= wanted.length ? [name, wanted] : [wanted, name];
+    if (!long.startsWith(short)) return false;
+    return /^(\s?[(0-9].*)?$/.test(long.slice(short.length));
+}
+
+/** Whether a tool is emphasized in an area in this mode. */
+export const isEmphasized = (mode: Mode, area: SkillArea, name: string): boolean =>
+    MODE_OVERRIDES[mode].skills.emphasis[area].some((wanted: string): boolean => skillMatches(name, wanted));
+
+/** An area's tools with the emphasized ones first, in the emphasis list's order; the rest keep theirs. */
+export function emphasizedFirst<T>(mode: Mode, area: SkillArea, items: readonly T[], nameOf: (item: T) => string): T[] {
+    const wanted: readonly string[] = MODE_OVERRIDES[mode].skills.emphasis[area];
+    const rank = (item: T): number => {
+        const at: number = wanted.findIndex((one: string): boolean => skillMatches(nameOf(item), one));
+        return at === -1 ? wanted.length : at;
+    };
+    return inOrder(items, rank);
+}
+
+/** A skill area as a mode draws it: its name, and its tools in order, each marked when emphasized. */
+export interface ModeSkillGroup extends SkillGroup {
+    readonly title: string;
+    readonly items: readonly (Skill & { readonly emphasized: boolean })[];
+}
+
+/** (c) The site's and the deck's skill areas (src/profile.ts SKILL_GROUPS), in this mode's order and words. */
+export function skillGroupsFor(mode: Mode): readonly ModeSkillGroup[] {
+    return MODE_OVERRIDES[mode].skills.order.map((area: SkillArea): ModeSkillGroup => {
+        const group: SkillGroup | undefined = SKILL_GROUPS.find((one: SkillGroup): boolean => one.id === area);
+        if (group === undefined) throw new Error(`modes: no skill area "${area}" in src/profile.ts SKILL_GROUPS`);
+        return {
+            ...group,
+            title: MODE_OVERRIDES[mode].skills.titles[area],
+            items: emphasizedFirst(mode, area, group.items, (item: Skill): string => item.label).map((item: Skill) => ({
+                ...item,
+                emphasized: isEmphasized(mode, area, item.label),
+            })),
+        };
+    });
+}
+
+/** Items sorted by a rank, stably (equal ranks keep their order). */
+function inOrder<T>(items: readonly T[], rank: (item: T) => number): T[] {
+    return items
+        .map((item: T, index: number) => ({ item, index, at: rank(item) }))
+        .sort((a, b) => a.at - b.at || a.index - b.index)
+        .map(({ item }) => item);
+}
+
+/** A key's place in a list, or after all of them. */
+const placeIn = (list: readonly string[], key: string | undefined): number => {
+    const at: number = key === undefined ? -1 : list.indexOf(key);
+    return at === -1 ? list.length : at;
+};
+
+/** The company a CAREER entry is. */
+export function companyKeyOf(career: Career): CompanyKey {
+    const key = (Object.keys(COMPANY_NAMES) as CompanyKey[]).find((one: CompanyKey): boolean => COMPANY_NAMES[one] === career.company.en);
+    if (key === undefined) throw new Error(`modes: "${career.company.en}" is not a company of COMPANY_NAMES (src/modes.ts)`);
+    return key;
+}
+
+/** Companies in this mode's order. */
+export const companiesInOrder = (mode: Mode, career: readonly Career[]): Career[] =>
+    inOrder(career, (one: Career): number => placeIn(MODE_OVERRIDES[mode].order.companies, companyKeyOf(one)));
+
+/** A company's projects in this mode's order. */
+export const projectsInOrder = <T extends { readonly slug?: string | undefined }>(mode: Mode, projects: readonly T[]): T[] =>
+    inOrder(projects, (one: T): number => placeIn(MODE_OVERRIDES[mode].order.projects, one.slug));
+
+/**
+ * (d) The companies and their projects in this mode's order - new objects: call it once and keep the answer
+ * where pages are matched to companies by identity (src/data/pdf-deck.ts deckCareer).
+ */
+export function careerInOrder(mode: Mode, career: readonly Career[] = CAREER): Career[] {
+    return companiesInOrder(mode, career).map((one: Career): Career => ({ ...one, projects: projectsInOrder(mode, one.projects) }));
+}
+
+/** Work projects' slugs, in this mode's order, for a project list that is not grouped by company. */
+export const projectRank = (mode: Mode, slug: string | undefined): number => placeIn(MODE_OVERRIDES[mode].order.projects, slug);
+
+/** (d) Research & side projects in this mode's order, by their slug. */
+export const sideInOrder = <T>(mode: Mode, items: readonly T[], slugOf: (item: T) => string | undefined): T[] =>
+    inOrder(items, (item: T): number => placeIn(MODE_OVERRIDES[mode].order.side, slugOf(item)));
+
+/** A side project's place in this mode's order (for blocks that hold several, src/data/pdf-deck.ts). */
+export const sideRank = (mode: Mode, slug: string | undefined): number => placeIn(MODE_OVERRIDES[mode].order.side, slug);
+
+// The data checked once: every company once, every area once, one to four summary lines, no unknown project.
+const KNOWN_PROJECTS: ReadonlySet<string> = new Set([
+    ...CAREER.flatMap((one: Career): readonly CareerProject[] => one.projects).flatMap((job: CareerProject): string[] => (job.slug === undefined ? [] : [job.slug])),
+]);
+for (const career of CAREER) companyKeyOf(career);
+for (const mode of MODES) {
+    const { order, skills, summary }: ModeOverrides = MODE_OVERRIDES[mode];
+    if (new Set(order.companies).size !== order.companies.length) throw new Error(`modes: ${mode} names a company twice`);
+    if (new Set(skills.order).size !== skills.order.length) throw new Error(`modes: ${mode} names a skill area twice`);
+    if (summary.length < 1 || summary.length > 4) throw new Error(`modes: ${mode} has ${summary.length} summary lines - one to four`);
+    const unknown: string[] = order.projects.filter((slug: string): boolean => !KNOWN_PROJECTS.has(slug));
+    if (unknown.length > 0) throw new Error(`modes: ${mode} orders projects no company has: ${unknown.join(", ")}`);
+}
+// scripts/check-public-build.mjs looks for this title in dist/ (ROBOTICS_TITLE there): keep the two in step.
+if (MODE_OVERRIDES.robotics.title.en !== "Robotics Software Engineer" || MODE_OVERRIDES.robotics.title.ko !== "Robotics Software Engineer") {
+    throw new Error("modes: the robotics title changed - change ROBOTICS_TITLE in scripts/check-public-build.mjs too");
+}

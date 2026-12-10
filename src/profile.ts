@@ -158,12 +158,17 @@ export interface SkillEvidence {
     readonly slug?: string;
 }
 
-/** An area under Skills: where I stand in one line, the work that shows it, and the tools. */
+/** The skill areas; their order and names are a mode's (src/modes.ts). */
+export type SkillArea = "robotics" | "backend" | "frontend" | "ai";
+
+/**
+ * An area under Skills: where I stand in one line, the work that shows it, and the tools. Its name (in English
+ * on both pages: technical terms stay as they are, jmkang 11-30), its place and the tools set first are the
+ * mode's: src/modes.ts skillGroupsFor.
+ */
 export interface SkillGroup {
     /** The anchor (#skills-<id>) and the menu entry under Skills. */
-    readonly id: string;
-    /** In English on both pages: technical terms stay as they are (jmkang 11-30). */
-    readonly title: string;
+    readonly id: SkillArea;
     readonly level: Localized;
     readonly evidence: readonly SkillEvidence[];
     readonly items: readonly Skill[];
@@ -174,7 +179,7 @@ export const PROFILE = {
     handle: "reidlo5135",
     /** jmkang's portfolio photo (12-09), cropped to head and shoulders - the site and the deck, never the résumé. */
     avatar: "/profile/avatar.webp",
-    role: { ko: "Product Engineer", en: "Robotics Product Engineer" } satisfies Localized,
+    // The title beside the name is the mode's (src/modes.ts MODE_OVERRIDES title).
     /** The line above the home page's heading and the PDF's name. */
     eyebrow: "PRODUCTS, END TO END",
     /** Shown with the career year instead of the current employer (jmkang 12-09: for an applicant, the company now says nothing). */
@@ -221,18 +226,7 @@ export const LINKS: readonly Link[] = [
     { label: "Blog", href: "https://reidlo-sw-develop.tistory.com/", icon: "blog" },
 ];
 
-export const INTRO: Readonly<Record<Lang, readonly string[]>> = {
-    // Two paragraphs (jmkang 12-08, from the Gemini review): the ID-scheme sentence now opens 명세에서
-    // 코드까지 (SPEC_CHAIN.intro) and the AI-team one opens AI 협업 (AI_TEAM_INTRO).
-    ko: [
-        "지금까지 맡은 제품은 로봇·모빌리티였습니다. ROS 2(rclcpp·rclpy) 로봇 소프트웨어부터 로봇 데이터를 관리하는 백엔드 서버, 엔지니어링 도구·관제·원격 제어 화면까지 직접 설계하고 구현했고, 무엇을 만들지 정하는 기획부터 맡았습니다.",
-        "화면은 정확한 사실만 보여주고, 조작은 직관적으로 반응해야 한다고 생각합니다. 주요 설계 판단은 다이어그램과 문서로 정리해, 함께 일하는 사람들이 같은 그림을 보며 협업할 수 있게 합니다.",
-    ],
-    en: [
-        "I build robot software in ROS 2 (rclcpp and rclpy), along with the back-end servers that manage robot data and the screens people use for engineering, fleet control and teleoperation. I start at the question of what to build and carry it through design to working code.",
-        "A screen should show only what is true, and a control should respond the way your hand expects. I put key design decisions into diagrams and documents so everyone on the team works from the same picture.",
-    ],
-};
+// The opening paragraphs (INTRO until 12-10) are the mode's top summary now: src/modes.ts MODE_OVERRIDES summary.
 
 /**
  * the data below is kept as it was - putting this back to true restores everything at once.
@@ -350,8 +344,8 @@ export const AI_PRACTICE: readonly AiPractice[] = [
     {
         title: { ko: "화면은 Claude Design 시안부터", en: "Screens start as Claude Design mockups" },
         body: {
-            ko: "새 화면은 목적·실데이터·판정 규칙·앱 토큰을 담은 브리프로 Claude Design 시안부터 받습니다. 고른 시안은 핸드오프(원본·명세·구현 프롬프트)로 저장소에 들이고, Claude Code가 그 기준으로 구현합니다. RES 홈은 핸드오프 반입 11분 뒤 구현됐습니다.",
-            en: "A new screen starts as Claude Design mockups, from a brief carrying its purpose, real data, verdict rules and the app's tokens. The chosen mockup enters the repo as a handoff (source, spec, implementation prompt) and Claude Code builds to it. The RES home screen was built 11 minutes after its handoff landed.",
+            ko: "새 화면은 목적·실데이터·판정 규칙·앱 토큰을 담은 브리프로 Claude Design 시안부터 받습니다. 고른 시안은 핸드오프(원본·명세·구현 프롬프트)로 저장소에 들이고, Claude Code가 그 기준으로 구현합니다.",
+            en: "A new screen starts as Claude Design mockups, from a brief carrying its purpose, real data, verdict rules and the app's tokens. The chosen mockup enters the repo as a handoff (source, spec, implementation prompt) and Claude Code builds to it.",
         },
     },
     {
@@ -509,8 +503,8 @@ export const CAREER: readonly Career[] = [
                 },
                 points: [
                     {
-                        ko: "화면·기능·인터페이스·상태·예외를 한 ID 체계로 잇는 명세·설계 문서 단독 기획·작성",
-                        en: "Sole author of the specifications and design documents, which tie screens, features, interfaces, states and exceptions into one ID scheme",
+                        ko: "화면·기능·인터페이스·상태·예외를 한 ID 체계로 잇는 명세·설계 문서 단독 기획·설계",
+                        en: "Specifications and design documents, planned and designed alone, that tie screens, features, interfaces, states and exceptions into one ID scheme",
                     },
                     {
                         ko: "로봇 런처, 2D 지도·3D 월드 대시보드, 기어가 안전 잠금을 겸하는 원격 운전 콕핏, 주행 이력·통계·파라미터 자동 튜닝 구현",
@@ -1165,7 +1159,6 @@ export function iconStack(stack: readonly string[]): string[] {
 const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
     {
         id: "robotics",
-        title: "Robotics",
         level: {
             ko: "3년 이상 실차와 시뮬레이션 환경에서 ROS 2 로봇 소프트웨어를 개발했습니다. 내비게이션 스택을 처음부터 직접 구현하고, 차량·센서 인터페이스와 관제 연동을 담당했습니다.",
             en: "Over three years of ROS 2 robot software on real vehicles and in simulation: a navigation stack written from scratch, vehicle and sensor interfaces, and links to fleet control.",
@@ -1211,6 +1204,9 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             skill("ROS 2 (rclcpp · rclpy)", "ros"),
             { label: "navigation2", icon: { word: "NAV" } },
             { label: "SLAM", icon: { word: "SLAM" } },
+            // The robotics mode's emphasis (src/modes.ts) - ros-vehicle-control.md (can_manager), ros-amr-navigation.md:169.
+            { label: "SocketCAN", icon: { word: "CAN" } },
+            { label: "BehaviorTree.CPP", icon: { word: "BT" } },
             { label: "C++", icon: { tile: `${TECH_ICON}c++.png` } },
             { label: "C", icon: { tile: `${TECH_ICON}c.png` } },
             skill("Python", "py"),
@@ -1220,7 +1216,6 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
     },
     {
         id: "backend",
-        title: "Backend",
         level: {
             ko: "로봇 데이터를 관리하는 백엔드 서버를 도메인 모델과 API 설계부터 직접 구현하며, 데이터 적재·검증 파이프라인까지 구축했습니다.",
             en: "Servers that manage robot data, designed from the domain model and the API down, and the pipelines that load and check data.",
@@ -1281,7 +1276,6 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
     },
     {
         id: "frontend",
-        title: "Frontend",
         level: {
             ko: "운영자가 매일 사용하는 관제 대시보드·원격 운전·엔지니어링 도구를 React·Three.js로 개발합니다.",
             en: "The screens operators use every day - fleet dashboards, teleoperation, engineering tools - in React and Three.js.",
@@ -1324,7 +1318,6 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
     },
     {
         id: "ai",
-        title: "AI",
         level: {
             ko: "AI를 로봇 제품 기능으로 통합하는 일과, AI 에이전트를 팀으로 구성해 개발 생산성을 높이는 일을 함께 합니다.",
             en: "AI built into products, and AI agents run as a team to build them.",

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The portfolio deck as PDFs, from the command line - whenever the content changes, without the site:
 //
-//   npx portfolio-pdf                  builds the site, prints ko and en into output/portfolio/
+//   npx portfolio-pdf                  builds the site, prints ko and en into output/portfolio/public/
+//                                      (the public deck; the submission PDFs are npm run pdf:submit's)
 //   npx portfolio-pdf --lang ko        one language
 //   npx portfolio-pdf --out ~/Desktop  another folder (relative to where it is run)
 //   npx portfolio-pdf --no-build       prints the dist/ already built
@@ -15,13 +16,13 @@ import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { OUTPUT, PAGES, SpillError, launchBrowser, printPortfolios, writePdfs } from "./portfolio-pdf.mjs";
+import { PAGES, PUBLIC_OUTPUT, SpillError, launchBrowser, printPortfolios, writePdfs } from "./portfolio-pdf.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const HELP = `portfolio-pdf - the portfolio deck (wide slides in the site's look) as PDFs
 
   --lang <ko|en|all>   the languages to print (default all)
-  --out <folder>       where the PDFs go (default output/portfolio/ in this checkout)
+  --out <folder>       where the PDFs go (default output/portfolio/public/ in this checkout)
   --no-build           print the dist/ already built instead of building first
   --url <origin>       print from a server already running, such as http://localhost:4321
   --help               this text
@@ -57,7 +58,7 @@ for (const lang of langs) {
     }
 }
 // A folder given is taken from where the command runs; the default is the checkout's, wherever it runs.
-const out = values.out === undefined ? OUTPUT : resolve(process.cwd(), values.out);
+const out = values.out === undefined ? PUBLIC_OUTPUT : resolve(process.cwd(), values.out);
 
 /** A port nobody is listening on, for the preview server. */
 const freePort = () =>
@@ -69,6 +70,12 @@ const freePort = () =>
             probe.close(() => done(port));
         });
     });
+
+// it out of dist/. A shell left with the flag set would otherwise leave an unchecked private dist/ behind.
+if (process.env.INCLUDE_PRIVATE === "true" || process.env.BUILD_IEA_PDF === "true") {
+    console.error("[pdf] INCLUDE_PRIVATE (or BUILD_IEA_PDF) is set: this prints the public deck - unset it, or run npm run pdf:submit");
+    process.exit(1);
+}
 
 let server;
 let browser;

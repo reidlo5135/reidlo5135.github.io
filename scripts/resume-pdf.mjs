@@ -4,8 +4,14 @@
 //   npm run pdf:resume                          Korean, into output/resume/junmo-kang-resume-ko.pdf
 //   npm run pdf:resume -- --lang ko,en          languages (default RESUME_LANGS, else ko)
 //   npm run pdf:resume -- --placeholders        ignore .env.resume (what CI checks the layout with)
+//   npm run pdf:resume -- --mode robotics       a mode of src/modes.ts (default: PORTFOLIO_MODE, else default),
+//                                               into junmo-kang-resume-robotics-<lang>.pdf
 //
-// It builds the site with BUILD_RESUME=true into output/resume/.site (the only build that has the résumé's
+//   RESUME_AS_OF=2027-01                         count the tenure to that month (default: this month in Seoul)
+//   RESUME_ROLE_OVERRIDE="..."                   the current company's role line (default: src/profile.ts CAREER)
+//   RESUME_PORT=4332                             the local server's port (default 4331), for two prints at once
+//
+// It builds the site with BUILD_RESUME=true into output/resume/.site-<pid> (the only build that has the résumé's
 // route), serves it, and for each language: puts the private fields into the page - contact details, the photo
 // and the personal sections, from .env.resume or the environment (CI secrets); placeholders for the contact
 // details and education where empty, and an empty optional section is removed - checks that nothing reaches
@@ -23,10 +29,13 @@ import { launchBrowser } from "./portfolio-pdf.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, "output", "resume");
-const SITE = join(OUT, ".site");
-const PORT = 4331;
-/** The PDF's file name, beside the portfolio's junmo-kang-portfolio-<lang>.pdf. */
-const pdfName = (lang) => `junmo-kang-resume-${lang}.pdf`;
+// Its own build folder per run, so two prints at once never share one.
+const SITE = join(OUT, `.site-${process.pid}`);
+const PORT = Number(process.env.RESUME_PORT || 4331);
+/** The modes of src/modes.ts (MODES). */
+const MODES = ["default", "robotics"];
+/** The PDF's file name, beside the portfolio's: junmo-kang-resume-<lang>.pdf, another mode's junmo-kang-resume-<mode>-<lang>.pdf. */
+const pdfName = (lang, mode) => `junmo-kang-resume-${mode === "default" ? "" : `${mode}-`}${lang}.pdf`;
 /** A4 less the margins of src/resume/resume.css (@page 12.5mm 15mm 13.5mm), in CSS pixels. */
 const SHEET = { width: (180 * 96) / 25.4, height: (271 * 96) / 25.4 };
 
@@ -34,7 +43,12 @@ const HELP = `resume-pdf - the résumé, one A4 PDF per language, into output/re
 
   --lang <ko|en|ko,en>   (default RESUME_LANGS, else ko)
   --placeholders         leave .env.resume out: placeholders instead of the private fields
-  --help`;
+  --mode <default|robotics>  (default PORTFOLIO_MODE, else default)
+  --help
+
+  RESUME_AS_OF=YYYY-MM   the month the tenure is counted to (default: this month in Seoul)
+  RESUME_ROLE_OVERRIDE   the current company's role line (default: the one in src/profile.ts)
+  RESUME_PORT            the local server's port (default 4331)`;
 
 let values;
 try {
@@ -42,6 +56,8 @@ try {
         options: {
             lang: { type: "string" },
             placeholders: { type: "boolean", default: false },
+            mode: { type: "string", default: process.env.PORTFOLIO_MODE || "default" },
+            private: { type: "boolean", default: false },
             help: { type: "boolean", short: "h", default: false },
         },
     }));
@@ -52,6 +68,11 @@ try {
 if (values.help) {
     console.log(HELP);
     process.exit(0);
+}
+const mode = values.mode;
+if (!MODES.includes(mode)) {
+    console.error(`[resume] unknown mode "${mode}" (${MODES.join(" or ")})\n\n${HELP}`);
+    process.exit(1);
 }
 
 // The private fields: .env.resume (never committed), else the environment as it is (CI secrets).
@@ -238,6 +259,8 @@ try {
     // The résumé's own build: BUILD_RESUME injects its route (astro.config.mjs); RESUME_LANGS its languages.
     process.env.BUILD_RESUME = "true";
     process.env.RESUME_LANGS = langs.join(",");
+    process.env.PORTFOLIO_MODE = mode;
+    if (values.private) process.env.INCLUDE_PRIVATE = "true";
     const { build, preview } = await import("astro");
     await rm(SITE, { recursive: true, force: true });
     await build({ root: ROOT, outDir: SITE, logLevel: "warn" });
@@ -247,7 +270,7 @@ try {
     const printed = [];
     const failures = [];
     for (const lang of langs) {
-        const name = pdfName(lang);
+        const name = pdfName(lang, mode);
         const page = await browser.newPage({ viewport: { width: 1000, height: 1400 } });
         try {
             const address = `${origin}/resume/${lang}/`;
