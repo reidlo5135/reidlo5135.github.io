@@ -119,12 +119,12 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
                 en: "A robot runtime that opens each ROS 2 robot over REST, WebSocket and MQTT: VRR in C++17 for simulated robots, PRR in C#\u00a0.NET\u00a09, ASP.NET\u00a0Core and MSSQL for real ones, with six simulated robots running at once on one server.",
             },
             {
-                ko: "navigation2를 설정해 쓰는 대신 코스트맵·경로 계획·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현한 AMR 내비게이션 스택(테스트 제외 32,639줄)을 단독 설계·구현했습니다.",
+                ko: "navigation2를 설정해 쓰는 대신 코스트맵·경로 생성·BT 내비게이터·복구·모션 제어를 C++17로 직접 구현한 AMR 내비게이션 스택(테스트 제외 32,639줄)을 단독 설계·구현했습니다.",
                 en: "An AMR navigation stack I designed and built alone: costmaps, path planning, a BT navigator, recovery and motion control written in C++17 instead of configuring navigation2 (32,639 lines, tests excluded).",
             },
             {
-                ko: "골프 카트 SocketCAN CAN 매니저(50\u00a0ms 주기 재전송, 명령이 1초 끊기면 송신 중지)를 작성해 골프장 실차 주행 시험까지 거쳤고, 엔지니어링·관제·원격 운전 도구도 React·Three.js로 만듭니다.",
-                en: "On vehicles I wrote a golf cart's SocketCAN manager (commands resent every 50\u00a0ms, sending stopped after 1\u00a0s without a new one) and took it through on-course trials; the engineering, control and teleoperation tools I build in React and Three.js.",
+                ko: "골프 카트 SocketCAN CAN 매니저(50\u00a0ms 주기 재전송, 가속·제동 명령이 1초 끊기면 송신 중지)를 작성해 골프장 실차 주행 시험까지 거쳤고, 엔지니어링·관제·원격 운전 도구도 React·Three.js로 만듭니다.",
+                en: "On vehicles I wrote a golf cart's SocketCAN manager (commands resent every 50\u00a0ms, throttle and brake frames stopped once their command is over 1\u00a0s old) and took it through on-course trials; the engineering, control and teleoperation tools I build in React and Three.js.",
             },
         ],
         skills: {

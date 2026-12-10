@@ -10,30 +10,36 @@
 // name, a company's heading with its first job, any later entry) stays whole. The foot of every page carries
 // the name, the title and the page number. Every line is text, so it can be selected and searched.
 //
-// The mode (src/modes.ts PRINT_MODE, from PORTFOLIO_MODE) gives the title, the summary, the skill areas' order
-// and names (and the chips set first and in bold), and the order of the companies, jobs and side projects. A
+// The mode (src/modes.ts PRINT_MODE, from PORTFOLIO_MODE) gives the title, the summary (its first line, in bold,
+// is the headline), the skill areas' order and names (and the chips set first and in bold), and the order of the
+// companies, jobs and side projects; the page-1 figures are the résumé's own per mode (data.ts kpis). A private
+//
+// Each job and side project names its page in the portfolio PDF ("포트폴리오 p.17"), counted from the deck of the
+// same mode and build (src/data/pdf-deck.ts deckPages) - so the numbers differ by mode, and always match the PDF
+// that goes with this résumé (npm run pdf:submit prints both).
 //
 // The snapshot the tenure is counted to: RESUME_AS_OF=YYYY-MM (default: this month in Seoul) - the career's
-// year in the summary and headline, the current company's length and the total. RESUME_ROLE_OVERRIDE (no
+// year in the summary, the current company's length and the total. RESUME_ROLE_OVERRIDE (no
 // default) replaces the current company's role line; unset, the role is the one in src/profile.ts CAREER.
 //
 // Text a recruiting system extracts reads plainly: tools joined by ", ", the side projects' kind set off by " | ",
-// and the icons (links, the page arrow) drawn and aria-hidden, never characters.
+// a job line as "<lead>: <how>", the page-1 figures each as the number then its line, and the icons (links, the
+// page arrow) drawn and aria-hidden, never characters.
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
 import type { Lang } from "../i18n";
-import { STRINGS, monthInSeoul, monthsBetween, projectPath, tenure } from "../i18n";
+import { STRINGS, dayInSeoul, monthInSeoul, projectPath, stayMonths, tenure } from "../i18n";
 import type { Career, CareerProject, Localized } from "../profile";
-import { CAREER, LINKS, PROFILE, careerMonths, careerYear } from "../profile";
+import { CAREER, LINKS, PROFILE, careerMonths } from "../profile";
 import type { Mode } from "../modes";
 import { COMPANY_NAMES, INCLUDE_PRIVATE, PRINT_MODE, careerInOrder, emphasizedFirst, isEmphasized, overridesOf, sideInOrder, summaryOf, titleOf } from "../modes";
 import { slugOf } from "../projects";
+import type { Block, DeckPage } from "../data/pdf-deck";
+import { deckPages } from "../data/pdf-deck";
 import ResumeCompany from "./ResumeCompany.astro";
 import type { Job } from "./ResumeCompany.astro";
 import { RESUME } from "./data";
-import type { PrivateJob, ResumeProject, SideEntry, SkillArea, SkillRow } from "./schema";
-import type { Piece } from "./text";
-import { marked } from "./text";
+import type { Kpi, PrivateJob, ResumeProject, SideEntry, SkillArea, SkillRow } from "./schema";
 import "./resume.css";
 
 export async function getStaticPaths() {
@@ -53,7 +59,7 @@ const title: string = titleOf(mode, lang);
 const ieaJob: PrivateJob | undefined = INCLUDE_PRIVATE ? Object.values(privateFiles)[0]?.job : undefined;
 const SITE: string = "https://reidlo5135.github.io";
 
-type Word = "skills" | "experience" | "side" | "education" | "awards" | "languages" | "certificates" | "page" | "total" | "personal" | "work";
+type Word = "skills" | "experience" | "side" | "education" | "awards" | "languages" | "certificates" | "page" | "deck" | "total" | "personal" | "work" | "kpis";
 const WORDS: Readonly<Record<Lang, Readonly<Record<Word, string>>>> = {
     ko: {
         skills: "스킬",
@@ -64,9 +70,11 @@ const WORDS: Readonly<Record<Lang, Readonly<Record<Word, string>>>> = {
         languages: "외국어",
         certificates: "수료 및 자격증",
         page: "상세",
+        deck: "포트폴리오",
         total: "총 경력",
         personal: "개인 프로젝트",
         work: "회사 업무",
+        kpis: "주요 수치",
     },
     en: {
         skills: "Skills",
@@ -77,9 +85,11 @@ const WORDS: Readonly<Record<Lang, Readonly<Record<Word, string>>>> = {
         languages: "Languages",
         certificates: "Certificates",
         page: "Details",
+        deck: "Portfolio",
         total: "Total",
         personal: "Personal project",
         work: "Work",
+        kpis: "Key figures",
     },
 };
 const words: Readonly<Record<Word, string>> = WORDS[lang];
@@ -109,6 +119,12 @@ const thisMonth: string = ((): string => {
     if (raw < first) throw new Error(`resume: RESUME_AS_OF=${raw} is before the career starts (${first})`);
     return raw;
 })();
+/** The day the résumé is told as of: today, or the last day of RESUME_AS_OF (noon UTC, the same day in Seoul). */
+const asOf: Date = ((): Date => {
+    if ((ENV.RESUME_AS_OF ?? "").trim() === "") return new Date();
+    const [year, month] = thisMonth.split("-").map(Number) as [number, number];
+    return new Date(Date.UTC(year, month, 0, 3));
+})();
 /** The current company's role as asked (RESUME_ROLE_OVERRIDE), or undefined: then CAREER's. */
 const roleOverride: string | undefined = ((ENV.RESUME_ROLE_OVERRIDE ?? "").trim() || undefined);
 
@@ -116,9 +132,27 @@ const dotted = (month: string): string => month.replaceAll("-", ".");
 const github: string = LINKS.find((link) => link.icon === "github")?.href ?? `https://github.com/${PROFILE.handle}`;
 const bare = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
-const fillIn = (text: string): string => text.replaceAll("{name}", PROFILE.name[lang]).replaceAll("{years}", careerYear(lang, thisMonth));
-const emphasis: string[] = RESUME.emphasis.map(fillIn);
-const strongOf = (text: string): Piece[] => marked(text, emphasis);
+/** The summary: its first line is the headline (bold), the rest one paragraph under it. */
+const [headline = "", ...summary]: string[] = summaryOf(mode, lang, thisMonth);
+const kpis: readonly Kpi[] = RESUME.kpis[mode];
+
+/** The portfolio PDF of this mode and build (the deck pdf:submit prints beside this résumé), page by page. */
+const deck: readonly DeckPage[] = deckPages(INCLUDE_PRIVATE, mode);
+/** A page's number as the deck prints it ("07"). */
+const pageAt = (index: number): string | undefined => (index < 0 ? undefined : `${words.deck} p.${String(index + 1).padStart(2, "0")}`);
+/** Where a job starts in the deck (Deck.astro's jobAt): its card, else the first page telling it. */
+const deckIndexOf = (slug: string): number => {
+    const card: number = deck.findIndex((page: DeckPage): boolean => page.kind === "project" && page.job.slug === slug);
+    return card >= 0 ? card : deck.findIndex((page: DeckPage): boolean => page.kind === "curated" && page.covers.includes(slug));
+};
+const deckOf = (slug: string): string | undefined => pageAt(deckIndexOf(slug));
+/** Whether a block of the research & side page tells this project: a card by its slug, a table row by its first cell. */
+const tells = (block: Block, slug: string): boolean =>
+    (block.kind === "cards" && block.items.some((item): boolean => item.slug === slug)) ||
+    (block.kind === "table" && block.rows.some((row): boolean => row[0]?.en === slug));
+/** The research & side page, for a side project it tells. */
+const sideDeckOf = (slug: string): string | undefined =>
+    pageAt(deck.findIndex((page: DeckPage): boolean => page.kind === "curated" && page.section === "side" && page.slide.layout === "one" && page.slide.blocks.some((block: Block): boolean => tells(block, slug))));
 
 interface Skills {
     readonly label: string;
@@ -156,26 +190,36 @@ const career: readonly Career[] = careerInOrder(
         return roleOverride !== undefined && withIea.end === undefined ? { ...withIea, role: { ko: roleOverride, en: roleOverride } } : withIea;
     }),
 );
-/** A company's jobs: each entry once, where its first job stands (a merged entry under its own title, period and tools). */
+/**
+ * A company's jobs: each entry once, where its first job stands (a merged entry under its own title, period and tools),
+ * in the deck's page order so the "p.NN" links run forward; a job the deck does not tell keeps its place at the end.
+ */
 const jobsOf = (career: Career): Job[] => {
     const done: Set<string> = new Set();
-    return career.projects.flatMap((project: CareerProject): Job[] => {
-        if (project.slug === undefined) return [];
-        const slug: string = tellerOf.get(project.slug) ?? project.slug;
-        const entry: ResumeProject | undefined = entryOf.get(slug);
-        if (entry === undefined || done.has(slug)) return [];
-        done.add(slug);
-        const told: CareerProject =
-            entry.merged === undefined
-                ? project
-                : { ...project, title: entry.merged.title, period: entry.merged.period, stack: entry.merged.stack };
-        return [{ project: told, lines: entry.bullets, url: urlOf(slug) }];
-    });
+    const at = (slug: string): number => {
+        const index: number = deckIndexOf(slug);
+        return index >= 0 ? index : Number.MAX_SAFE_INTEGER;
+    };
+    return career.projects
+        .flatMap((project: CareerProject): { readonly at: number; readonly job: Job }[] => {
+            if (project.slug === undefined) return [];
+            const slug: string = tellerOf.get(project.slug) ?? project.slug;
+            const entry: ResumeProject | undefined = entryOf.get(slug);
+            if (entry === undefined || done.has(slug)) return [];
+            done.add(slug);
+            const told: CareerProject =
+                entry.merged === undefined
+                    ? project
+                    : { ...project, title: entry.merged.title, period: entry.merged.period, stack: entry.merged.stack };
+            return [{ at: at(slug), job: { project: told, lines: entry.bullets, url: urlOf(slug), deck: deckOf(slug) } }];
+        })
+        .sort((a: { readonly at: number }, b: { readonly at: number }): number => a.at - b.at)
+        .map(({ job }: { readonly job: Job }): Job => job);
 };
 const companies: Company[] = career.map(
     (career: Career): Company => ({
         career,
-        when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)} · ${tenure(lang, monthsBetween(career.start, career.end ?? thisMonth))}`,
+        when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)} · ${tenure(lang, stayMonths(career.start, career.end, career.startDay, asOf))}`,
         jobs: jobsOf(career),
     }),
 ).filter((company: Company): boolean => company.jobs.length > 0);
@@ -187,6 +231,7 @@ interface Side {
     readonly lines: readonly Localized[];
     readonly url: string | undefined;
     readonly repo: string | undefined;
+    readonly deck: string | undefined;
 }
 const side: Side[] = sideInOrder(mode, RESUME.side, (entry: SideEntry): string => entry.slug).map((entry: SideEntry): Side => {
     const page: CollectionEntry<"projects"> | undefined = pageOf(entry.slug);
@@ -195,10 +240,12 @@ const side: Side[] = sideInOrder(mode, RESUME.side, (entry: SideEntry): string =
     const tools: string[] = (page.data.core ?? page.data.stack).slice(0, 3);
     return {
         title: page.data.title,
-        when: dotted(page.data.period),
+        // "2022-03 ~ 2022-11" as every other period on the page: "2022.03 – 2022.11".
+        when: dotted(page.data.period).replace(/\s*~\s*/, " – "),
         sub: `${page.data.kind === "personal" ? words.personal : words.work} | ${tools.join(", ")}`,
         lines: entry.lines,
         url: urlOf(entry.slug),
+        deck: sideDeckOf(entry.slug),
         repo: page.data.repo?.href ?? page.data.links.find((link: { readonly href: string }): boolean => link.href.startsWith("https://github.com/"))?.href,
     };
 });
@@ -269,8 +316,21 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
             </header>
 
             <section class="intro">
-                <p class="headline">{fillIn(RESUME.headline[lang])}</p>
-                <p class="summary">{summaryOf(mode, lang, thisMonth).join(" ")}</p>
+                <p class="headline">{headline}</p>
+                {summary.length > 0 && <p class="summary">{summary.join(" ")}</p>}
+            </section>
+
+            <section class="kpis" aria-label={words.kpis}>
+                <ul>
+                    {
+                        kpis.map((one: Kpi) => (
+                            <li>
+                                <strong class="value">{one.value[lang]}</strong>
+                                <span class="scope">{one.scope[lang]}</span>
+                            </li>
+                        ))
+                    }
+                </ul>
             </section>
 
             <section class="part skills">
@@ -299,10 +359,9 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
                             career={company.career}
                             when={company.when}
                             jobs={company.jobs}
-                            emphasis={emphasis}
                             pageWord={words.page}
                             heading={index === 0 ? words.experience : undefined}
-                            total={index === 0 ? `${words.total} ${tenure(lang, careerMonths(thisMonth))}` : undefined}
+                            total={index === 0 ? `${words.total} ${tenure(lang, careerMonths(thisMonth, dayInSeoul(asOf)))}` : undefined}
                         />
                     ))
                 }
@@ -318,16 +377,25 @@ const optional: readonly { key: "education" | "awards" | "languages" | "certific
                                     <h4>
                                         {item.title}
                                         {item.url !== undefined && " "}
-                                        {item.url !== undefined && <a class="deep" href={item.url}>Portfolio</a>}
+                                        {item.url !== undefined && (
+                                            <a class="deep" href={item.url}>
+                                                {words.page}
+                                                <svg viewBox="0 0 12 12" aria-hidden="true">
+                                                    <path d="M4.5 2.5h5v5M9.5 2.5 3 9" />
+                                                </svg>
+                                            </a>
+                                        )}
                                         {item.repo !== undefined && " "}
                                         {item.repo !== undefined && <a class="deep" href={item.repo}>GitHub</a>}
+                                        {item.deck !== undefined && " "}
+                                        {item.deck !== undefined && <span class="deck-page">{item.deck}</span>}
                                     </h4>
                                     <span class="when">{item.when}</span>
                                 </div>
                                 <p class="sub">{item.sub}</p>
                                 <ul class="lines">
                                     {item.lines.map((line: Localized) => (
-                                        <li>{strongOf(line[lang]).map((piece: Piece) => (piece.strong ? <strong>{piece.text}</strong> : piece.text))}</li>
+                                        <li>{line[lang]}</li>
                                     ))}
                                 </ul>
                             </article>

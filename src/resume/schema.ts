@@ -3,11 +3,12 @@
 // photo, education and the other personal sections are not here at all: they are private, and
 // scripts/resume-pdf.mjs puts them into the page just before printing (.env.resume, or CI secrets).
 //
-// Four things are not here but the mode's (src/modes.ts, PORTFOLIO_MODE): the title, the summary, the skill
-// areas' order and names (and the chips set first and in bold), and the order of the companies, the jobs and the
-// side projects.
+// Four things are not here but the mode's (src/modes.ts, PORTFOLIO_MODE): the title, the summary (its first line
+// is the résumé's headline), the skill areas' order and names (and the chips set first and in bold), and the order
+// of the companies, the jobs and the side projects. One more thing is per mode here, as the résumé's own data
+// (src/modes.ts keeps to its four fields): the page-1 figures (kpis).
 import type { CareerProject, Localized } from "../profile";
-import type { SkillArea } from "../modes";
+import type { Mode, SkillArea } from "../modes";
 
 export type { SkillArea } from "../modes";
 
@@ -17,11 +18,26 @@ export interface SkillRow {
     readonly items: readonly string[];
 }
 
+/**
+ * A job's line: what came of it, in bold, then how ("<lead>: <how>" in the text a recruiting system reads).
+ * Both noun-ended (개조식 명사형), neither with a colon of its own.
+ */
+export interface Bullet {
+    readonly lead: Localized;
+    readonly how: Localized;
+}
+
+/** One figure of the page-1 strip: the number, big, and one short line saying what it counts. */
+export interface Kpi {
+    readonly value: Localized;
+    readonly scope: Localized;
+}
+
 /** A job's lines on the résumé; its company, dates, title and page are its CAREER entry's (by slug). */
 export interface ResumeProject {
     readonly slug: string;
-    /** Results and problems solved, two or three lines. */
-    readonly bullets: readonly Localized[];
+    /** Results and problems solved, two or three lines, the result first. */
+    readonly bullets: readonly Bullet[];
     /**
      * Other jobs of the same company told as one with this one (their pages stay apart on the site): the entry
      * prints once, where the first of them stands, under this title, period and tools, linked to this slug's page.
@@ -42,14 +58,12 @@ export interface SideEntry {
 }
 
 /**
- * In the headline "{name}" is the name and "{years}" the year of the career counted from CAREER ("4년 차"), so
- * neither goes stale. (The summary under it is the mode's: src/modes.ts summary.)
+ * The headline is the mode's summary's first line (src/modes.ts summary; jmkang 12-10: no headline of the
+ * résumé's own), so it is not here.
  */
 export interface ResumeData {
-    /** One sentence in bold, at most two printed lines. */
-    readonly headline: Localized;
-    /** Words set in bold in the job and side-project bullets (the summary and the skill chips stay plain). */
-    readonly emphasis: readonly string[];
+    /** The page-1 strip, four figures per mode, each traced to the evaluation audit or the site's own pages. */
+    readonly kpis: Readonly<Record<Mode, readonly [Kpi, Kpi, Kpi, Kpi]>>;
     readonly skills: readonly SkillRow[];
     /** Every work project of CAREER, by its slug or in a merged entry (the build checks); grouped by company and ordered by the mode. */
     readonly projects: readonly ResumeProject[];
@@ -63,6 +77,6 @@ export interface ResumeData {
 export interface PrivateJob {
     /** Its title, period and tools (src/profile.ts IEA_PROJECT, with the period its page gives). */
     readonly project: CareerProject;
-    /** Two or three lines, as every job. */
-    readonly bullets: readonly Localized[];
+    /** Two or three lines, as every job, the result first. */
+    readonly bullets: readonly Bullet[];
 }

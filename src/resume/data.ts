@@ -1,27 +1,55 @@
 // What the résumé says (src/resume/schema.ts). Every line rests on the project's own pages
-// (src/content/projects/ko) or its card in src/profile.ts, and every test figure on the test audit of 2026-12-10
-// (each count re-counted in its repository) - nothing here that the portfolio does not show. Rewritten
-// 2026-12-10 for both modes: the lines are the same in both, only their order is the mode's (src/modes.ts).
+// (src/content/projects/ko) or its card in src/profile.ts, every test figure on the test audit of 2026-12-10
+// (each count re-counted in its repository), and every evaluation figure on the evaluation audit of 2026-12-10
+// (re-counted read-only, with the scope it states) - nothing here that the portfolio does not show. Rewritten
+// 2026-12-10 for both modes: the lines are the same in both, only their order is the mode's (src/modes.ts) - and
+// the page-1 figures, which are the résumé's own per mode (kpis).
+// Each job line leads with what came of it (bold), then how; all noun-ended (개조식 명사형).
 // Korean first: English is added later (an empty English line fails the build only once English is printed,
 // RESUME_LANGS).
 import type { Career, CareerProject, Localized } from "../profile";
 import { CAREER } from "../profile";
-import type { ResumeData, ResumeProject } from "./schema";
+import type { Bullet, Kpi, ResumeData, ResumeProject } from "./schema";
 
-/** A number and its unit never part at a line's end ("0.16 MB", "50 ms", "1.0 s", "50 Hz"). */
-const units = (text: string): string => text.replace(/(\d) (MB|ms|s|Hz)(?![\w])/g, "$1\u00a0$2");
+/** A number and its unit never part at a line's end ("0.16 MB", "50 ms", "1.0 s", "50 Hz", "0.3 m"), nor "ROS 2". */
+const units = (text: string): string => text.replace(/(\d) (MB|ms|s|Hz|m)(?![\w])/g, "$1\u00a0$2").replace(/ROS 2(?!\d)/g, "ROS\u00a02");
 /** A line in Korean, its English still to come. */
 const ko = (text: string): Localized => ({ ko: units(text), en: "" });
+/** A job's line: what came of it, then how. */
+const line = (lead: string, how: string): Bullet => ({ lead: ko(lead), how: ko(how) });
+/** A page-1 figure: the number, and what it counts. */
+const kpi = (value: string, scope: string): Kpi => ({ value: ko(value), scope: ko(scope) });
+
+// The page-1 figures. Their sources (each with the scope it is told with):
+//   2,600+   test audit (598 SDK + 175 VRR + 103 PRR + 91 RES server + ~1,600 RES GUI + 28 AMR + 28 world builder
+//            = 2,623; over 2,600 with the GUI at 1,577 or more) - the evaluation audit's public wording
+//   3.63 → 0.16 MB  robot-runtime.md:146 (a 1006×1674 grid's frame, JSON → deflate). Not "95%": no page says it
+//   20,422   evaluation audit ①: every drive request of the simulated robots (7 robot ids), 2026-08-13~11-23 -
+//            drive records, never "completed" (19,214 finished)
+//   4,750    evaluation audit ②: trials of 567 automatic tuning runs over four navigation2 controllers,
+//            2026-09-08~11-10 (final). No per-controller split here
+//   44% → 7% evaluation audit ⑤-c: the share of drives with a position error over 0.3 m, after VO fed only its
+//            forward speed into the EKF (simulated robots) - not "EKF improves VO"
+//   32,639   ros-amr-navigation.md:20, :274 (C++, tests excluded, designed and built alone)
+const KPIS: ResumeData["kpis"] = {
+    default: [
+        kpi("2,600+", "자동 테스트, SDK·런타임·RES 서버/화면·월드 빌더"),
+        kpi("3.63 → 0.16 MB", "지도 격자 스트림 프레임 경량화, deflate"),
+        kpi("20,422건", "시뮬레이션 로봇 7대 주행 기록, 2026.08–11, 완주 19,214건"),
+        kpi("4,750회", "navigation2 컨트롤러 4종 자동 튜닝 시도, 567회차 · 2026.09–11"),
+    ],
+    robotics: [
+        kpi("20,422건", "시뮬레이션 로봇 7대 주행 기록, 2026.08–11, 완주 19,214건"),
+        kpi("4,750회", "navigation2 컨트롤러 4종 자동 튜닝 시도, 567회차 · 2026.09–11"),
+        kpi("44% → 7%", "위치 오차 0.3 m 초과 주행, VO 진행 방향 속도만 EKF 입력"),
+        kpi("32,639줄", "C++17 AMR 내비게이션 스택 단독 구현, 테스트 제외"),
+    ],
+};
 
 export const RESUME: ResumeData = {
-    headline: ko("무엇을 만들지 정하는 기획부터 구현까지, 맡은 제품을 끝까지 책임지는 엔지니어 {name}입니다."),
-    // The title, the summary and the skill areas' order and names are the mode's: src/modes.ts.
-    emphasis: ([
-        "설계·구현 문서 73편", "GUI 테스트 27,353줄", "1바이트 DataTexture", "P·R·N·D", "단일 React 소스",
-        "3.63 → 0.16 MB", "54.1 → 4.4 ms", "6대 동시 주행", "RTF 중앙값 1.009", "C# .NET 9", "TVP", "T-SQL", "GoogleTest 598건",
-        "C++17 32,639줄", "단독 설계·구현", "MQTT.js", "OEE·CTE·FEE", "3사 데이터 연동",
-        "can_manager", "1,707줄", "TCP/IP", "React 관제 웹", "GPS ↔ SLAM", "MQTT 브리징 노드",
-    ] as const).map(units),
+    // The title, the summary (its first line is the headline) and the skill areas' order and names are the
+    // mode's: src/modes.ts.
+    kpis: KPIS,
     // The chips. Test tools only where the audit found them in use: Vitest · Testing Library (RES GUI 163 files),
     // supertest · OpenAPI snapshot · Bruno (RES server), GoogleTest (VRR · AMR · the H/W Abstraction C++ SDK).
     skills: [
@@ -45,43 +73,61 @@ export const RESUME: ResumeData = {
             bullets: [
                 // res-planning.md:69 (8종 ID) · res.md:24-26 (73편: 설계·구현 문서) · res.md:5 (단독 기획·설계, Claude Code와
                 // 협업 구현 - "단독" goes with planning and design only) · res.md:272 (27,353줄) · audit: Vitest + Testing Library
-                ko("SCR~EXC 8종 ID 체계로 화면·기능·API·상태·예외를 잇는 설계·구현 문서 73편, 단독 기획·설계·Claude Code 협업 구현, Vitest·Testing Library GUI 테스트 27,353줄"),
+                line(
+                    "설계·구현 문서 73편·GUI 테스트 27,353줄로 통제한 Claude Code 협업 구현",
+                    "SCR~EXC 8종 ID 체계, 단독 기획·설계, Vitest·Testing Library",
+                ),
                 // res-client.md:510, :524 · res.md:178 · res.md:202 (973건) · profile.ts RES shot (1,519회)
-                ko("2D 점유 격자 1바이트 DataTexture·셰이더 채색, 3D React Three Fiber frameloop=\"demand\", P·R·N·D 기어 안전 잠금 원격 운전, 주행 973건 Replay·1,519회 통계"),
-                // res.md:273 (Bruno 48) · audit (OpenAPI snapshot) · res.md:207 · res.md:107, :112-113
-                ko("NestJS·PostgreSQL 관리 서버(Bruno 요청 48개·OpenAPI 스냅샷 계약 시험), SLAM 지도 → .glb 월드 빌더, 단일 React 소스(플랫폼 분기 0줄)로 웹·Electron·Android"),
+                line(
+                    "P·R·N·D 기어 안전 잠금 원격 운전, 주행 973건 Replay·1,519회 통계",
+                    "1바이트 DataTexture 점유 격자, React Three Fiber frameloop=\"demand\"",
+                ),
+                // res.md:107, :112-113 · res.md:273 (Bruno 48) · audit (OpenAPI snapshot) · res.md:207
+                line(
+                    "단일 React 소스(플랫폼 분기 0줄)로 웹·Electron·Android 지원",
+                    "NestJS·PostgreSQL 관리 서버(Bruno 요청 48개·OpenAPI 스냅샷), SLAM 지도 → .glb 월드 빌더",
+                ),
             ],
         },
         {
             slug: "robot-runtime",
             bullets: [
-                // robot-runtime.md:146-147 (93 · 23 · 3.63 MB/54.1 ms → 0.16 MB/4.4 ms) · :236 (127건) · audit (Bruno 95)
-                ko("C++17 VRR: core(REST 93개)·stream(스트림 23종) 프로세스 분리, 격자 deflate로 프레임 3.63 → 0.16 MB·인코딩 54.1 → 4.4 ms, GoogleTest 127건·Bruno 요청 95개"),
+                // robot-runtime.md:146-147 (93 · 23 · 1006×1674 grid 3.63 MB/54.1 ms → 0.16 MB/4.4 ms) · :236 (127건) · audit (Bruno 95)
+                line(
+                    "지도 격자 스트림 프레임 3.63 → 0.16 MB·인코딩 54.1 → 4.4 ms",
+                    "C++17 VRR core(REST 93개)·stream(스트림 23종) 분리, GoogleTest 127건·Bruno 요청 95개",
+                ),
                 // robot-runtime.md:156, :185 (RTF 1.009), :191-202 (k3s)
-                ko("1 로봇 = 1 컨테이너 = 1 Gazebo 월드, 로봇 6대 동시 주행(RTF 중앙값 1.009), k3s 로봇별 Pod 선언형 배치"),
+                line("시뮬레이션 로봇 6대 동시 주행(RTF 중앙값 1.009)", "1 로봇 = 1 컨테이너 = 1 Gazebo 월드, k3s 로봇별 Pod 선언형 배치"),
                 // robot-runtime.md:129, :226-232 (PRR) · :230 (103건) · :87, :140 (the SDK: the device layer under PRR) · audit
                 // (598 is the whole H/W Abstraction C++ SDK's, its ROS 2 bridge 49 of them - never "the bridge's")
-                ko("PRR(C# .NET 9·ASP.NET Core·MSSQL): 50 Hz 텔레메트리 TVP 일괄 쓰기, T-SQL 저장 프로시저 집계·롤업, 구동 활성화·고장 해제 API, 시험 103건, 장치 층 H/W Abstraction C++ SDK GoogleTest 598건"),
+                line(
+                    "50 Hz 텔레메트리 TVP 일괄 쓰기·T-SQL 저장 프로시저 집계",
+                    "PRR(C# .NET 9·ASP.NET Core·MSSQL) 시험 103건, H/W Abstraction C++ SDK GoogleTest 598건",
+                ),
             ],
         },
         {
             slug: "ros-rcs",
             bullets: [
                 // ros-rcs.md:226-227 (29 · 10) · profile.ts RCS points
-                ko("ROS 비종속 운영 콘솔: 브라우저 MQTT.js 브로커 직접 연결(토픽 29개), 3D 레이어 10개, 웹·Electron 공용"),
-                // profile.ts TROUBLESHOOTING (RCS 책상 이중 표시)
-                ko("3D 지도 책상 이중 표시: 렌더링 화면을 실제 벽면과 겹쳐 원인 규명, 격자 원점·해상도 변경 시 메시 재생성"),
+                line("ROS 비종속 운영 콘솔, 웹·Electron 공용", "브라우저 MQTT.js 브로커 직접 연결(토픽 29개), 3D 레이어 10개"),
+                // profile.ts TROUBLESHOOTING (RCS 책상 이중 표시) · test audit (ghosts.py overlay → fix f77d22a)
+                line("3D 지도 책상 이중 표시 원인 규명·수정", "렌더링 화면과 실제 벽면 좌표 겹침 비교, 격자 변경 시 메시 재생성"),
             ],
         },
         {
             slug: "ros-amr-navigation",
             bullets: [
                 // ros-amr-navigation.md:5, :20-25, :274 (32,639줄 · 17개) · :117 (Lifecycle)
-                ko("navigation2 의존 없이 C++17 32,639줄(테스트 제외, 17개 패키지) 단독 설계·구현: 코스트맵·A*·BT 내비게이터·복구·모션 제어, Lifecycle 순차 기동"),
+                line(
+                    "navigation2 의존 없는 C++17 32,639줄 내비게이션 스택 단독 설계·구현",
+                    "코스트맵·A*·BT 내비게이터·복구·모션 제어 17개 패키지, Lifecycle 순차 기동",
+                ),
                 // ros-amr-navigation.md:171 · :278 (28 = 9 + 19)
-                ko("대기 → 후진 → 회전 단계 상승 복구, 4회 도달 시 목표 중단, GoogleTest 28건(미지 목표 주행 9·공간 분할 19)"),
+                line("대기 → 후진 → 회전 단계 상승 복구, 4회 도달 시 목표 중단", "GoogleTest 28건(미지 목표 주행 9·공간 분할 19)"),
                 // ros-amr-navigation.md:191-192 (21 · 9)
-                ko("Qt 6 운영 앱·MQTT 로봇 API(토픽 21개·명령 9종), 규칙 우선 명령 처리기(LLM 응답은 안내 전용)"),
+                line("Qt 6 운영 앱·MQTT 로봇 API(토픽 21개·명령 9종)", "규칙 우선 명령 처리기, LLM 응답은 안내 전용"),
             ],
         },
         {
@@ -95,73 +141,86 @@ export const RESUME: ResumeData = {
             },
             bullets: [
                 // mn-transport-analysis.md:3, :52-55, :103-104 (quality rules in the ETL - no "schema")
-                ko("MSSQL 운행 DB → Python·Pandas ETL(품질 검증 규칙)·JSON/JSONL 표준화, OEE·CTE·FEE 리포트 자동화"),
+                line("OEE·CTE·FEE 효율성 리포트 자동화", "MSSQL 운행 DB → Python·Pandas ETL(품질 검증 규칙)·JSON/JSONL"),
                 // mn-fms-dispatch.md:91, :94
-                ko("K사 ↔ 모빌리티네트웍스 ↔ C사 3사 데이터 연동 구조 설계, 효율성 분석 리포트를 C사 AI 배차·경로 최적화 엔진 기초 자료로 제공"),
+                line("K사 ↔ 모빌리티네트웍스 ↔ C사 3사 데이터 연동 구조 설계", "효율성 리포트의 C사 AI 배차 엔진 기초 자료 제공"),
                 // mn-fms-dispatch.md:92-93
-                ko("1차: 운행 기록 엑셀 → C사 엔진 입력 JSON Python ETL 개발, 2차: 운행 DB ↔ 엔진 API 직접 연동 설계"),
+                line("운행 기록 → C사 엔진 입력 JSON Python ETL 개발", "2차 운행 DB ↔ 엔진 API 직접 연동 설계"),
             ],
         },
         {
             slug: "ros-vehicle-control",
             bullets: [
-                // ros-vehicle-control.md:5, :22, :208 (1,707줄) · :114, :135 (50 ms · 1.0 s) · team codebase (:216-220)
-                ko("팀 코드베이스에서 SocketCAN CAN 매니저 can_manager 1,707줄 작성: 가속·조향·제동 명령 50 ms 주기 재전송, 1.0 s 넘게 새 명령 없으면 송신 중지"),
-                // ros-vehicle-control.md:58, :66, :124
-                ko("rpm·속도·기어·배터리·주행거리계 단일 상태 메시지 통합, 비공개 CAN 정의(DBC) 분리, CAN id·factor·offset YAML 파라미터화"),
-                // ros-vehicle-control.md:5 (role), :57, :59, :218-221 (motion_controller refactored; can_utils rewritten as
-                // Adaptor · Send · Dump). Not motion_validation: the page names no author for it (:222).
-                ko("motion_controller(PID 속도·Ackermann 조향·지오펜스 감속) 리팩터링, 공유 라이브러리 can_utils의 CAN 수신과 콜백 코드를 Adaptor·Send·Dump로 재작성"),
+                // ros-vehicle-control.md:5, :22, :208 (1,707줄) · :114, :135 (50 ms · 1.0 s) · :58 (one status message) ·
+                // profile.ts golf cart meta (골프장 실차 주행 시험) and points[0] (the
+                // watchdog stops throttle and brake). Team codebase (:216-220): "작성", never "단독".
+                line(
+                    "골프장 실차 주행 시험까지 간 SocketCAN CAN 매니저(can_manager 1,707줄) 작성",
+                    "명령 50 ms 주기 재전송, 가속·제동 명령 1.0 s 끊김 시 송신 중지, 상태 프레임 통합",
+                ),
+                // profile.ts golf cart points[2] (UART · epoll drivers) - jmkang 12-10: in the résumé
+                line("GPS·IMU·물리 버튼 UART 입력의 ROS 2 토픽 발행", "epoll 기반 비동기 I/O 시리얼 드라이버"),
+                // profile.ts golf cart points[3] (mode switching, path following, geofence) · ros-vehicle-control.md:57
+                // (motion_controller refactored). Not motion_validation: never finished (jmkang 12-10).
+                line(
+                    "자율·추종 모드 전환·경로 추종 컨트롤러",
+                    "지오펜스 진입 시 감속·정지 안전 판단, motion_controller(PID·Ackermann) 리팩터링",
+                ),
             ],
         },
         {
             slug: "wavem-5g-vehicle",
             // The system's name has video collection in it; that part was not mine (wavem-5g-vehicle.md:16, :23).
             bullets: [
-                ko("관제 서버 MQTT 명령(시작·정지·일시정지·재개) → ROS 2 차량 제어 브리지 노드, 수행 상태 회신"),
-                ko("ROS 2 노드·시스템 프로세스 통합 관리 노드, 단일 launch container로 상태 확인·재시작·종료 일원화"),
+                line("관제 서버 MQTT 명령 → ROS 2 차량 제어 브리지 노드", "시작·정지·일시정지·재개 명령 변환, 수행 상태 회신"),
+                line("ROS 2 노드·시스템 프로세스 통합 관리 노드", "단일 launch container로 상태 확인·재시작·종료 일원화"),
             ],
         },
         {
             slug: "wavem-delivery-trial",
             bullets: [
                 // wavem-delivery-trial.md:31, :61, :79
-                ko("TCP/IP 관제 명령 → ROS 2 작업 변환·상태 전이 관리 통합 컨트롤러, Docker 통합 실행·예외 처리·로깅"),
+                line("TCP/IP 관제 명령 → ROS 2 작업 변환 통합 컨트롤러", "상태 전이 관리, Docker 통합 실행·예외 처리·로깅"),
                 // wavem-delivery-trial.md:33, :60
-                ko("실내 시험용 MQTT 관제 인터페이스·메시지 규격 정의, 차량 GPS 위치·작업 진행 실시간 React 관제 웹"),
+                line("차량 GPS 위치·작업 현황 실시간 React 관제 웹", "실내 시험용 MQTT 관제 인터페이스·메시지 규격 정의"),
             ],
         },
         {
             slug: "ros-gps-slam-conversion",
             bullets: [
                 // ros-gps-slam-conversion.md:41, :59
-                ko("지도 파일 없이 기준점 2개·지도 하단 경위도로 회전각·축별 m/px 산출, GPS ↔ SLAM 양방향 변환 노드"),
+                line("GPS ↔ SLAM 양방향 좌표 변환 노드", "지도 파일 없이 기준점 2개·지도 하단 경위도로 회전각·축별 m/px 산출"),
                 // ros-gps-slam-conversion.md:15, :123, :191
-                ko("현장 파라미터 16개 YAML·launch 한 쌍 분리, C++ 첫 구현 → Python 재작성(커밋 46개 중 41개 기여)"),
+                line("현장 파라미터 16개 YAML·launch 한 쌍 분리", "C++ 첫 구현 → Python 재작성(커밋 46개 중 41개 기여)"),
             ],
         },
         {
             slug: "wavem-ugv",
             bullets: [
                 // wavem-ugv.md:118-120
-                ko("Android 태블릿 관제 ↔ ROS 2 Foxy 차량 양방향 MQTT 브리징 노드, 작업 명령·수동 조작 ROS 2 명령 변환"),
+                line("Android 태블릿 관제 ↔ ROS 2 Foxy 차량 MQTT 브리징 노드", "작업 명령·수동 조작 변환"),
                 // wavem-ugv.md:129-135
-                ko("goal 설정·피드백·완료/중단 보고 제어 노드, launch 자동화·파라미터 체계로 개발·시험·실차 기동 일원화"),
+                line("개발·시험·실차 기동 일원화", "goal 설정·피드백·완료/중단 보고 제어 노드, launch·파라미터 체계"),
             ],
         },
     ],
     side: [
         {
+            // pictomaker.md:3, :15-27 (2,803줄 · 15개 · 3곳), :36 (입선), :38
+            slug: "pictomaker",
+            lines: [ko("몸 동작 픽토그램 웹 서비스, 3인 팀 Spring Boot 백엔드 단독(REST API 15개), 한이음 공모전 입선")],
+        },
+        {
             slug: "ros-mqtt-bridge",
-            lines: [ko("ROS 그래프를 2초마다 스캔해 토픽·서비스를 MQTT와 자동 연결"), ko("토픽은 CDR 바이트 그대로, 서비스는 request_id를 붙인 JSON 봉투로 전달")],
+            lines: [ko("ROS 그래프 2초 주기 스캔, 토픽(CDR 바이트)·서비스(request_id JSON 봉투)의 MQTT 자동 연결")],
         },
         {
             slug: "ros-follow-navigation",
             // ros-follow-navigation.md:196 (TEST 34)
-            lines: [ko("navigation2·SLAM·지도 없이 단일 LaserScan만으로 반응하는 국소 물체 추종 스택"), ko("선택한 대상과 일정 거리를 유지하는 ROS 2 패키지, GoogleTest 34건")],
+            lines: [ko("navigation2·SLAM·지도 없이 LaserScan만으로 대상과 거리를 유지하는 추종 스택, GoogleTest 34건")],
         },
-        { slug: "ros-slam-mapper", lines: [ko("2D LiDAR와 휠 오도메트리로 점유 격자 지도를 그리는 SLAM 매퍼"), ko("외부 SLAM 라이브러리 없이 스캔 매칭·포즈 그래프를 C++17로 구현")] },
-        { slug: "ros-teleop-twist", lines: [ko("키보드 원격 조종 노드: rclcpp 대신 micro-ROS용 rclc 위에 순수 C·pthread로 구현")] },
+        { slug: "ros-slam-mapper", lines: [ko("외부 SLAM 라이브러리 없이 스캔 매칭·포즈 그래프를 C++17로 구현한 2D LiDAR 점유 격자 SLAM 매퍼")] },
+        { slug: "ros-teleop-twist", lines: [ko("키보드 원격 조종 노드, rclcpp 대신 micro-ROS용 rclc 위 순수 C·pthread 구현")] },
     ],
 };
 
@@ -179,12 +238,15 @@ for (const slug of told) {
     if (told.indexOf(slug) !== told.lastIndexOf(slug)) throw new Error(`resume: "${slug}" is told twice`);
 }
 for (const entry of RESUME.projects) {
+    for (const bullet of entry.bullets) {
+        if (/:/.test(bullet.lead.ko) || /:/.test(bullet.how.ko)) throw new Error(`resume: "${entry.slug}" - a line's lead and how have no colon of their own (the page joins them with one)`);
+    }
     if (entry.bullets.length < 2 || entry.bullets.length > 3) throw new Error(`resume: "${entry.slug}" has ${entry.bullets.length} lines - two to three`);
     if (entry.merged === undefined) continue;
     const companyOf = (slug: string): Career | undefined => CAREER.find((career: Career): boolean => career.projects.some((project: CareerProject): boolean => project.slug === slug));
     if (entry.merged.slugs.some((slug: string): boolean => companyOf(slug) !== companyOf(entry.slug))) throw new Error(`resume: "${entry.slug}" merges a job of another company`);
 }
-if (RESUME.side.length !== 4) throw new Error(`resume: ${RESUME.side.length} side projects - four`);
+if (RESUME.side.length < 4 || RESUME.side.length > 5) throw new Error(`resume: ${RESUME.side.length} side projects - four or five`);
 for (const entry of RESUME.side) {
     if (entry.lines.length < 1 || entry.lines.length > 2) throw new Error(`resume: side project "${entry.slug}" has ${entry.lines.length} lines - one or two`);
 }

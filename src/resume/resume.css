@@ -195,12 +195,12 @@ h1 {
     object-fit: cover;
 }
 
-/* Introduction: a sentence in bold, then the prose. */
+/* Introduction: the mode's summary - its first line in bold as the headline, then the rest as prose. */
 .intro {
     display: flex;
     flex-direction: column;
-    gap: 2.6mm;
-    padding: 5mm 0 5.5mm;
+    gap: 2.2mm;
+    padding: 4.5mm 0 4mm;
     border-bottom: 1px solid var(--line);
 }
 
@@ -220,6 +220,43 @@ h1 {
     color: var(--ink);
 }
 
+/* Page 1's figures: four cells in a row, each its number (big, in the accent) over one short line saying what it
+   counts. Text in the DOM order a parser reads: a cell's number, then its line, then the next cell. */
+.kpis {
+    padding: 3.2mm 0 3.6mm;
+    border-bottom: 1px solid var(--line);
+}
+
+.kpis ul {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0 3mm;
+}
+
+.kpis li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8mm;
+    padding: 1.6mm 2.6mm 1.8mm;
+    border: 1px solid var(--tint-line);
+    border-radius: 1.6mm;
+    background: var(--tint);
+}
+
+.kpis .value {
+    color: var(--accent);
+    font-size: 14pt;
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+.kpis .scope {
+    color: var(--muted);
+    font-size: 7.8pt;
+    line-height: 1.4;
+}
+
 /* A section: rows of two columns - the section's name on the first, its entries on the right. The rule
    closes a section at its foot (not its head), so a section that starts a page has no lone rule above it. */
 .part {
@@ -234,7 +271,7 @@ h1 {
     display: grid;
     grid-template-columns: var(--label) 1fr;
     gap: 0 4mm;
-    padding-bottom: 3mm;
+    padding-bottom: 2.6mm;
     break-inside: avoid;
 }
 
@@ -259,8 +296,8 @@ h2 {
 .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 1.4mm;
-    margin-top: 1.4mm;
+    gap: 1.2mm;
+    margin-top: 1.2mm;
 }
 
 .chips li {
@@ -356,6 +393,15 @@ h4 {
     stroke-linejoin: round;
 }
 
+/* Where the job starts in the portfolio PDF ("포트폴리오 p.17"): plain text, quiet, beside the page link. */
+.deck-page {
+    margin-left: 0.6mm;
+    color: var(--faint);
+    font-size: 8.2pt;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
 .sub {
     margin-top: 0.3mm;
     color: var(--faint);
@@ -365,7 +411,7 @@ h4 {
 .lines {
     display: flex;
     flex-direction: column;
-    gap: 0.9mm;
+    gap: 0.7mm;
     margin-top: 1.2mm;
 }
 
