@@ -87,8 +87,8 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
                 en: "Behind them I design and build a C++17 and ROS 2 robot runtime, back ends in C#\u00a0.NET\u00a09, ASP.NET\u00a0Core and MSSQL and in NestJS and PostgreSQL, and an ETL for transport-vehicle trip data.",
             },
             {
-                ko: "화면·기능·인터페이스·상태·예외를 한 ID 체계로 잇는 명세와 결정 기록, 자동 테스트·화면 대조로 Claude Code와의 협업 개발을 통제합니다.",
-                en: "Spec IDs that tie screens, functions, interfaces, states and exceptions together, decision records, automated tests and visual checks keep the work with Claude Code under control.",
+                ko: "화면·기능·인터페이스·상태·예외를 한 ID 체계로 잇는 명세와 결정 기록, 자동 테스트·화면 대조로 Claude\u00a0Code와의 협업 개발을 통제합니다.",
+                en: "Spec IDs that tie screens, functions, interfaces, states and exceptions together, decision records, automated tests and visual checks keep the work with Claude\u00a0Code under control.",
             },
         ],
         skills: {
@@ -115,7 +115,7 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
         // excluded, solo), ros-vehicle-control.md (the CAN manager: team codebase, so "작성", never "단독").
         summary: [
             {
-                ko: "{years}, 실차와 시뮬레이션 로봇에서 동작하는 ROS 2 소프트웨어를 로봇 런타임·내비게이션·차량 제어까지 개발합니다.",
+                ko: "{years}, 실차·시뮬레이션 로봇의 ROS 2 로봇 런타임·내비게이션·차량 제어를 개발합니다.",
                 en: "Now in {years}, I write ROS 2 software for real vehicles and simulated robots: the robot runtime, navigation and vehicle control.",
             },
             {
@@ -127,8 +127,8 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
                 en: "An AMR navigation stack I designed and built alone: costmaps, path planning, a BT navigator, recovery and motion control written in C++17 instead of configuring navigation2 (32,639 lines, tests excluded).",
             },
             {
-                ko: "골프 카트 SocketCAN CAN 매니저(50\u00a0ms 주기 재전송, 가속·제동 명령이 1초 끊기면 송신 중지)를 작성해 골프장 실차 주행 시험까지 거쳤고, 엔지니어링·관제·원격 운전 도구도 React·Three.js로 만듭니다.",
-                en: "On vehicles I wrote a golf cart's SocketCAN manager (commands resent every 50\u00a0ms, throttle and brake frames stopped once their command is over 1\u00a0s old) and took it through on-course trials; the engineering, control and teleoperation tools I build in React and Three.js.",
+                ko: "골프 카트 SocketCAN CAN 매니저(50\u00a0ms 주기 재전송, 가속·제동 명령이 1초 끊기면 송신 중지)를 작성해 골프장 실차 주행까지 마쳤고, 엔지니어링·관제·원격 운전 도구도 React·Three.js로 만듭니다.",
+                en: "On vehicles I wrote a golf cart's SocketCAN manager (commands resent every 50\u00a0ms, throttle and brake frames stopped once their command is over 1\u00a0s old) and saw it through to drives on the course; the engineering, control and teleoperation tools I build in React and Three.js.",
             },
         ],
         skills: {
@@ -142,9 +142,9 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
             },
         },
         order: {
-            // (주)웨이브엠's vehicle work before (주)모빌리티네트웍스 (jmkang 12-10): the one place the companies leave
-            // newest-first, so the robot work reads in one run.
-            companies: ["mxon", "wavem", "mn"],
+            // Newest first, as in every mode (jmkang 12-10, round 2: back from 웨이브엠 before 모빌리티네트웍스 -
+            // a résumé reads in reverse chronological order); the robot emphasis is the projects', KPIs' and skills' order.
+            companies: ["mxon", "mn", "wavem"],
             // RCS is not named in the decision: it keeps its place after the named ones (after RES).
             projects: ["robot-runtime", "ros-amr-navigation", "res", "ros-rcs", "ros-vehicle-control"],
             side: ["ros-slam-mapper", "ros-follow-navigation", "ros-teleop-twist"],
