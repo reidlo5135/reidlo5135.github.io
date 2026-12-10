@@ -179,7 +179,12 @@ export const slides: GroupSlides = {
     // p19/p14 - res-client.md "화면 정의 > 대시보드" (2D/3D panels, the camera monitor, six telemetry charts,
     // preflight ok·fail·unknown with the E-stop N/A exception, the state diagram: Pause·Resume wait for the
     // stream, Cancel is one click and rolls back on failure) and "설계 원칙" 2 and 8 (RViz navigation2
-    // colours); "카메라 영상" (640×400, 15 fps); "2D 지도 렌더링" (charts written every 250 ms).
+    // colours); "카메라 영상" (640×400, 15 fps); "2D 지도 렌더링" (charts written every 250 ms). The pose-accuracy
+    // callout (the 2026 evaluation's number as verified 12-10, VERDICTS 4): robots 03 and 04 on one lap of the same
+    // route, 100 s and about 47 m each, the pose the screen's placement rule gives against the simulator's truth;
+    // 4.6 / 6.3 cm the larger p95, 4.9 / 8.4 cm the maxima, no jump over 0.5 m - two robots, never six. It takes
+    // the preflight callout's place: the preflight rule is p03's principle card, and the flow under the screen
+    // keeps BLOCKED.
     "res-dashboard": {
         layout: "showcase",
         title: { ko: "2D 지도 · 3D 월드 대시보드", en: "The 2D map and 3D world dashboard" },
@@ -207,12 +212,13 @@ export const slides: GroupSlides = {
                     at: { x: 47, y: 13 },
                 },
                 {
-                    title: { ko: "출발 전 점검 ok · fail · unknown", en: "Preflight: ok · fail · unknown" },
+                    title: { ko: "화면 위치 표시 오차 p95 3D 4.6 cm · 2D 6.3 cm", en: "On-screen pose error, p95: 4.6 cm in 3D, 6.3 cm in 2D" },
                     body: {
-                        ko: "확인되지 않은 위치 추정은 통과 처리하지 않음, 비상정지 미보고는 N/A 표시만 하고 차단하지 않음",
-                        en: "An unconfirmed localization is not a pass; an E-stop the robot never reports shows N/A and does not block.",
+                        ko: "시뮬레이션 로봇 2대가 같은 경로를 한 바퀴(100초, 약 47 m) 도는 동안 시뮬레이터 참값 대비, 최대 4.9 · 8.4 cm, 0.5 m 넘는 위치 튐 0회",
+                        en: "Two simulated robots on one lap of the same route (100 s, about 47 m), against the simulator's truth: at most 4.9 and 8.4 cm, no jump over 0.5 m.",
                     },
-                    at: { x: 17, y: 79 },
+                    tone: "result",
+                    at: { x: 58.5, y: 40 },
                 },
                 {
                     title: { ko: "텔레메트리 차트 6개", en: "Six telemetry charts" },
@@ -329,9 +335,9 @@ export const slides: GroupSlides = {
         left: [
             {
                 kind: "table",
-                title: { ko: "측정으로 확인한 개선", en: "Measured fixes" },
+                // The title rides in the first header cell, so the GUI-tests callout fits under the table.
                 header: [
-                    { ko: "대상", en: "What" },
+                    { ko: "측정으로 확인한 개선", en: "Measured fix" },
                     { ko: "전", en: "Before" },
                     { ko: "후", en: "After" },
                 ],
@@ -372,6 +378,17 @@ export const slides: GroupSlides = {
                         { ko: "최소 간격 33 ms · 15 fps 전부", en: "33 ms minimum gap · all 15 fps" },
                     ],
                 ],
+            },
+            // src/testing.ts (RES GUI; the audited inventory of 12-10: 163 files, 27,353 lines, it/test 1,611 + it.each
+            // 6; fake WebSocket and fake timers; strict tsc over the tests too).
+            {
+                kind: "callout",
+                tone: "note",
+                title: { ko: "GUI 자동 시험 1,600여 건 · Vitest + Testing Library", en: "Some 1,600 GUI tests · Vitest and Testing Library" },
+                body: {
+                    ko: "163파일 · 27,353줄, 스트림 끊김 · 재연결은 가짜 WebSocket · 가짜 타이머로 시험",
+                    en: "163 files, 27,353 lines; stream drops and reconnects tested on a fake WebSocket and timers",
+                },
             },
         ],
         right: [
@@ -414,7 +431,7 @@ export const slides: GroupSlides = {
                 tone: "result",
                 title: { ko: "3D는 비용이 아닌 순서 문제", en: "In 3D the order was the problem, not the cost" },
                 body: {
-                    ko: "창고 렌더 2.2 ms · 가림 판정 0.2 ms로 충분, 로봇 보간 · 뒤따르기 카메라 · R3F 루프의 제각각 rAF를 useFrame 하나의 로봇 → 카메라 → 가림 페이드 → 그리기 순서로 통합",
+                    ko: "창고 렌더 2.2 ms · 가림 판정 0.2 ms로 충분, 제각각이던 rAF를 useFrame 하나의 로봇 → 카메라 → 가림 페이드 → 그리기 순서로 통합",
                     en: "Render 2.2 ms, occlusion 0.2 ms; separate rAF loops → one useFrame: robot, camera, fade, draw",
                 },
             },

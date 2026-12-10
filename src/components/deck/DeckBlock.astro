@@ -74,6 +74,7 @@ if (block.kind === "webRef" && web === undefined) throw new Error(`pdf-deck: no 
                 <li>
                     <strong>{say(item.value)}</strong>
                     <span>{say(item.label)}</span>
+                    {item.sub !== undefined && <small>{say(item.sub)}</small>}
                 </li>
             ))}
         </ul>
@@ -345,6 +346,14 @@ if (block.kind === "webRef" && web === undefined) throw new Error(`pdf-deck: no 
         color: var(--muted);
         font-size: 16px;
         line-height: 1.45;
+    }
+
+    /* A figure's scope: where and how it was counted, under what it counts. */
+    .b-kpis small {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.4;
+        opacity: 0.85;
     }
 
     .b-table table {

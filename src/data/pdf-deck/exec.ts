@@ -117,13 +117,43 @@ export const slides: GroupSlides = {
         ],
     },
 
-    // p04. Sources: src/profile.ts FAILURES (stage, period, slug, whatFailed, lesson, improvement), SKILL_GROUPS
-    // (the skills block, its AI level line) and INTRO.ko[0] (the lead over the skills). Numbers: 다섯 가지 문제, 2026-10-23 6대 (FAILURES[0]); odom 389프레임 · map→odom 0프레임,
+    // p04. The strip on top, four figures each with its scope (the 2026 evaluation's numbers as verified 12-10,
+    // VERDICTS): 2,600+ automated tests = the sum of src/testing.ts's items (598 + 175 + 28 + 103 + 91 + about 1,600
+    // + 28 = 2,623; VERDICTS 7); 20,422 = every drive request in VRR's run table, 2026-08-13 ~ 11-23, seven robot ids,
+    // 19,214 finished (VERDICTS 1 - never "completed 20,422"); 4,750 tuning trials in 567 runs, 2026-09-08 ~ 11-10
+    // (VERDICTS 2); p95 4.6 cm in 3D, 6.3 cm in 2D, on two robots over one lap (VERDICTS 4 - two, never six).
+    // Sources of the rest: src/profile.ts FAILURES (stage, period, slug, whatFailed, lesson, improvement), SKILL_GROUPS
+    // (the skills block, its AI level line); each card closes on its lesson. Numbers: 다섯 가지 문제, 2026-10-23 6대 (FAILURES[0]); odom 389프레임 · map→odom 0프레임,
     // GUI 0.3.0, 3.63 MB·54.1 ms → 0.16 MB·4.4 ms (FAILURES[1]); 20 Hz, 600 ms, 500 ms (FAILURES[2]).
     "exec-proof": {
         layout: "one",
-        title: { ko: "실패와 개선 · 핵심 역량", en: "Failures, fixes and skills" },
+        title: { ko: "핵심 수치 · 실패와 개선 · 핵심 역량", en: "Key figures, failures, fixes and skills" },
         blocks: [
+            {
+                kind: "kpis",
+                items: [
+                    {
+                        value: "2,600+",
+                        label: { ko: "자동 시험", en: "automated tests" },
+                        sub: { ko: "C++ SDK · VRR · PRR · RES · AMR 스택 · 월드 빌더", en: "C++ SDK, VRR, PRR, RES, AMR stack, world builder" },
+                    },
+                    {
+                        value: "20,422",
+                        label: { ko: "시뮬레이션 로봇 누적 주행 기록", en: "drive records, simulated robots" },
+                        sub: { ko: "로봇 7대 · 2026-08-13~11-23 · 완주 19,214건", en: "7 robots · 2026-08-13 to 11-23 · 19,214 finished" },
+                    },
+                    {
+                        value: "4,750",
+                        label: { ko: "자동 파라미터 튜닝 시도", en: "parameter-tuning trials" },
+                        sub: { ko: "navigation2 컨트롤러 4종 · 567회차 · 2026-09-08~11-10", en: "4 navigation2 controllers · 567 runs · 2026-09-08 to 11-10" },
+                    },
+                    {
+                        value: "4.6 cm",
+                        label: { ko: "화면 위치 표시 오차 p95 (3D)", en: "on-screen pose error, p95 (3D)" },
+                        sub: { ko: "시뮬레이션 로봇 2대 · 한 바퀴 약 47 m · 참값 대비, 2D 6.3 cm", en: "2 simulated robots · one 47 m lap · vs truth; 2D 6.3 cm" },
+                    },
+                ],
+            },
             {
                 kind: "lead",
                 text: {
@@ -139,8 +169,8 @@ export const slides: GroupSlides = {
                         tag: { ko: "설계 · 2026.09.16 · Robot Runtime API", en: "Design · 2026.09.16 · Robot Runtime API" },
                         title: { ko: "공유 Gazebo 월드를 반나절 만에 폐기", en: "A shared Gazebo world, dropped in half a day" },
                         body: {
-                            ko: "월드 컨테이너 하나를 함께 쓰자 하루에 문제 다섯 가지 — 참값 브리지의 월드 복제, 유령 몸체, 한 로봇의 플러그인 실패가 다른 로봇 navigation2까지 정지. 같은 날 오후 \"로봇 1대 = 컨테이너 1개 = 월드 1개\"로 전환해 다섯 문제 해소, 2026-10-23 시뮬레이션 로봇 6대 동시 주행",
-                            en: "One shared world container brought five problems in a day: each ground-truth bridge copied the world, ghost bodies stayed, one robot's plugin failure took another's navigation2 down. That afternoon: one robot, one container, one world - all five gone, and six simulated robots drove at once on 2026-10-23",
+                            ko: "월드 컨테이너 하나를 함께 쓰자 하루에 문제 다섯 가지 — 참값 브리지의 월드 복제, 유령 몸체, 한 로봇의 플러그인 실패가 다른 로봇 navigation2까지 정지. 같은 날 오후 \"로봇 1대 = 컨테이너 1개 = 월드 1개\"로 전환해 다섯 문제 해소, 2026-10-23 6대 동시 주행. 교훈 — 고장 단위와 수명이 같은 것은 한 상자에",
+                            en: "One shared world container brought five problems in a day: each ground-truth bridge copied the world, ghost bodies stayed, one robot's plugin failure took another's navigation2 down. That afternoon: one robot, one container, one world - all five gone; six robots drove at once on 2026-10-23. Lesson: what fails and lives together goes in one box",
                         },
                         tone: "fail",
                     },
@@ -148,8 +178,8 @@ export const slides: GroupSlides = {
                         tag: { ko: "설계 · 2026.08.18 · RES", en: "Design · 2026.08.18 · RES" },
                         title: { ko: "rosbridge가 대신 하던 일의 발견", en: "What rosbridge had been doing" },
                         body: {
-                            ko: "새 stream이 늦게 붙은 화면에 지도·고정 TF를 주지 못해 odom 389프레임 동안 map→odom 0프레임. 런타임이 latched 보관·재전송과 간선별 TF 스로틀을 맡은 뒤 rosbridge 제거(GUI 0.3.0), 격자 deflate 전송으로 한 장 3.63 MB·54.1 ms → 0.16 MB·4.4 ms",
-                            en: "The new stream gave a late screen no map and no static transforms: 389 odom frames, zero map→odom. Once the runtime kept and resent latched streams and throttled transforms per edge, rosbridge was removed (GUI 0.3.0); deflated grids took one map from 3.63 MB and 54.1 ms to 0.16 MB and 4.4 ms",
+                            ko: "새 stream이 늦게 붙은 화면에 지도·고정 TF를 주지 못해 odom 389프레임 동안 map→odom 0프레임. 런타임이 latched 보관·재전송과 간선별 TF 스로틀을 맡은 뒤 rosbridge 제거(GUI 0.3.0), 격자 deflate 전송으로 3.63 MB·54.1 ms → 0.16 MB·4.4 ms. 교훈 — 경로 교체 전, 옛 경로가 말없이 하던 일부터 목록화",
+                            en: "The new stream gave a late screen no map and no static transforms: 389 odom frames, zero map→odom. With latched streams kept and resent and transforms throttled per edge in the runtime, rosbridge went (GUI 0.3.0); deflated grids: 3.63 MB, 54.1 ms → 0.16 MB, 4.4 ms. Lesson: first list what the old transport did quietly",
                         },
                         tone: "fail",
                     },
@@ -157,40 +187,12 @@ export const slides: GroupSlides = {
                         tag: { ko: "구현 · 2026.09.15 · RES 원격 운전", en: "Build · 2026.09.15 · RES teleop" },
                         title: { ko: "원격 운전 탭 두 개의 0 명령 충돌", en: "Two teleop tabs fighting over zero" },
                         body: {
-                            ko: "ARM 상태 탭이 20 Hz로 보낸 0 twist가 운전 탭 명령과 섞여 로봇이 울컥·정지. 0이 아닐 때만 발행, 정지 후 600 ms만 0 twist, 이후는 런타임의 500 ms 데드맨 몫. 다음 날 ARM 토글·비상정지 버튼을 P·R·N·D 셀렉터 하나로 대체, P에서는 발행 없음",
-                            en: "An armed, idle tab's zero twist at 20 Hz mixed with the driving tab's commands and the robot lurched and stopped. Now: publish only a nonzero command, a zero twist for 600 ms after a stop, then the runtime's 500 ms deadman. Next day one P·R·N·D selector replaced the ARM toggle and e-stop button; P sends nothing",
+                            ko: "ARM 상태 탭이 20 Hz로 보낸 0 twist가 운전 탭 명령과 섞여 로봇이 울컥·정지. 0이 아닐 때만 발행, 정지 후 600 ms만 0 twist, 이후는 런타임의 500 ms 데드맨 몫. 다음 날 P·R·N·D 셀렉터 하나로 대체, P에서는 발행 없음. 교훈 — 명령은 실제 조작 중에만, 멈춤은 짧게 알린 뒤 조용히",
+                            en: "An armed, idle tab's zero twist at 20 Hz mixed with the driving tab's commands and the robot lurched and stopped. Now: publish only a nonzero command, a zero twist for 600 ms after a stop, then the runtime's 500 ms deadman; next day one P·R·N·D selector, P sends nothing. Lesson: send only while driving; say stop briefly, then go quiet",
                         },
                         tone: "fail",
                     },
                 ],
-            },
-            {
-                kind: "cards",
-                columns: 3,
-                items: [
-                    {
-                        tag: { ko: "교훈", en: "Lesson" },
-                        title: { ko: "고장 단위와 수명이 같은 것은 한 상자에", en: "What fails and lives together goes in one box" },
-                        tone: "result",
-                    },
-                    {
-                        tag: { ko: "교훈", en: "Lesson" },
-                        title: { ko: "경로 교체 전, 옛 경로가 말없이 하던 일부터 목록화", en: "Before a transport changes, list what the old one did quietly" },
-                        tone: "result",
-                    },
-                    {
-                        tag: { ko: "교훈", en: "Lesson" },
-                        title: { ko: "명령은 실제 조작 중에만, 멈춤은 짧게 알린 뒤 조용히", en: "Send only while driving; say stop briefly, then go quiet" },
-                        tone: "result",
-                    },
-                ],
-            },
-            {
-                kind: "lead",
-                text: {
-                    ko: "ROS 2(rclcpp·rclpy) 로봇 소프트웨어부터 백엔드 서버, 엔지니어링 도구·관제·원격 제어 화면, AI 협업까지",
-                    en: "From ROS 2 robot software (rclcpp, rclpy) to back-end servers, engineering, control and teleoperation screens, and AI teamwork",
-                },
             },
             { kind: "skills" },
         ],
@@ -219,7 +221,7 @@ export const slides: GroupSlides = {
                     { label: { ko: "AMR 내비게이션 스택", en: "AMR navigation stack" }, sub: "2026.03 – 07 · C++17" },
                     { label: { ko: "Robot Control System (RCS)", en: "Robot Control System (RCS)" }, sub: "2026.04 · MQTT.js" },
                     { label: { ko: "Robot Engineering Studio (RES)", en: "Robot Engineering Studio (RES)" }, sub: "2026.08 – 10 · React · NestJS", key: true },
-                    { label: { ko: "Robot Runtime API", en: "Robot Runtime API" }, sub: "2026.08~ · VRR · PRR", key: true },
+                    { label: { ko: "Robot Runtime API", en: "Robot Runtime API" }, sub: "2026.08 – · VRR · PRR", key: true },
                 ],
             },
             // What each product is: the summary and role lines of ros-amr-navigation.md, ros-rcs.md, res.md and

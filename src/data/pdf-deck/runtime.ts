@@ -1,5 +1,6 @@
-// Robot Runtime API, pages p13-p15 (p12 is its card): VRR's core and stream with the per-robot isolation and a
-// "실패와 개선" pair of callouts (p13), PRR on .NET 9 with MSSQL (p14), the k3s layout with its decision (p15).
+// Robot Runtime API, its card and three pages: VRR's core and stream with the per-robot isolation, the fix of the
+// shared-world failure and what VRR ran - drive records, tuning, VO and EKF (runtime-vrr), PRR on .NET 9 with
+// MSSQL (runtime-prr), the k3s layout with its decision (runtime-k3s).
 //
 // Every fact is from src/content/projects/ko/robot-runtime.md (cited per slide as md:<lines>) or src/profile.ts
 // (RUNTIME_PROJECT, and the robot-runtime entry of FAILURES). There is no en page: the English is a plain
@@ -16,11 +17,16 @@ export const slides: GroupSlides = {
     // wrong_robot bullet: md:103.
     // isolation table: md:156 (1 robot = 1 container = 1 world), md:166-173 (what must not overlap); bullets
     //   under it: md:160 (one image, robot chosen by env at start), md:162 (container = unit of failure, restart).
-    // fail / result callouts: profile.ts FAILURES robot-runtime (whatFailed, improvement), md:158, md:185
-    //   (2026-10-23: per-container median 2.6 cores, 1.25 GB; RTF median 1.009).
+    // result callout: profile.ts FAILURES robot-runtime (whatFailed, improvement; the failure itself is told on
+    //   p04), md:158, md:185 (2026-10-23: per-container median 2.6 cores, 1.25 GB; RTF median 1.009).
+    // figures (the 2026 evaluation's numbers as verified 12-10, VERDICTS): 20,422 = every drive request in the run
+    //   table, 2026-08-13 ~ 11-23, seven robot ids, 19,214 finished (1); 567 tuning runs and 4,750 trials,
+    //   2026-09-08 ~ 11-10, on MPPI, RPP, Graceful and DWB (2); 12 recordings replayed as 72 VO, VIO and EKF
+    //   estimates, the 0.1-1.0 % and < 0.2 degree figures VO alone (5-b); the share of runs over 0.3 m of position
+    //   error, 44 % -> 7 % once only VO's forward speed went into the EKF (5-c).
     "runtime-vrr": {
         layout: "two",
-        title: { ko: "VRR — core · stream 두 프로세스와 로봇별 격리", en: "VRR — core and stream apart, every robot isolated" },
+        title: { ko: "VRR — core · stream 두 프로세스 · 로봇별 격리 · 운용 실적", en: "VRR — core and stream apart, every robot isolated, and what it ran" },
         top: [
             {
                 kind: "lead",
@@ -66,15 +72,20 @@ export const slides: GroupSlides = {
                     },
                     {
                         ko: "송신 큐 64프레임 또는 8 MiB 초과 시 오래된 프레임부터 버리고 버린 수를 gap으로 통지",
-                        en: "Past 64 frames or 8 MiB in a send queue, the oldest frames drop and the count goes out as a gap",
+                        en: "Over 64 frames or 8 MiB queued: the oldest frames dropped, their count sent as a gap",
                     },
                     {
                         ko: "다른 로봇 앞 요청은 wrong_robot으로 거절 · WebSocket 업그레이드보다 먼저 검사",
-                        en: "A request for another robot is refused as wrong_robot, checked before the WebSocket upgrade",
+                        en: "A request for another robot refused as wrong_robot, before the WebSocket upgrade",
                     },
                     {
                         ko: "감수한 대가 · 두 프로세스 사이는 ROS 2 중계 토픽과 녹화 서비스로 통신, 인스턴스 id도 따로 생성",
-                        en: "The cost: the two talk over relayed ROS 2 topics and a recording service, each with its own instance id",
+                        en: "The cost: relayed ROS 2 topics and a recording service between them, an instance id each",
+                    },
+                    // md:154 / md:243 (who did what on the container side).
+                    {
+                        ko: "이미지 내용·빌드는 직접, 컨테이너 compose·네트워크(macvlan)·배포는 DevOps 담당",
+                        en: "The image's contents and build mine; compose, the network (macvlan) and deployment DevOps's",
                     },
                 ],
             },
@@ -107,32 +118,43 @@ export const slides: GroupSlides = {
                         ko: "컨테이너 하나가 로봇 전체의 고장 단위 · 종료 시 Docker가 로봇 전체 재기동",
                         en: "A container is the whole robot's unit of failure: when it ends, Docker restarts the whole robot",
                     },
-                    // md:154 / md:243 (who did what on the container side).
-                    {
-                        ko: "이미지 내용·빌드는 직접, 컨테이너 compose·네트워크(macvlan)·배포는 DevOps 담당",
-                        en: "What goes into the image, and its build, are mine; compose, the network (macvlan) and deployment are DevOps's",
-                    },
                 ],
             },
         ],
         bottom: [
             {
                 kind: "callout",
-                tone: "fail",
-                title: { ko: "실패 · 공유 Gazebo 월드(2026-09-16 오전)", en: "Failure: a shared Gazebo world (2026-09-16, morning)" },
+                tone: "result",
+                title: { ko: "공유 월드의 문제 다섯 가지 → 같은 날 오후 로봇마다 자기 월드", en: "Five problems of a shared world → one world per robot, the same afternoon" },
                 body: {
-                    ko: "월드 컨테이너 하나를 여러 로봇이 공유 · 하루 만에 문제 다섯 가지(참값 배분, 재기동 뒤 유령 몸체, 반쯤 죽은 공유 Gazebo 서버, 기동 순서 경합, 모델 캐시 소유권)",
-                    en: "Robots shared one world container, and five problems came up in a day: ground-truth sharing, ghost bodies after restarts, a half-dead shared Gazebo server, a start-up race, an unowned model cache",
+                    ko: "기동 대기 코드 삭제 · 2026-10-23 서버 한 대에서 6대 동시 주행(컨테이너 중앙값 2.6코어 · 1.25 GB, RTF 중앙값 1.009)",
+                    en: "The start-up wait code removed; on 2026-10-23 six robots drove at once on one server (per container median 2.6 cores, 1.25 GB; median RTF 1.009)",
                 },
             },
             {
-                kind: "callout",
-                tone: "result",
-                title: { ko: "개선 · 같은 날 오후 로봇마다 자기 월드", en: "Fix: one world per robot, the same afternoon" },
-                body: {
-                    ko: "다섯 문제 모두 해소, 기동 대기 코드 삭제 · 2026-10-23 서버 한 대에서 6대 동시 주행(컨테이너 중앙값 2.6코어 · 1.25 GB, RTF 중앙값 1.009)",
-                    en: "All five problems gone, the start-up wait code removed; on 2026-10-23 six robots drove at once on one server (per container median 2.6 cores, 1.25 GB; median RTF 1.009)",
-                },
+                kind: "kpis",
+                items: [
+                    {
+                        value: "20,422",
+                        label: { ko: "누적 주행 기록", en: "drive records" },
+                        sub: { ko: "시뮬레이션 로봇 7대 · 2026-08-13~11-23 · 완주 19,214건", en: "7 simulated robots · 2026-08-13 to 11-23 · 19,214 finished" },
+                    },
+                    {
+                        value: "4,750",
+                        label: { ko: "navigation2 파라미터 튜닝 시도 · 567회차", en: "navigation2 tuning trials in 567 runs" },
+                        sub: { ko: "MPPI · RPP · Graceful · DWB · 2026-09-08~11-10", en: "MPPI, RPP, Graceful, DWB · 2026-09-08 to 11-10" },
+                    },
+                    {
+                        value: "72",
+                        label: { ko: "VO · VIO · EKF 재생 추정 · 녹화 12건", en: "VO, VIO, EKF replays of 12 recordings" },
+                        sub: { ko: "VO 단독 기준 직진 오차 0.1~1.0% · 1회전 0.2° 미만", en: "VO alone: 0.1-1.0 % on 5 m, < 0.2° a turn" },
+                    },
+                    {
+                        value: "44% → 7%",
+                        label: { ko: "위치 오차 0.3 m 초과 주행 비율", en: "runs over 0.3 m of position error" },
+                        sub: { ko: "VO의 진행 방향 속도만 EKF에 입력하도록 바꾼 뒤", en: "once only VO's forward speed went into the EKF" },
+                    },
+                ],
             },
         ],
     },

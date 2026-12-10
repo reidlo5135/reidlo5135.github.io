@@ -2,9 +2,10 @@
 // exec-proof): the four layers as a diagram on a light card, and each layer's projects with their tools and
 // numbers. All of it is src/testing.ts, the site's Engineering part's source, so the two never drift.
 //
+import type { Localized } from "../../profile";
 import type { Block, GroupSlides } from "../pdf-deck";
 import type { TestingItem, TestingLayer } from "../../testing";
-import { TESTING_DIAGRAM, TESTING_INTRO, TESTING_LAYERS } from "../../testing";
+import { TESTING_DIAGRAM, TESTING_LAYERS } from "../../testing";
 
 const ieaBlock: Block | undefined = Object.values(privateFiles)[0]?.block;
 
@@ -12,21 +13,20 @@ const ieaBlock: Block | undefined = Object.values(privateFiles)[0]?.block;
 const layerBlock = (layer: TestingLayer): Block => ({
     kind: "bullets",
     title: { ko: `${layer.title.ko} · ${layer.stack.ko}`, en: `${layer.title.en} · ${layer.stack.en}` },
-    items: layer.items.map((item: TestingItem) => ({
-        ko: `${item.project.ko} — ${item.text.ko}`,
-        en: `${item.project.en} — ${item.text.en}`,
-    })),
+    items: layer.items.map((item: TestingItem) => {
+        const text: Localized = item.brief ?? item.text;
+        return { ko: `${item.project.ko} — ${text.ko}`, en: `${item.project.en} — ${text.en}` };
+    }),
 });
 
 export const slides: GroupSlides = {
     "exec-testing": {
         layout: "two",
         ratio: "3:2",
-        title: { ko: "4개 층 테스트 — 로우레벨 C++부터 멀티플랫폼 UI까지", en: "Testing in four layers — from low-level C++ to multi-platform UI" },
-        top: [
-            { kind: "lead", text: TESTING_INTRO },
-            { kind: "mermaid", source: TESTING_DIAGRAM },
-        ],
-        right: TESTING_LAYERS.slice(2).map(layerBlock),
+        // The site's opening line (TESTING_INTRO) is the title's here, the total with it, so the diagram keeps its room.
+        title: { ko: "4개 층 자동 시험 2,600건 이상 — 로우레벨 C++부터 멀티플랫폼 UI까지", en: "Over 2,600 automated tests in four layers — low-level C++ to multi-platform UI" },
+        top: [{ kind: "mermaid", source: TESTING_DIAGRAM }],
+        // (12-10), so the diagram keeps a readable size.
+        left: TESTING_LAYERS.slice(0, 2).map(layerBlock),
     },
 };

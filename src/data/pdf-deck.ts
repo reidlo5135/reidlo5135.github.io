@@ -62,10 +62,10 @@ export interface BulletsBlock extends BlockBase {
     readonly items: readonly Localized[];
 }
 
-/** Three or four figures in large type, each with what it counts. */
+/** Three or four figures in large type, each with what it counts; `sub`, a short line of its scope (how and where it was counted). */
 export interface KpisBlock extends BlockBase {
     readonly kind: "kpis";
-    readonly items: readonly { readonly value: string | Localized; readonly label: Localized }[];
+    readonly items: readonly { readonly value: string | Localized; readonly label: Localized; readonly sub?: Localized }[];
 }
 
 /** A small table, never cut: a header and at most seven rows. */
@@ -303,35 +303,36 @@ export const PAGE_MAP: readonly Slot[] = [
     /* p05 */ { kind: "curated", id: "exec-testing", group: "testing", section: "summary" },
     /* p06 */ { kind: "curated", id: "exec-evolution", group: "exec", section: "summary" },
     /* p07 */ { kind: "company", company: "mxon" },
-    /* p13 */ { kind: "project", company: "mxon", slug: "robot-runtime", group: "runtime" },
-    /* p14 */ { kind: "curated", id: "runtime-vrr", group: "runtime", section: "mxon", project: "robot-runtime" },
-    /* p15 */ { kind: "curated", id: "runtime-prr", group: "runtime", section: "mxon", project: "robot-runtime" },
-    /* p16 */ { kind: "curated", id: "runtime-k3s", group: "runtime", section: "mxon", project: "robot-runtime" },
-    // The site's first RES screen (the tour's still) is the dashboard p20 shows: the card leads with the world editor.
-    /* p17 */ { kind: "project", company: "mxon", slug: "res", group: "res", shot: "/projects/res/world-editor.webp" },
-    /* p18 */ { kind: "curated", id: "res-structure", group: "res", section: "mxon", project: "res" },
-    /* p19 */ { kind: "curated", id: "res-fleet", group: "res", section: "mxon", project: "res" },
-    /* p20 */ { kind: "curated", id: "res-dashboard", group: "res", section: "mxon", project: "res" },
-    /* p21 */ { kind: "curated", id: "res-teleop", group: "res", section: "mxon", project: "res" },
-    /* p22 */ { kind: "curated", id: "res-rendering", group: "res", section: "mxon", project: "res" },
-    /* p23 */ { kind: "project", company: "mxon", slug: "ros-rcs", group: "rcs" },
-    /* p24 */ { kind: "curated", id: "rcs-structure", group: "rcs", section: "mxon", project: "ros-rcs" },
-    /* p25 */ { kind: "project", company: "mxon", slug: "ros-amr-navigation", group: "amr" },
-    /* p26 */ { kind: "curated", id: "amr-layers", group: "amr", section: "mxon", project: "ros-amr-navigation" },
-    /* p27 */ { kind: "curated", id: "amr-lifecycle", group: "amr", section: "mxon", project: "ros-amr-navigation" },
-    /* p28 */ { kind: "curated", id: "mn-case", group: "mn", section: "mn", covers: ["mn-transport-analysis", "mn-fms-dispatch"] },
-    /* p29 */ { kind: "curated", id: "mn-pipeline", group: "mn", section: "mn" },
-    /* p30 */ { kind: "company", company: "wavem" },
+    // The virtual-robot runtime API's design and the ROS 2 C++ SDK's four layers, with the tuning score's design (12-10).
+    /* p14 */ { kind: "project", company: "mxon", slug: "robot-runtime", group: "runtime" },
+    /* p15 */ { kind: "curated", id: "runtime-vrr", group: "runtime", section: "mxon", project: "robot-runtime" },
+    /* p16 */ { kind: "curated", id: "runtime-prr", group: "runtime", section: "mxon", project: "robot-runtime" },
+    /* p17 */ { kind: "curated", id: "runtime-k3s", group: "runtime", section: "mxon", project: "robot-runtime" },
+    // The site's first RES screen (the tour's still) is the dashboard p21 shows: the card leads with the world editor.
+    /* p18 */ { kind: "project", company: "mxon", slug: "res", group: "res", shot: "/projects/res/world-editor.webp" },
+    /* p19 */ { kind: "curated", id: "res-structure", group: "res", section: "mxon", project: "res" },
+    /* p20 */ { kind: "curated", id: "res-fleet", group: "res", section: "mxon", project: "res" },
+    /* p21 */ { kind: "curated", id: "res-dashboard", group: "res", section: "mxon", project: "res" },
+    /* p22 */ { kind: "curated", id: "res-teleop", group: "res", section: "mxon", project: "res" },
+    /* p23 */ { kind: "curated", id: "res-rendering", group: "res", section: "mxon", project: "res" },
+    /* p24 */ { kind: "project", company: "mxon", slug: "ros-rcs", group: "rcs" },
+    /* p25 */ { kind: "curated", id: "rcs-structure", group: "rcs", section: "mxon", project: "ros-rcs" },
+    /* p26 */ { kind: "project", company: "mxon", slug: "ros-amr-navigation", group: "amr" },
+    /* p27 */ { kind: "curated", id: "amr-layers", group: "amr", section: "mxon", project: "ros-amr-navigation" },
+    /* p28 */ { kind: "curated", id: "amr-lifecycle", group: "amr", section: "mxon", project: "ros-amr-navigation" },
+    /* p29 */ { kind: "curated", id: "mn-case", group: "mn", section: "mn", covers: ["mn-transport-analysis", "mn-fms-dispatch"] },
+    /* p30 */ { kind: "curated", id: "mn-pipeline", group: "mn", section: "mn" },
+    /* p31 */ { kind: "company", company: "wavem" },
     // Team work (ros-vehicle-control.md: 팀 개발, can_manager 작성): its card says so beside the period.
-    /* p31 */ { kind: "project", company: "wavem", slug: "ros-vehicle-control", group: "wavem", role: true },
-    /* p32 */ { kind: "curated", id: "golfcart-can", group: "wavem", section: "wavem", project: "ros-vehicle-control" },
-    /* p33 */ { kind: "curated", id: "golfcart-control", group: "wavem", section: "wavem", project: "ros-vehicle-control" },
-    /* p34 */ { kind: "project", company: "wavem", slug: "wavem-delivery-trial", group: "wavem" },
-    /* p35 */ { kind: "curated", id: "delivery-detail", group: "wavem", section: "wavem", project: "wavem-delivery-trial" },
-    /* p36 */ { kind: "project", company: "wavem", slug: "ros-gps-slam-conversion", group: "wavem" },
-    /* p37 */ { kind: "curated", id: "unmanned-detail", group: "wavem", section: "wavem", project: "ros-gps-slam-conversion", covers: ["wavem-ugv"] },
-    /* p38 */ { kind: "project", company: "wavem", slug: "wavem-5g-vehicle", group: "wavem" },
-    /* p39 */ { kind: "curated", id: "side-summary", group: "side", section: "side" },
+    /* p32 */ { kind: "project", company: "wavem", slug: "ros-vehicle-control", group: "wavem", role: true },
+    /* p33 */ { kind: "curated", id: "golfcart-can", group: "wavem", section: "wavem", project: "ros-vehicle-control" },
+    /* p34 */ { kind: "curated", id: "golfcart-control", group: "wavem", section: "wavem", project: "ros-vehicle-control" },
+    /* p35 */ { kind: "project", company: "wavem", slug: "wavem-delivery-trial", group: "wavem" },
+    /* p36 */ { kind: "curated", id: "delivery-detail", group: "wavem", section: "wavem", project: "wavem-delivery-trial" },
+    /* p37 */ { kind: "project", company: "wavem", slug: "ros-gps-slam-conversion", group: "wavem" },
+    /* p38 */ { kind: "curated", id: "unmanned-detail", group: "wavem", section: "wavem", project: "ros-gps-slam-conversion", covers: ["wavem-ugv"] },
+    /* p39 */ { kind: "project", company: "wavem", slug: "wavem-5g-vehicle", group: "wavem" },
+    /* p40 */ { kind: "curated", id: "side-summary", group: "side", section: "side" },
 ];
 
 /** The company a page is under, if any. */

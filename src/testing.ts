@@ -11,6 +11,8 @@ import type { Localized } from "./profile";
 export interface TestingItem {
     readonly project: Localized;
     readonly text: Localized;
+    /** The PDF page's shorter line, where the full one does not fit its column there (the same facts, fewer words). */
+    readonly brief?: Localized;
     readonly slug?: string;
 }
 
@@ -23,10 +25,13 @@ export interface TestingLayer {
     readonly items: readonly TestingItem[];
 }
 
-/** The one line the part opens on. */
+/**
+ * The one line the part opens on. The total is the sum of the items below (VERDICTS 7, 12-10): 598 + 175 + 28
+ * + 103 + 91 + 1,600 (the RES GUI, about 1,600) + 28 = 2,623, said as "2,600건 이상" because the GUI's count is a round one.
+ */
 export const TESTING_INTRO: Localized = {
-    ko: "한 언어 · 한 프레임워크에 묶이지 않는 테스트 — 로봇 제어기 PC의 로우레벨 C++부터 C# .NET · NestJS 백엔드, React · Three.js 멀티플랫폼 UI까지 층마다 맞는 도구로 검증",
-    en: "Not tied to one language or framework: low-level C++ on the robot controller PC, C# .NET and NestJS backends, React and Three.js UI on every platform",
+    ko: "한 언어 · 한 프레임워크에 묶이지 않는 테스트 — 로봇 제어기 PC의 로우레벨 C++부터 C# .NET · NestJS 백엔드, React · Three.js 멀티플랫폼 UI까지 층마다 맞는 도구로 자동 시험 2,600건 이상",
+    en: "Not tied to one language or framework: low-level C++ on the robot controller PC, C# .NET and NestJS backends, React and Three.js UI on every platform - over 2,600 automated tests",
 };
 
 export const TESTING_LAYERS: readonly TestingLayer[] = [
@@ -64,6 +69,21 @@ export const TESTING_LAYERS: readonly TestingLayer[] = [
                     en: "28 GoogleTest tests in 1,151 lines (9 unknown-goal driving, 19 space segmentation); recorded rosbags replayed on the simulation clock to reproduce a run",
                 },
                 slug: "ros-amr-navigation",
+            },
+            // Precision and scale on VRR (VERDICTS 1 and 5-b, 12-10): the run table counted whole (every drive request,
+            // 2026-08-13 ~ 11-23; 19,214 of them finished - never "20,422 completed"), and the VO replays: 12 recordings
+            // replayed as 72 VO, VIO and EKF estimates; the 0.1-1.0 % and under-0.2 degree figures are VO alone.
+            {
+                project: { ko: "VRR 정밀도 · 규모", en: "VRR precision and scale" },
+                text: {
+                    ko: "시뮬레이션 로봇 7대 누적 주행 기록 20,422건(2026-08-13~11-23, 완주 19,214건), 5 m 직진 · 제자리 1회전 녹화 12건을 재생한 VO · VIO · EKF 추정 72건의 참값 비교(VO 단독 직진 끝 거리 오차 0.1~1.0% · 1회전 끝 각도 0.2° 미만)",
+                    en: "20,422 drive records from seven simulated robots (2026-08-13 to 11-23, 19,214 finished); 12 recordings of a 5 m straight and an in-place turn replayed as 72 VO, VIO and EKF estimates against ground truth (VO alone: 0.1-1.0 % end-distance error on the straight, under 0.2° after the turn)",
+                },
+                brief: {
+                    ko: "누적 주행 기록 20,422건(시뮬레이션 로봇 7대, 2026-08~11, 완주 19,214건), 녹화 12건 재생 VO · VIO · EKF 추정 72건(VO 단독 직진 오차 0.1~1.0% · 1회전 0.2° 미만)",
+                    en: "20,422 drive records, 7 simulated robots, 2026-08 to 11 (19,214 finished); 72 VO, VIO and EKF replays of 12 recordings (VO alone: 0.1-1.0 % on 5 m, < 0.2° a turn)",
+                },
+                slug: "robot-runtime",
             },
         ],
     },
@@ -105,6 +125,10 @@ export const TESTING_LAYERS: readonly TestingLayer[] = [
                     ko: "Bruno 요청 95개, 컨테이너 헬스체크 · 스모크 시험은 로봇 id 대조로 '이 로봇으로 답함' 확인",
                     en: "95 Bruno requests; the container health check and the smoke test check that it answers as this robot (its robot id)",
                 },
+                brief: {
+                    ko: "Bruno 요청 95개, 헬스체크 · 스모크 시험은 로봇 id 대조로 '이 로봇으로 답함' 확인",
+                    en: "95 Bruno requests; health check and smoke test confirm it answers as this robot",
+                },
                 slug: "robot-runtime",
             },
         ],
@@ -122,6 +146,25 @@ export const TESTING_LAYERS: readonly TestingLayer[] = [
                 text: {
                     ko: "Vitest + Testing Library 163파일 · 27,353줄 · 1,600여 건, 가짜 WebSocket · 가짜 타이머로 실시간 스트림 시험, 테스트 코드까지 TypeScript strict 타입 검사",
                     en: "Vitest and Testing Library: 163 files, 27,353 lines, some 1,600 cases; live streams on a fake WebSocket and fake timers; strict TypeScript over the tests too",
+                },
+                brief: {
+                    ko: "Vitest + Testing Library 1,600여 건 · 163파일 · 27,353줄, 가짜 WebSocket · 타이머로 스트림 시험",
+                    en: "Vitest and Testing Library: some 1,600 cases, 163 files, 27,353 lines; streams on a fake WebSocket and timers",
+                },
+                slug: "res",
+            },
+            // VERDICTS 4 (12-10): robots 03 and 04 on one lap of the same route (100 s, about 47 m each), the pose the
+            // screen's placement rule gives against the simulator's truth; 4.6 / 6.3 are the larger robot's p95,
+            // 4.9 / 8.4 cm the maxima. Two robots, never "six".
+            {
+                project: { ko: "RES 화면 위치 배치 정확도", en: "RES screen pose placement" },
+                text: {
+                    ko: "시뮬레이션 로봇 2대가 같은 경로를 한 바퀴(100초, 약 47 m) 도는 동안 화면 배치 규칙으로 다시 계산한 위치와 시뮬레이터 참값의 차이 p95 3D 4.6 cm · 2D 6.3 cm(최대 4.9 · 8.4 cm), 0.5 m 넘는 위치 튐 0회",
+                    en: "Two simulated robots on one lap of the same route (100 s, about 47 m): the pose recomputed with the screen's placement rule against the simulator's truth, p95 4.6 cm in 3D and 6.3 cm in 2D (at most 4.9 and 8.4 cm), no jump over 0.5 m",
+                },
+                brief: {
+                    ko: "시뮬레이션 로봇 2대 한 바퀴(약 47 m), 배치 규칙 재계산 · 참값 대비 p95 3D 4.6 · 2D 6.3 cm, 0.5 m 넘는 튐 0회",
+                    en: "2 simulated robots, one 47 m lap, placement rule recomputed: p95 4.6 cm 3D, 6.3 cm 2D vs truth; no jump over 0.5 m",
                 },
                 slug: "res",
             },
@@ -150,6 +193,10 @@ export const TESTING_LAYERS: readonly TestingLayer[] = [
                 text: {
                     ko: "Electron(Linux) · Android 에뮬레이터에 CDP로 붙어 수동 점검 — 런처 로봇 목록, 출발 전 점검 REST, 딥링크 새로 고침, 2D 지도 실시간 스트림, 3D 텍스처 오류 0건",
                     en: "Electron (Linux) and the Android emulator checked by hand over CDP: launcher robots, REST with preflight, deep-link reload, live 2D map, 3D textures with 0 errors",
+                },
+                brief: {
+                    ko: "Electron(Linux) · Android 에뮬레이터 CDP 수동 점검 — 로봇 목록 · REST · 딥링크 · 2D 지도 스트림 · 3D 텍스처 오류 0건",
+                    en: "Electron (Linux) and Android emulator checked by hand over CDP: robots, REST, deep links, live 2D map, 0 texture errors",
                 },
                 slug: "res",
             },

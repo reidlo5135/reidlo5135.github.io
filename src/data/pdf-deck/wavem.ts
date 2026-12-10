@@ -113,15 +113,15 @@ export const slides: GroupSlides = {
         ],
         bottom: [{ kind: "webRef", slug: "ros-vehicle-control" }],
     },
-    // p32 - motion control, the geofence slow-down and the distance check.
+    // p32 - motion control, the geofence slow-down, the sensor input and the drive modes.
     // Left: ros-vehicle-control.md "03 · /cmd_vel을 차량 명령으로", "비상정지"; ros-vehicle-control-design.md
     //       "오류 처리와 안전 장치" (제동 우선, 조향 제한); ADR: ros-vehicle-control.md "결정 기록 · 지오펜스
     //       감속 명령의 경로". Right: ros-vehicle-control.md "지오펜스 자동 감속" table and the line under it.
-    // Right callout and bottom: ros-vehicle-control.md "주행 거리 검증" (0.1 km/h start and stop, the table, the
-    //       Kalman line and what the report holds).
+    // Bottom: the golf cart card's points in src/profile.ts (the UART drivers on epoll; the mode switching and the
+    //       path follower). The distance-check node (motion_validation) is not told as my work (jmkang 12-10).
     "golfcart-control": {
         layout: "two",
-        title: { ko: "모션 컨트롤러 · 지오펜스 자동 감속 · 주행 거리 검증", en: "Motion control, the geofence slow-down and the distance check" },
+        title: { ko: "모션 컨트롤러 · 지오펜스 자동 감속 · 센서 입력과 주행 모드", en: "Motion control, the geofence slow-down, sensor input and drive modes" },
         left: [
             {
                 kind: "bullets",
@@ -204,40 +204,27 @@ export const slides: GroupSlides = {
                     },
                 ],
             },
-            {
-                kind: "callout",
-                tone: "note",
-                title: { ko: "주행 한 번 = 거리 검증 한 번", en: "One drive, one distance check" },
-                body: {
-                    ko: "속도 0.1km/h 초과에서 기록 시작, 0.1km/h 이하로 멈추면 보고서 — 세 거리와 칼만 필터 거리, 그 차이",
-                    en: "Recording starts above 0.1 km/h; at 0.1 km/h or less a report: the three distances, the Kalman distance and the gaps",
-                },
-            },
         ],
         bottom: [
             {
                 kind: "cards",
-                columns: 4,
+                columns: 2,
                 items: [
                     {
-                        tag: { ko: "주행 거리 검증 ①", en: "Distance check ①" },
-                        title: { ko: "GPS", en: "GPS" },
-                        body: { ko: "/gps/fix 사이 하버사인 거리 누적", en: "Haversine distance between /gps/fix points, summed" },
+                        tag: { ko: "센서 입력", en: "Sensor input" },
+                        title: { ko: "UART 드라이버 · epoll 비동기 I/O", en: "UART drivers on epoll" },
+                        body: {
+                            ko: "GPS · IMU · 물리 버튼의 UART 입력을 epoll 기반 비동기 I/O로 수신해 ROS 2 토픽으로 발행",
+                            en: "GPS, IMU and button input over UART, read asynchronously with epoll and published as ROS 2 topics",
+                        },
                     },
                     {
-                        tag: { ko: "주행 거리 검증 ②", en: "Distance check ②" },
-                        title: { ko: "CAN 주행거리계", en: "CAN odometer" },
-                        body: { ko: "출발과 정지 때 주행거리계 값의 차이", en: "The odometer at stop minus the odometer at start" },
-                    },
-                    {
-                        tag: { ko: "주행 거리 검증 ③", en: "Distance check ③" },
-                        title: { ko: "바퀴 rpm", en: "Wheel rpm" },
-                        body: { ko: "상태 메시지마다 rpm의 시간 적분", en: "rpm integrated over time at each status message" },
-                    },
-                    {
-                        tag: { ko: "합치기", en: "Fused" },
-                        title: { ko: "2상태 칼만 필터", en: "Two-state Kalman filter" },
-                        body: { ko: "위치·속도, Q = 0.1·I · R = 5, GPS 누적 거리로 갱신", en: "Position and speed, Q = 0.1·I, R = 5, updated with the GPS distance" },
+                        tag: { ko: "주행 모드", en: "Drive modes" },
+                        title: { ko: "자율 · 추종 모드 전환 · 경로 추종", en: "Autonomous and follow-me modes, path following" },
+                        body: {
+                            ko: "자율 · 추종 모드 전환과 경로 추종 컨트롤러, 지오펜스 진입 시 제어권을 인수해 감속 · 정지하는 안전 판단",
+                            en: "Switching between autonomous and follow-me modes, a path-following controller, and the geofence logic that takes control to slow and stop",
+                        },
                         tone: "result",
                     },
                 ],
