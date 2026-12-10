@@ -56,7 +56,12 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                     <p class="label eyebrow">{PROFILE.eyebrow}</p>
                     <h1>{t.greeting.split(", ").map((part: string, index: number, all: readonly string[]) => <span class="line">{index < all.length - 1 ? `${part},` : part}</span>)}</h1>
                 </header>
-                {summaryOf(WEB_MODE, lang, thisMonth).map((line: string) => <p class="intro">{line}</p>)}
+                {/* "End-to-End" kept whole on one line (it broke after "End-" at 1440); the text itself stays plain for the PDFs. */}
+                {summaryOf(WEB_MODE, lang, thisMonth).map((line: string) => (
+                    <p class="intro">
+                        {line.split("End-to-End").map((part: string, index: number) => (index === 0 ? part : [<span class="nobr">End-to-End</span>, part]))}
+                    </p>
+                ))}
             </div>
             <Showcase lang={lang} />
         </div>
@@ -694,6 +699,10 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
 
     h1 .line + .line {
         color: var(--brand);
+    }
+
+    .nobr {
+        white-space: nowrap;
     }
 
     .intro {
