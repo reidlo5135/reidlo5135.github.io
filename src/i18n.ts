@@ -87,7 +87,7 @@ export const STRINGS: Record<Lang, Strings> = {
         career: "실무 경험",
         projectsMenu: "Projects",
         ai: "AI 활용",
-        present: "현재",
+        present: "재직 중",
         details: "프로젝트 상세",
         detailsKorean: "프로젝트 상세",
         screens: "화면 선택",

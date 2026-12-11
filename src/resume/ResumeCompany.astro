@@ -23,7 +23,7 @@ export interface Job {
 interface Props {
     readonly lang: Lang;
     readonly career: Career;
-    /** "2026.02 – 현재 · 11개월" */
+    /** "2026.02 – 재직 중"; completed jobs also show their duration. */
     readonly when: string;
     readonly jobs: readonly Job[];
     /** What the page link is called. */

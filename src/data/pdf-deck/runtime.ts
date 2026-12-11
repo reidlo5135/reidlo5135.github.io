@@ -127,7 +127,7 @@ export const slides: GroupSlides = {
                 tone: "result",
                 title: { ko: "공유 월드의 문제 다섯 가지 → 같은 날 오후 로봇마다 자기 월드", en: "Five problems of a shared world → one world per robot, the same afternoon" },
                 body: {
-                    ko: "기동 대기 코드 삭제 · 2026-10-23 서버 한 대에서 6대 동시 주행(컨테이너 중앙값 2.6코어 · 1.25 GB, 실시간 배율(RTF) 중앙값 1.009)",
+                    ko: "Compose·스크립트 배치에서 2026-10-23 서버 한 대로 6대 동시 주행(컨테이너 중앙값 2.6코어 · 1.25 GB, 실시간 배율(RTF) 중앙값 1.009)",
                     en: "The start-up wait code removed; on 2026-10-23 six robots drove at once on one server (per container median 2.6 cores, 1.25 GB; median real-time factor (RTF) 1.009)",
                 },
             },
@@ -141,7 +141,9 @@ export const slides: GroupSlides = {
                     },
                     {
                         value: "4,750",
-                        label: { ko: "navigation2 파라미터 튜닝 시도 · 567회차", en: "navigation2 tuning trials in 567 runs" },
+                        // pats_start_run.py: a run creates an optimization_run; each run has a trial budget.
+                        // One run evaluates several parameter candidates; the two counts are different units.
+                        label: { ko: "튜닝 시도(trial) · 최적화 실행 567회 내 후보 평가", en: "navigation2 tuning trials in 567 runs" },
                         sub: { ko: "MPPI · RPP · Graceful · DWB · 2026-09-08~11-10", en: "MPPI, RPP, Graceful, DWB · 2026-09-08 to 11-10" },
                     },
                     {
@@ -238,7 +240,7 @@ export const slides: GroupSlides = {
                         en: "Three T-SQL stored procedures: bulk load, end-of-run KPIs, history roll-up and cleanup",
                     },
                     {
-                        ko: "DB는 기록만 수신 · DB가 없거나 느리거나 죽어도 로봇 제어와 스트림 유지",
+                        ko: "DB 지연·장애가 로봇 제어 및 스트림 경로를 막지 않도록 분리",
                         en: "The database only takes records: missing, slow or down, control and streams carry on",
                     },
                     {
@@ -283,7 +285,9 @@ export const slides: GroupSlides = {
             {
                 kind: "lead",
                 text: {
-                    ko: "Docker 배치와 같은 이미지 그대로 · 로봇마다 Pod 하나, 그 위에 매니페스트만 추가",
+                    // robot-runtime.md:156,195,245: measured in Compose; image/server by the author,
+                    // Compose/network/deployment by DevOps. The exact k3s transition date is not established.
+                    ko: "6대 실측은 Compose 배치, k3s는 같은 이미지의 별도 구성 · 본인: 서버·이미지 구현, Compose·네트워크·배포: DevOps",
                     en: "The image of the Docker layout as it is: one pod per robot, with only manifests on top",
                 },
             },

@@ -2,6 +2,7 @@
 // design principles and the AI workflow (p03); what failed, what it taught, and the skills (p04); the products
 // in order and the system they make up (p05). Every fact below is from the source named above its slide.
 import type { GroupSlides } from "../pdf-deck";
+import { submissionCases } from "../../modes";
 
 export const slides: GroupSlides = {
     // p03. Sources: src/profile.ts SPEC_CHAIN (intro, links), PRINCIPLES (title, where), AI_TEAM_INTRO,
@@ -250,8 +251,9 @@ export const slides: GroupSlides = {
             {
                 kind: "cards",
                 columns: 4,
-                items: [
+                items: submissionCases([
                     {
+                        slug: "ros-amr-navigation",
                         tag: { ko: "단독 설계 · ChatGPT Codex 협업 구현", en: "Designed alone · built with ChatGPT Codex" },
                         title: { ko: "AMR 내비게이션 스택", en: "AMR navigation stack" },
                         body: {
@@ -260,6 +262,7 @@ export const slides: GroupSlides = {
                         },
                     },
                     {
+                        slug: "ros-rcs",
                         tag: { ko: "단독 설계 · ChatGPT Codex 협업 구현", en: "Designed alone · built with ChatGPT Codex" },
                         title: { ko: "RCS 운영 콘솔", en: "RCS operations console" },
                         body: {
@@ -268,7 +271,8 @@ export const slides: GroupSlides = {
                         },
                     },
                     {
-                        tag: { ko: "단독 기획·설계", en: "Planned and designed alone" },
+                        slug: "res",
+                        tag: { ko: "단독 기획·설계 · 구현 주도", en: "Planned and designed alone" },
                         title: { ko: "RES 엔지니어링·운영 도구", en: "RES engineering and operations tool" },
                         body: {
                             ko: "여러 로봇의 관제·시운전·원격 운전, GUI 코드베이스 하나로 웹·데스크톱·Android",
@@ -276,14 +280,15 @@ export const slides: GroupSlides = {
                         },
                     },
                     {
-                        tag: { ko: "기획·설계", en: "Planned and designed" },
+                        slug: "robot-runtime",
+                        tag: { ko: "기획·설계 · 구현 주도", en: "Planned and designed" },
                         title: { ko: "Robot Runtime API", en: "Robot Runtime API" },
                         body: {
                             ko: "로봇마다 하나, ROS 2 로봇을 REST·WebSocket·MQTT API로 제공 — 시뮬레이션 VRR, 실물 PRR",
                             en: "One per robot, a ROS 2 robot over REST, WebSocket and MQTT: VRR simulated, PRR real",
                         },
                     },
-                ],
+                ]),
             },
             {
                 kind: "mermaid",

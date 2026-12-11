@@ -6,20 +6,27 @@ import subprocess, re, json, unicodedata
 
 def command(*args): return subprocess.check_output(args,text=True)
 def compact(s): return re.sub(r'\s+','',unicodedata.normalize('NFKC',s))
-files=list(Path('output/portfolio').glob('*.pdf'))+list(Path('output/portfolio/public').glob('*.pdf'))+list(Path('output/resume').glob('*.pdf'))
+version=command('node','--input-type=module','-e',"import { PDF_VERSION } from './src/submission-presets.mjs'; process.stdout.write(PDF_VERSION);").strip()
+versioned=[Path(f'output/portfolio/{track}/junmokang-general-{kind}-v{version}.pdf') for track in ['software','robotics'] for kind in ['portfolio','resume']]
+files=(versioned if all(p.exists() for p in versioned) else list(Path('output/portfolio').glob('*.pdf'))+list(Path('output/resume').glob('*.pdf')))+list(Path('output/portfolio/public').glob('*.pdf'))
 manifest=json.loads(Path('src/private/manifest.json').read_text()) if Path('src/private/manifest.json').exists() else {'words':[]}
 results=[];failures=[]
 for f in files:
  info=command('pdfinfo',str(f))
  count=int(re.search(r'Pages:\s+(\d+)',info)[1])
- expected=3 if f.parent.name=='resume' else (34 if f.parent.name=='public' else 40)
+ is_resume=f.parent.name=='resume' or '-resume-' in f.name
+ expected=3 if is_resume else (34 if f.parent.name=='public' else 40)
  text=command('pdftotext','-layout',str(f),'-')
  bad=[]
  if count!=expected:bad.append(f'{count} pages, expected {expected}')
  if '\ufffd' in text:bad.append('Unicode replacement character')
  normalized=compact(text).lower()
  if any(term in normalized for term in ['한소스,네셸', 'onesource,fourshells', '4platforms', '4개플랫폼']):bad.append('unverified four-platform claim')
- if not re.search('[가-힣]' if f.stem.endswith('ko') else '[A-Za-z]',text):bad.append('no language text')
+ if not re.search('[A-Za-z]' if f.stem.endswith('en') else '[가-힣]',text):bad.append('no language text')
+ if f in versioned:
+  if text.count(f'v{version}') < count:bad.append('missing version footer')
+  title='Robotics Software Engineer' if f.parent.name=='robotics' else 'Software Engineer'
+  if title not in text:bad.append('missing submission title')
  fonts=command('pdffonts',str(f))
  if 'Type 3' in fonts:bad.append('Type 3 font')
  if f.parent.name=='public':
@@ -27,13 +34,13 @@ for f in files:
    if re.search(word['source'],text,re.I if 'i' in word.get('flags','') else 0):bad.append('private term in PDF text')
   if 'Robotics Software Engineer' in text:bad.append('robotics title in public PDF')
  refs=[]
- if f.parent.name=='resume':
+ if is_resume:
   if '실근무' in text or 'days of service' in text:bad.append('service days should not be displayed')
-  if 'robotics' in f.stem and '44%→7%' in normalized:bad.append('unverified cohort metric in resume')
+  if ('robotics' in f.stem or f.parent.name=='robotics') and '44%→7%' in normalized:bad.append('unverified cohort metric in resume')
   size=re.search(r'Page size:\s+([\d.]+) x ([\d.]+) pts',info)
   if not size or abs(float(size[1])-595.28)>1 or abs(float(size[2])-841.89)>1:bad.append('not A4')
   mode='robotics-' if 'robotics' in f.stem else ''
-  portfolio=Path(f'output/portfolio/junmo-kang-portfolio-{mode}ko.pdf')
+  portfolio=f.with_name(f.name.replace('-resume-','-portfolio-')) if f in versioned else Path(f'output/portfolio/junmo-kang-portfolio-{mode}ko.pdf')
   deck=command('pdftotext','-layout',str(portfolio),'-').split('\f')
   for line in text.splitlines():
    if '포트폴리오 p.' not in line:continue

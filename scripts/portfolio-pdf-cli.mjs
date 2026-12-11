@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The portfolio deck as PDFs, from the command line - whenever the content changes, without the site:
 //
-//   npx portfolio-pdf                  builds the site, prints ko and en into output/portfolio/public/
+//   npx portfolio-pdf                  builds the site, prints ko into output/portfolio/public/
 //                                      (the public deck; the submission PDFs are npm run pdf:submit's)
 //   npx portfolio-pdf --lang ko        one language
 //   npx portfolio-pdf --out ~/Desktop  another folder (relative to where it is run)
@@ -17,11 +17,12 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { PAGES, PUBLIC_OUTPUT, SpillError, launchBrowser, printPortfolios, writePdfs } from "./portfolio-pdf.mjs";
+import { pdfLanguages } from "../src/submission-presets.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const HELP = `portfolio-pdf - the portfolio deck (wide slides in the site's look) as PDFs
 
-  --lang <ko|en|all>   the languages to print (default all)
+  --lang <ko|en|all|ko,en>   the languages to print (default PORTFOLIO_LANGS, else ko)
   --out <folder>       where the PDFs go (default output/portfolio/public/ in this checkout)
   --no-build           print the dist/ already built instead of building first
   --url <origin>       print from a server already running, such as http://localhost:4321
@@ -33,7 +34,7 @@ let values;
 try {
     ({ values } = parseArgs({
         options: {
-            lang: { type: "string", default: "all" },
+            lang: { type: "string" },
             out: { type: "string" },
             "no-build": { type: "boolean", default: false },
             url: { type: "string" },
@@ -50,7 +51,7 @@ if (values.help) {
     process.exit(0);
 }
 
-const langs = values.lang === "all" ? PAGES.map((page) => page.lang) : [values.lang];
+const langs = pdfLanguages(values.lang ?? process.env.PORTFOLIO_LANGS ?? "ko");
 for (const lang of langs) {
     if (!PAGES.some((page) => page.lang === lang)) {
         console.error(`[pdf] unknown language "${lang}" (ko, en or all)\n\n${HELP}`);

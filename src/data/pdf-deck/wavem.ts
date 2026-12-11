@@ -88,7 +88,7 @@ export const slides: GroupSlides = {
                 title: { ko: "명령 프레임의 송신 시점", en: "When command frames go out" },
                 question: { ko: "메시지 도착마다 송신 vs 정해진 주기 송신", en: "Send on every message, or on a fixed tick?" },
                 why: {
-                    ko: "도착에 맡기면 메시지가 끊길 때 프레임도 끊기고 알아챌 곳 부재 — 50ms 루프의 마지막 명령 재송신, 1.0s 넘게 새 명령이 없으면 송신 중지",
+                    ko: "50ms 루프에서 마지막 명령 재송신 · 가속·제동 명령이 1.0s 넘게 끊기면 해당 CAN 프레임 송신 중지",
                     en: "Waiting on messages, frames would stop unnoticed: the 50 ms loop resends the last command, stopping after 1.0 s without a new one",
                 },
             },
@@ -154,7 +154,7 @@ export const slides: GroupSlides = {
                     en: "Same topics, same 50 ms loop as /cmd_vel; the emergency stop uses the same brake call",
                 },
                 tradeoff: {
-                    ko: "감속 중 속도 명령도 PID 경유 — 0이 아닌 목표 0으로 갱신한 값 송신",
+                    ko: "감속 중에도 PID를 경유해 즉시 0 대신 목표 0으로 갱신된 값을 송신",
                     en: "Slow-down commands go through the PID too: updated towards 0, not 0 at once",
                 },
             },
@@ -435,6 +435,6 @@ export const slides: GroupSlides = {
                 ],
             },
         ],
-        bottom: [{ kind: "webRef", slug: "ros-gps-slam-conversion" }],
+        bottom: [{ kind: "webRef", slug: "ros-gps-slam-conversion", label: { ko: "웹 상세 (좌표 변환):", en: "Web page:" } }],
     },
 };

@@ -90,7 +90,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                 </div>
                                 <p class="label tenure">
                                     {when}
-                                    <span data-since={career.end === undefined ? career.startDay : undefined}>{length}</span>
+                                    {career.end !== undefined && <span>{length}</span>}
                                 </p>
                             </header>
                             <p class="company-summary">{career.summary[lang]}</p>
@@ -437,18 +437,6 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
 </Base>
 
 <script>
-    import type { Lang } from "../i18n";
-    import { stayMonths, tenure } from "../i18n";
-
-    // A stay that hasn't ended: count its length again from today, not from the day the site was built.
-    const lang: Lang = document.documentElement.lang === "en" ? "en" : "ko";
-    const now: Date = new Date();
-    for (const span of document.querySelectorAll<HTMLElement>("[data-since]")) {
-        if (span.dataset.since !== undefined) {
-            span.textContent = tenure(lang, stayMonths(span.dataset.since, undefined, now));
-        }
-    }
-
     // A strip over an experience card's picture: a click puts that screen in the picture.
     // A card's clip plays only while it is in view, and never by itself for reduced motion.
     const still: boolean = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

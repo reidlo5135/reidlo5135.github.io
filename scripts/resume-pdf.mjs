@@ -7,7 +7,7 @@
 //   npm run pdf:resume -- --mode robotics       a mode of src/modes.ts (default: PORTFOLIO_MODE, else default),
 //                                               into junmo-kang-resume-robotics-<lang>.pdf
 //   npm run pdf:resume -- --private             with the private job (INCLUDE_PRIVATE=true,
-//                                               src/private/resume.ts) - npm run pdf:submit does both modes
+//                                               src/private/resume.ts) - versioned output/portfolio/<track>/; pdf:submit does both modes
 //
 //   PORTFOLIO_AS_OF=2027-01-01                         count the tenure to that month (default: today in Seoul)
 //   RESUME_ROLE_OVERRIDE="..."                   the current company's role line (default: src/profile.ts CAREER)
@@ -29,6 +29,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { launchBrowser } from "./portfolio-pdf.mjs";
 import { requirePrivateFiles } from "./private-files.mjs";
+import { SUBMISSION_PRESETS, pdfLanguages, submissionFileName, submissionPreset } from "../src/submission-presets.mjs";
 
 process.env.PORTFOLIO_AS_OF ||= process.env.RESUME_AS_OF || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
@@ -80,12 +81,16 @@ if (!MODES.includes(mode)) {
     console.error(`[resume] unknown mode "${mode}" (${MODES.join(" or ")})\n\n${HELP}`);
     process.exit(1);
 }
+const preset = submissionPreset(process.env.SUBMISSION_PRESET ? JSON.parse(process.env.SUBMISSION_PRESET) : SUBMISSION_PRESETS[mode === "default" ? "software" : "robotics"]);
+if (preset.mode !== mode) throw new Error("Submission preset and print mode must match");
+if (preset.company !== "general" && preset.postingVerified !== true) throw new Error("Company preset requires a verified job posting");
+const destination = values.private ? join(ROOT, "output", "portfolio", preset.track) : OUT;
 
 // The private fields: .env.resume (never committed), else the environment as it is (CI secrets).
 const envFile = join(ROOT, ".env.resume");
 if (!values.placeholders && existsSync(envFile)) process.loadEnvFile(envFile);
 const env = (name) => (values.placeholders ? "" : (process.env[name] ?? "").trim());
-const langs = (values.lang ?? process.env.RESUME_LANGS ?? "ko").split(",").map((lang) => lang.trim()).filter(Boolean);
+const langs = pdfLanguages(values.lang ?? process.env.PORTFOLIO_LANGS ?? process.env.RESUME_LANGS ?? "ko");
 
 /**
  * The personal sections, each a JSON list in its variable: the keys an entry must have, the ones it may have,
@@ -270,6 +275,8 @@ try {
     process.env.RESUME_LANGS = langs.join(",");
     // The mode (src/modes.ts PORTFOLIO_MODE) and, with --private, the private job (INCLUDE_PRIVATE).
     process.env.PORTFOLIO_MODE = mode;
+    process.env.SUBMISSION_TITLE = preset.title;
+    process.env.SUBMISSION_CASES = JSON.stringify(preset.featuredCases);
     if (values.private) process.env.INCLUDE_PRIVATE = "true";
     const { build, preview } = await import("astro");
     await rm(SITE, { recursive: true, force: true });
@@ -280,7 +287,7 @@ try {
     const printed = [];
     const failures = [];
     for (const lang of langs) {
-        const name = pdfName(lang, mode);
+        const name = values.private ? submissionFileName(preset, "resume", lang) : pdfName(lang, mode);
         const page = await browser.newPage({ viewport: { width: 1000, height: 1400 } });
         try {
             const address = `${origin}/resume/${lang}/`;
@@ -304,10 +311,10 @@ try {
         }
     }
     if (failures.length > 0) throw new CheckError(failures.join("\n"));
-    await mkdir(OUT, { recursive: true });
+    await mkdir(destination, { recursive: true });
     for (const { name, pdf, pages } of printed) {
-        await writeFile(join(OUT, name), pdf);
-        console.log(`[resume] ${join(OUT, name)} (${pages} pages)`);
+        await writeFile(join(destination, name), pdf);
+        console.log(`[resume] ${join(destination, name)} (${pages} pages)`);
     }
 } catch (error) {
     if (error instanceof CheckError) {

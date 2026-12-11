@@ -1,24 +1,16 @@
 #!/usr/bin/env node
-// The portfolio PDF for submission: with the private material (src/private/), in one mode - never part of the
-// public site (jmkang 12-09: the private work is in the PDF only; 12-10: two modes, src/modes.ts):
-//
-//   npm run pdf:private                                 default mode, ko and en (npm run pdf:submit runs both modes)
-//   node scripts/portfolio-pdf-private.mjs --mode robotics --lang ko
-//
-// It builds the site with INCLUDE_PRIVATE=true and PORTFOLIO_MODE=<mode> into output/portfolio/.site-<mode> (the
-// only kind of build whose deck has the private pages, their screens read from private/ and inlined -
-// src/data/pdf-deck-assets.mjs), serves it, prints each language through scripts/portfolio-pdf.mjs (a slide
-// that spills stops it, nothing is written) and checks each PDF: no Type 3 font. It writes
-// output/portfolio/junmo-kang-portfolio-<lang>.pdf (default) or junmo-kang-portfolio-<mode>-<lang>.pdf and
-// reports the page count. The temporary build is removed at the end, so the private pages only ever reach these
-// PDFs. The plain `npm run build` stays the public site: dist/ and its PDFs, default mode, nothing private.
-import { mkdir, rm } from "node:fs/promises";
+// Submission portfolios, Korean by default; --lang all / PORTFOLIO_LANGS=ko,en opt into English.
+// Output: output/portfolio/<software|robotics>/junmokang-<company>-portfolio-v<version>.pdf.
+// Builds INCLUDE_PRIVATE=true into a temporary local site; private images are inlined and never copied
+// to public/ or dist/. Legacy unversioned PDFs remain untouched. pdf:submit runs both default tracks.
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { OUTPUT, PAGES, SpillError, launchBrowser, printPortfolios, writePdfs } from "./portfolio-pdf.mjs";
+import { OUTPUT, PAGES, SpillError, launchBrowser, printPortfolios } from "./portfolio-pdf.mjs";
 import { requirePrivateFiles } from "./private-files.mjs";
+import { SUBMISSION_PRESETS, pdfLanguages, submissionFileName, submissionPreset } from "../src/submission-presets.mjs";
 
 process.env.PORTFOLIO_AS_OF ||= process.env.RESUME_AS_OF || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
@@ -29,7 +21,7 @@ const MODES = ["default", "robotics"];
 const HELP = `portfolio-pdf-private - the submission portfolio PDF (with the private pages), one mode, into output/portfolio/
 
   --mode <default|robotics>   (default: PORTFOLIO_MODE, else default)
-  --lang <ko|en|all>          (default all)
+  --lang <ko|en|all|ko,en>    (default PORTFOLIO_LANGS, else ko)
   --help`;
 
 let values;
@@ -37,7 +29,7 @@ try {
     ({ values } = parseArgs({
         options: {
             mode: { type: "string", default: process.env.PORTFOLIO_MODE || "default" },
-            lang: { type: "string", default: "all" },
+            lang: { type: "string" },
             help: { type: "boolean", short: "h", default: false },
         },
     }));
@@ -54,12 +46,15 @@ if (!MODES.includes(mode)) {
     console.error(`[pdf:private] unknown mode "${mode}" (${MODES.join(" or ")})\n\n${HELP}`);
     process.exit(1);
 }
-const langs = values.lang === "all" ? PAGES.map((page) => page.lang) : [values.lang];
+const langs = pdfLanguages(values.lang ?? process.env.PORTFOLIO_LANGS ?? "ko");
 if (!langs.every((lang) => PAGES.some((page) => page.lang === lang))) {
     console.error(`[pdf:private] unknown language "${values.lang}" (ko, en or all)\n\n${HELP}`);
     process.exit(1);
 }
 const SITE = join(OUTPUT, `.site-${mode}`);
+const preset = submissionPreset(process.env.SUBMISSION_PRESET ? JSON.parse(process.env.SUBMISSION_PRESET) : SUBMISSION_PRESETS[mode === "default" ? "software" : "robotics"]);
+if (preset.mode !== mode) throw new Error("Submission preset and print mode must match");
+if (preset.company !== "general" && preset.postingVerified !== true) throw new Error("Company preset requires a verified job posting");
 // Without the private files the build would be the public deck under a submission file name: stop instead.
 requirePrivateFiles(ROOT, "pdf:private");
 
@@ -90,6 +85,8 @@ try {
     // The private build in this mode: src/modes.ts reads both (INCLUDE_PRIVATE, PORTFOLIO_MODE).
     process.env.INCLUDE_PRIVATE = "true";
     process.env.PORTFOLIO_MODE = mode;
+    process.env.SUBMISSION_TITLE = preset.title;
+    process.env.SUBMISSION_CASES = JSON.stringify(preset.featuredCases);
     const { build, preview } = await import("astro");
     await rm(SITE, { recursive: true, force: true });
     await mkdir(OUTPUT, { recursive: true });
@@ -104,9 +101,12 @@ try {
         if (type3 > 0) failures.push(`${lang}: ${type3} Type 3 font(s) - a glyph fell back to a font that prints as pictures`);
     }
     if (failures.length > 0) throw new Error(`not written:\n${failures.join("\n")}`);
-    const files = await writePdfs(printed, OUTPUT, mode);
-    for (const [index, file] of files.entries()) {
-        console.log(`[pdf:private] ${file} (${inspect(printed[index].pdf).pages} pages)`);
+    const out = join(OUTPUT, preset.track);
+    await mkdir(out, { recursive: true });
+    for (const { lang, pdf } of printed) {
+        const file = join(out, submissionFileName(preset, "portfolio", lang));
+        await writeFile(file, pdf);
+        console.log(`[pdf:private] ${file} (${inspect(pdf).pages} pages)`);
     }
 } catch (error) {
     if (error instanceof SpillError) {

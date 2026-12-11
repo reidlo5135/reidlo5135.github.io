@@ -27,8 +27,11 @@ export const slides: GroupSlides = {
         layout: "two",
         ratio: "3:2",
         // The site's opening line (TESTING_INTRO) is the title's here, the total with it, so the diagram keeps its room.
-        title: { ko: "자동 테스트 2,600+ · 검증 4영역 · 수동·시각 QA와 API 요청은 별도", en: "2,600+ automated tests · 4 verification areas; manual / visual QA and API requests excluded" },
-        top: [{ kind: "mermaid", source: TESTING_DIAGRAM }],
+        title: { ko: "자동 테스트 2,600+ · 검증 4영역", en: "2,600+ automated tests · 4 verification areas; manual / visual QA and API requests excluded" },
+        top: [
+            { kind: "lead", text: { ko: "수동 플랫폼 점검·시각 QA·API 요청 수는 자동 테스트 합계에서 제외", en: "manual / visual QA and API requests excluded" } },
+            { kind: "mermaid", source: TESTING_DIAGRAM },
+        ],
         // The base two layers on the left (the wider column: more lines), the upper two on the right; in the private
         // build its own tests close the right column, the shorter one since the precision lines joined layer ①
         // (12-10), so the diagram keeps a readable size.

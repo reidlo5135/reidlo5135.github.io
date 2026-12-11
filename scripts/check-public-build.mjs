@@ -49,7 +49,7 @@ const MANIFEST = join(ROOT, "src/private/manifest.json");
 const manifest = existsSync(MANIFEST) ? JSON.parse(await readFile(MANIFEST, "utf8")) : { words: [], paths: [], localOnly: [] };
 const pattern = ({ source, flags }) => new RegExp(source, flags);
 /** Paths of the private pages and files: the résumé's, and the private work's. */
-const PRIVATE_PATHS = [/resume/i, ...(manifest.paths ?? []).map(pattern)];
+const PRIVATE_PATHS = [/resume/i, /(?:^|\/)PDF_HISTORY\.md$/i, ...(manifest.paths ?? []).map(pattern)];
 /** The private work by name, in any text. */
 const PRIVATE_WORDS = (manifest.words ?? []).map(pattern);
 const TEXT = /\.(html|js|mjs|css|json|xml|txt|webmanifest|svg|md|map|rss|csv|tsv|yaml|yml)$/;
@@ -115,7 +115,7 @@ if (existsSync(join(DIST, ".prerender"))) problems.push(".prerender: a half-fini
 
 // The private files git must never hold (.gitignore lists them; a file tracked before that line keeps being
 // tracked, so it is checked here too).
-const LOCAL_ONLY = [".env.resume", "entry_photo.jpg", "output", "private", "src/private", ...(manifest.localOnly ?? [])];
+const LOCAL_ONLY = [".env.resume", "entry_photo.jpg", "output", "private", "src/private", "PDF_HISTORY.md", ...(manifest.localOnly ?? [])];
 try {
     const tracked = execFileSync("git", ["ls-files", "--", ...LOCAL_ONLY], { cwd: ROOT, encoding: "utf8" }).trim();
     for (const file of tracked.split("\n").filter(Boolean)) problems.push(`${file}: tracked by git - it must stay local`);

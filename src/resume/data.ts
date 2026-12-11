@@ -55,7 +55,7 @@ const KPIS: ResumeData["kpis"] = {
     ],
     robotics: [
         kpi("20,422건", "시뮬레이션 로봇 7대 주행 기록, 2026.08–11, 완주 19,214건"),
-        kpi("4,750회", "navigation2 컨트롤러 4종 튜닝 시도, 567회 · 2026.09–11"),
+        kpi("4,750회", "컨트롤러 4종 · 최적화 실행 567회 내 시도(trial), 2026.09–11"),
         kpi("598건", "H/W Abstraction C++ SDK GoogleTest, 가짜 장치·강제 종료 시험"),
         kpi("6대 동시 주행", "시뮬레이션 · 로봇별 컨테이너·월드 격리, RTF 중앙값 1.009"),
     ],
@@ -183,7 +183,7 @@ export const RESUME: ResumeData = {
                 // motion_validation was not finished (jmkang 12-10).
                 line(
                     "골프장 실차 주행 시험까지 마친 SocketCAN CAN 매니저(can_manager 1,707줄) 작성",
-                    "명령 50 ms 주기 재전송, 가속·제동 명령 1.0 s 끊김 시 송신 중지, 상태 프레임 통합",
+                    "명령 50 ms 주기 재전송, 가속·제동 명령 1.0 s 끊김 시 해당 CAN 프레임 송신 중지, 상태 프레임 통합",
                 ),
                 // profile.ts golf cart points[2] (UART · epoll drivers) - jmkang 12-10: in the résumé
                 line("GPS·IMU·물리 버튼 UART 입력의 ROS 2 토픽 발행", "epoll 기반 비동기 I/O 시리얼 드라이버"),
@@ -216,7 +216,7 @@ export const RESUME: ResumeData = {
             slug: "ros-gps-slam-conversion",
             bullets: [
                 // ros-gps-slam-conversion.md:41, :59
-                line("GPS ↔ SLAM 양방향 좌표 변환 노드", "지도 파일 없이 기준점 2개·지도 하단 경위도로 회전각·축별 m/px 산출"),
+                line("GPS ↔ SLAM 양방향 좌표 변환 노드", "지도 이미지 직접 로드 없이 지도 하단 양 끝점 경위도로 방위각, 기준점 2개로 축별 m/px 산출"),
                 // ros-gps-slam-conversion.md:15, :123, :191
                 line("현장별 YAML·launch 파일로 파라미터 16개 관리", "C++ 첫 구현 → Python 재작성(커밋 46개 중 41개 기여)"),
             ],

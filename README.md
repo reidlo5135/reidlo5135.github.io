@@ -12,7 +12,7 @@ npm run dev      # http://localhost:4321
 npm run check    # 타입 검사
 npm run build    # dist/ (PDF 포함, 로컬에선 output/portfolio/public/ 에도) — 공개 사이트, 기본 모드
 npx portfolio-pdf               # 포트폴리오 PDF(와이드 슬라이드) → output/portfolio/public/
-npm run pdf:submit              # 제출용 PDF(비공개 자료 포함) 두 모드 → output/portfolio/, output/resume/
+npm run pdf:submit              # 제출용 PDF(비공개 자료 포함) KO 두 트랙 → output/portfolio/{software,robotics}/ (버전 파일명)
 ```
 
 ### Engineering과 검수
@@ -48,8 +48,8 @@ REVIEW_ORIGIN=http://127.0.0.1:4339 node scripts/review-web.mjs
 사이트와 같은 디자인·내용의 16:9 슬라이드(1920×1080 한 장이 PDF 한 쪽)를 언제든 뽑는다. 슬라이드는 `src/components/Deck.astro`(`/deck/`, `/en/deck/` — 사이트에서 링크하지 않는 미리보기 페이지), 인쇄는 `scripts/portfolio-pdf.mjs`.
 
 ```bash
-npx portfolio-pdf                     # 사이트를 빌드하고 ko·en 을 output/portfolio/public/ 에
-npx portfolio-pdf --lang ko           # 한 언어만
+npx portfolio-pdf                     # 사이트를 빌드하고 ko 를 output/portfolio/public/ 에
+npx portfolio-pdf --lang all          # ko·en 명시적 재생성
 npx portfolio-pdf --out ~/Desktop     # 다른 폴더에(실행한 위치 기준)
 npx portfolio-pdf --no-build          # 이미 빌드한 dist/ 로
 npx portfolio-pdf --url http://localhost:4321   # 떠 있는 dev 서버에서
@@ -69,3 +69,12 @@ npx portfolio-pdf --url http://localhost:4321   # 떠 있는 dev 서버에서
 - 이미지·영상 등 정적 에셋은 `public/` 아래에 두고 `/파일경로`로 참조한다.
 - 미완성 메모·자리표시자는 `[//]: # "채울 것: …"` 형식을 사용한다. HTML 주석(`<!-- -->`)은 공개 페이지 HTML에 그대로 노출되므로 쓰지 않는다.
 - AI 에이전트 작업 이력은 `AGENTS.md` 끝의 Work log 에 기록한다(최신 항목이 위).
+
+### 제출용 PDF 프리셋
+
+- 공개 웹 직무명은 Product Engineer로 유지하고, 기본 제출용은 Software Engineer, 로보틱스 제출용은 Robotics Software Engineer로 출력한다.
+- `npm run pdf:submit`은 한국어 일반 제출 세트만 생성한다. `--preset software` / `--preset robotics`로 한 트랙을 고르거나 `--preset <로컬 JSON>`으로 직무 타이틀·대표 사례·회사 파일명 키를 지정한다. 공통 규칙은 `src/submission-presets.mjs`에 있다.
+- 정식 경로는 `output/portfolio/{software,robotics}/junmokang-{company}-{resume,portfolio}-v3.2.pdf`이며, PDF 내부에도 버전을 표시한다. `--lang all` / `PORTFOLIO_LANGS=ko,en`일 때만 영문을 재생성하고 영문 파일명에는 `-en`을 덧붙인다.
+- 회사별 프리셋은 실공고를 확인한 뒤에만 출력한다(`postingVerified=true`). 동일 회사의 복수 공고가 실제 충돌하는 경우에만 `roleCollision=true`와 `roleSuffix`를 사용한다.
+- `featuredCases`는 기존 대표 사례 ID의 선택/정렬 목록이다(`ros-amr-navigation`, `ros-rcs`, `res`, `robot-runtime`; 빈 목록은 기존 4개 유지). 전체 포트폴리오의 프로젝트 상세는 삭제하지 않는다.
+- 공개 `/en/` 경로와 고정 PDF URL은 유지한다. `public/junmo-kang-portfolio-en.pdf`는 승인된 공개 영문 PDF의 동결본으로 기본 빌드에서 다시 인쇄하지 않는다.

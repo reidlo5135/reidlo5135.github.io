@@ -78,7 +78,7 @@ export const slides: GroupSlides = {
                         },
                     },
                     {
-                        title: { ko: "TF 발행 0", en: "Publishes no TF" },
+                        title: { ko: "TF 조회 전용 (발행 책임 분리)", en: "Publishes no TF" },
                         body: {
                             ko: "포즈는 토픽이 아닌 TF, 코드 5곳에서 map → base_footprint 조회만",
                             en: "Pose comes from TF, not a topic: map → base_footprint is only looked up, in 5 places",

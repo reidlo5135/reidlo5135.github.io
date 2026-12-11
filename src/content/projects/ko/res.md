@@ -1,6 +1,6 @@
 ---
 title: Robot Engineering Studio
-summary: 여러 대의 ROS 2·navigation2 로봇을 한 곳에서 관제·시운전·원격 운전하는 엔지니어링·운영 도구. 단일 GUI 코드베이스로 웹·데스크톱·모바일을 모두 지원하며, 관리 서버와 SLAM 지도를 3D 월드로 변환하는 패키지를 함께 개발했음.
+summary: 여러 대의 ROS 2·navigation2 로봇을 한 곳에서 관제·시운전·원격 운전하는 엔지니어링·운영 도구. 단일 GUI 코드베이스로 웹·데스크톱·Android를 지원하며, 관리 서버와 SLAM 지도를 3D 월드로 변환하는 패키지를 함께 개발했음.
 period: 2026-08 ~ 2026-10
 role: 단독 기획·설계, Claude Code와 협업 구현 (GUI·관리 서버·3D 월드 빌더)
 kind: work

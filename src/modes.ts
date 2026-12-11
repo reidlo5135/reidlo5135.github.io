@@ -25,6 +25,7 @@
 import type { Lang } from "./i18n";
 import type { Career, CareerProject, Localized, Skill, SkillArea, SkillGroup } from "./profile";
 import { CAREER, PRIVATE_WORK, PROFILE, SKILL_GROUPS, careerYear } from "./profile";
+import { FEATURED_CASES, PDF_VERSION } from "./submission-presets.mjs";
 
 export type { SkillArea } from "./profile";
 
@@ -178,12 +179,36 @@ export const overridesOf = (mode: Mode): ModeOverrides => MODE_OVERRIDES[mode];
 /** (a) The title. */
 export const titleOf = (mode: Mode, lang: Lang): string => MODE_OVERRIDES[mode].title[lang];
 
+/** Submission titles never change the public site's Product Engineer positioning. */
+const PRINT_SUBMISSION: boolean = INCLUDE_PRIVATE || ENV.BUILD_RESUME === "true";
+export const PRINT_VERSION: string | undefined = PRINT_SUBMISSION ? `v${PDF_VERSION}` : undefined;
+export const printTitleOf = (mode: Mode, lang: Lang): string =>
+    PRINT_SUBMISSION ? ENV.SUBMISSION_TITLE?.trim() || (mode === "default" ? "Software Engineer" : titleOf(mode, lang)) : titleOf(mode, lang);
+
+/** Presets may select/order p.06's existing representative cases; the complete deck stays intact. */
+export function submissionCases<T extends { readonly slug?: string }>(items: readonly T[]): readonly T[] {
+    if (!PRINT_SUBMISSION || !ENV.SUBMISSION_CASES) return items;
+    const selected: unknown = JSON.parse(ENV.SUBMISSION_CASES);
+    if (!Array.isArray(selected) || selected.some((slug) => !FEATURED_CASES.includes(slug)) || new Set(selected).size !== selected.length) throw new Error("Invalid SUBMISSION_CASES");
+    if (selected.length === 0) return items;
+    return selected.map((slug: string): T => {
+        const item: T | undefined = items.find((one: T): boolean => one.slug === slug);
+        if (item === undefined) throw new Error(`Missing submission case: ${slug}`);
+        return item;
+    });
+}
+
 /** (b) The summary's lines, "{name}" and "{years}" filled in ("{years}" counted to thisMonth, "YYYY-MM-DD"). */
 export function summaryOf(mode: Mode, lang: Lang, thisMonth: string): string[] {
     return MODE_OVERRIDES[mode].summary.map((line: Localized): string =>
         line[lang].replaceAll("{name}", PROFILE.name[lang]).replaceAll("{years}", careerYear(lang, thisMonth)),
     );
 }
+
+export const printSummaryOf = (mode: Mode, lang: Lang, thisMonth: string): string[] =>
+    summaryOf(mode, lang, thisMonth).map((line: string): string =>
+        PRINT_SUBMISSION && lang === "ko" && mode === "default" ? line.replace("Product Engineer", printTitleOf(mode, lang)) : line,
+    );
 
 /**
  * Whether a tool's name is one asked for: the same, or the one with only a version or a note in brackets added

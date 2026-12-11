@@ -24,7 +24,7 @@ import { STRINGS, homePath, stayMonths, tenure } from "../i18n";
 import type { Career, CareerProject, Link, Localized, Shot, SkillIcon, StackLayer } from "../profile";
 import { LINKS, NDA_NOTE, PROFILE, STACK_AREAS, bornAndYear, orderedStack, shotSrc, shotsOf, stackIcon } from "../profile";
 import type { Mode } from "../modes";
-import { INCLUDE_PRIVATE, PRINT_MODE, summaryOf, titleOf } from "../modes";
+import { INCLUDE_PRIVATE, PRINT_MODE, PRINT_VERSION, printSummaryOf, printTitleOf } from "../modes";
 import type { WorkPage } from "../projects";
 import { workPagesIn } from "../projects";
 import type { CuratedPage, DeckPage, ImageSrc } from "../data/pdf-deck";
@@ -48,7 +48,7 @@ const dotted = (month: string): string => month.replaceAll("-", ".");
 const homeUrl: string = absolute(homePath(lang));
 /** This build's mode (src/modes.ts): the public build's is always the default. */
 const mode: Mode = PRINT_MODE;
-const title: string = titleOf(mode, lang);
+const title: string = printTitleOf(mode, lang);
 
 const words = {
     ko: {
@@ -267,7 +267,7 @@ const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? 
                                             ))}
                                         </p>
                                         <div class="intro">
-                                            {summaryOf(mode, lang, thisMonth).map((line: string) => (
+                                            {printSummaryOf(mode, lang, thisMonth).map((line: string) => (
                                                 <p>{line}</p>
                                             ))}
                                         </div>
@@ -391,7 +391,7 @@ const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? 
                                         <p class="role">{slide.career.role[lang]}</p>
                                         <p class="label tenure">
                                             {stay(slide.career).when}
-                                            <span>{stay(slide.career).length}</span>
+                                            {slide.career.end !== undefined && <span>{stay(slide.career).length}</span>}
                                         </p>
                                         <p class="company-summary">{slide.career.summary[lang]}</p>
                                         <p class="label">{words.projectsOf(slide.career.projects.length)}</p>
@@ -529,7 +529,7 @@ const areaName = (area: string): string => (lang === "ko" && area === "Robot" ? 
                                 {shown(homeUrl)}
                             </a>
                             <span class="label page" data-page>
-                                {two(number)} / {two(total)}
+                                {PRINT_VERSION !== undefined && `${PRINT_VERSION} · `}{two(number)} / {two(total)}
                             </span>
                         </footer>
                     </section>

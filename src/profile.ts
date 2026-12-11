@@ -399,7 +399,7 @@ const RUNTIME_PROJECT: CareerProject = {
             en: "One robot, one container, one Gazebo world: six simulated robots ran optimization drives side by side on one host (2026-10)",
         },
         {
-            ko: "실물 로봇 런타임 PRR(C# · ASP.NET Core · MSSQL): 로봇 제어기 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성과, 구동 활성화·고장 해제 같은 실물 명령 API 구현",
+            ko: "실물 로봇 런타임 PRR(C# · ASP.NET Core · MSSQL): 로봇 제어기 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성과, 명세·공통 타입·계약 시험(103건) 및 MSSQL 기록 경로 설계",
             en: "PRR, the real-robot runtime (C#, ASP.NET Core, MSSQL): the robot controller PC's H/W Abstraction C++ SDK (CAN drives, BMS, remote I/O) joined to ROS 2 by a bridge node, and API commands for real hardware such as drive enable and fault reset",
         },
     ],
@@ -451,7 +451,7 @@ export const CAREER: readonly Career[] = [
                 ],
                 period: "2026.08 – 2026.10",
                 summary: {
-                    ko: "여러 대의 ROS 2·navigation2 로봇을 한 곳에서 관제·시운전·원격 운전하는 엔지니어링·운영 도구. 단일 GUI 코드베이스로 웹·데스크톱·모바일을 모두 지원.",
+                    ko: "여러 대의 ROS 2·navigation2 로봇을 한 곳에서 관제·시운전·원격 운전하는 엔지니어링·운영 도구. 단일 GUI 코드베이스로 웹·데스크톱·Android를 지원.",
                     en: "An engineering and operations tool to monitor, commission and teleoperate many ROS 2 and navigation2 robots from one place, with one GUI source shipped to web, desktop and mobile.",
                 },
                 points: [
@@ -1174,7 +1174,7 @@ const SKILL_GROUPS_ALL: readonly SkillGroup[] = [
             },
             {
                 text: {
-                    ko: "로봇 런타임의 실물 로봇 서버 PRR(C# · ASP.NET Core · MSSQL): 구동 활성화·고장 해제 등 명령 API와 공통 타입·계약 시험 103건",
+                    ko: "로봇 런타임의 실물 로봇 서버 PRR(C# · ASP.NET Core · MSSQL): 명세·공통 타입·계약 시험 103건 및 MSSQL 기록 경로 설계",
                     en: "PRR, the robot runtime's real-robot server (C#, ASP.NET Core, MSSQL): a command API with drive enable and fault reset, plus contract types and 103 tests",
                 },
                 slug: "robot-runtime",

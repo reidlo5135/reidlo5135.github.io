@@ -181,6 +181,7 @@ export interface ImageBlock extends BlockBase {
 export interface WebRefBlock extends BlockBase {
     readonly kind: "webRef";
     readonly slug: string;
+    readonly label?: Localized;
 }
 
 /** A chain of steps left to right, arrows between them; `key` lights a step. */

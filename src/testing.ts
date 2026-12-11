@@ -124,11 +124,11 @@ export const TESTING_LAYERS: readonly TestingLayer[] = [
             {
                 project: { ko: "VRR", en: "VRR" },
                 text: {
-                    ko: "Bruno 요청 95개, 컨테이너 헬스체크 · 스모크 시험은 로봇 id 대조로 '이 로봇으로 답함' 확인",
+                    ko: "Bruno 요청 95개, 컨테이너 헬스체크 · 스모크 시험은 요청 대상과 응답의 로봇 ID 일치 여부 확인",
                     en: "95 Bruno requests; the container health check and the smoke test check that it answers as this robot (its robot id)",
                 },
                 brief: {
-                    ko: "Bruno 요청 95개, 헬스체크 · 스모크 시험은 로봇 id 대조로 '이 로봇으로 답함' 확인",
+                    ko: "Bruno 요청 95개, 헬스체크 · 스모크 시험은 요청 대상과 응답의 로봇 ID 일치 여부 확인",
                     en: "95 Bruno requests; health check and smoke test confirm it answers as this robot",
                 },
                 slug: "robot-runtime",

@@ -34,7 +34,7 @@ import { STRINGS, projectPath, stayMonths, tenure } from "../i18n";
 import type { Career, CareerProject, Localized } from "../profile";
 import { CAREER, LINKS, PROFILE, careerMonths } from "../profile";
 import type { Mode } from "../modes";
-import { COMPANY_NAMES, INCLUDE_PRIVATE, PRINT_MODE, careerInOrder, emphasizedFirst, isEmphasized, overridesOf, sideInOrder, summaryOf, titleOf } from "../modes";
+import { COMPANY_NAMES, INCLUDE_PRIVATE, PRINT_MODE, PRINT_VERSION, careerInOrder, emphasizedFirst, isEmphasized, overridesOf, sideInOrder, printSummaryOf, printTitleOf } from "../modes";
 import { slugOf } from "../projects";
 import type { Block, DeckPage } from "../data/pdf-deck";
 import { deckPages } from "../data/pdf-deck";
@@ -54,7 +54,7 @@ const lang: Lang = Astro.params.lang as Lang;
 const t = STRINGS[lang];
 /** This build's mode (src/modes.ts). */
 const mode: Mode = PRINT_MODE;
-const title: string = titleOf(mode, lang);
+const title: string = printTitleOf(mode, lang);
 
 /**
  * The private job, git-ignored (src/private/resume.ts): picked up when it is there, used only by a private build.
@@ -128,7 +128,7 @@ const github: string = LINKS.find((link) => link.icon === "github")?.href ?? `ht
 const bare = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
 /** The summary: its first line is the headline (bold), the rest one paragraph under it. */
-const [headline = "", ...summary]: string[] = summaryOf(mode, lang, thisMonth);
+const [headline = "", ...summary]: string[] = printSummaryOf(mode, lang, thisMonth);
 const kpis: readonly Kpi[] = RESUME.kpis[mode];
 /**
  * A figure's line in pieces, its number ranges ("2026.09–11") kept whole: a line may break after an en dash, which
@@ -224,7 +224,7 @@ const jobsOf = (career: Career): Job[] => {
 const companies: Company[] = career.map(
     (career: Career): Company => ({
         career,
-        when: `${dotted(career.start)} – ${career.end === undefined ? t.present : dotted(career.end)} · ${tenure(lang, stayMonths(career.startDay, career.endDay, asOf))}`,
+        when: `${dotted(career.start)} – ${career.end === undefined ? t.present : `${dotted(career.end)} · ${tenure(lang, stayMonths(career.startDay, career.endDay, asOf))}`}`,
         jobs: jobsOf(career),
     }),
 ).filter((company: Company): boolean => company.jobs.length > 0);
@@ -257,7 +257,7 @@ const side: Side[] = sideInOrder(mode, RESUME.side, (entry: SideEntry): string =
 
 // The foot of every page (an @page margin box can only hold text given in CSS).
 const quoted = (text: string): string => `"${text.replace(/["\\]/g, "\\$&")}"`;
-const footer: string = `@page { @bottom-left { content: ${quoted(`${PROFILE.name[lang]} · ${title}`)}; } }`;
+const footer: string = `@page { @bottom-left { content: ${quoted(`${PROFILE.name[lang]} · ${title}${PRINT_VERSION === undefined ? "" : ` · ${PRINT_VERSION}`}`)}; } }`;
 
 /** The private sections, in the order they print; scripts/resume-pdf.mjs fills or removes each. */
 const optional: readonly { key: "education" | "awards" | "languages" | "certificates"; title: string }[] = [

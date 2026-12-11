@@ -19,7 +19,7 @@ export const slides: GroupSlides = {
             {
                 kind: "lead",
                 text: {
-                    ko: "ROS를 몰라도 브라우저·데스크톱에서 같은 화면으로 쓰는 단일 React 콘솔, 렌더링 결함은 실제 벽면과 겹쳐 보며 추적",
+                    ko: "ROS 환경 없이 브라우저·데스크톱에서 같은 화면으로 쓰는 단일 React 콘솔, 렌더링 결함은 실제 벽면과 겹쳐 보며 추적",
                     en: "One React console, the same in a browser or on the desktop, with no ROS knowledge needed; a rendering fault traced by laying the screen over the real walls",
                 },
             },

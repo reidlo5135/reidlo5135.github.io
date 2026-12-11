@@ -2,6 +2,7 @@
 import { defineConfig } from "astro/config";
 import { satteri } from "@astrojs/markdown-satteri";
 import { CHECKOUT, PAGES, launchBrowser, pdfName, printPortfolio } from "./scripts/portfolio-pdf.mjs";
+import { configuredPdfLanguages } from "./src/submission-presets.mjs";
 import { resumeRoutes } from "./scripts/resume-route.mjs";
 import { cardLists, sectionIds } from "./src/sections.mjs";
 
@@ -27,6 +28,8 @@ function portfolioPdfInDev() {
                     const { url = "", headers = {} } = /** @type {{ url?: string, headers?: { host?: string } }} */ (request);
                     const lang = files.get(url.split("?")[0] ?? "");
                     if (lang === undefined) return next();
+                    // English stays the approved static public/ PDF unless regeneration is explicitly requested.
+                    if (!configuredPdfLanguages().includes(lang)) return next();
                     try {
                         browser ??= launchBrowser();
                         const origin = `http://${headers.host ?? "localhost:4321"}`;
