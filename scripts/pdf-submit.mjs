@@ -30,7 +30,7 @@ const selected = values.preset === "all" ? Object.values(SUBMISSION_PRESETS)
 requirePrivateFiles(ROOT, "pdf:submit");
 for (const raw of selected) {
     const preset = submissionPreset(raw);
-    if (preset.company !== "general" && preset.postingVerified !== true) throw new Error("Company presets remain drafts until the actual job posting is verified (postingVerified=true).");
+    if (preset.company !== SUBMISSION_PRESETS[preset.track].company && preset.postingVerified !== true) throw new Error("Company presets remain drafts until the actual job posting is verified (postingVerified=true).");
     const env = { ...process.env, INCLUDE_PRIVATE: "true", SUBMISSION_TITLE: preset.title,
         SUBMISSION_PRESET: JSON.stringify(preset), SUBMISSION_CASES: JSON.stringify(preset.featuredCases) };
     delete env.PORTFOLIO_MODE;

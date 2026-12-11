@@ -28,7 +28,7 @@ function portfolioPdfInDev() {
                     const { url = "", headers = {} } = /** @type {{ url?: string, headers?: { host?: string } }} */ (request);
                     const lang = files.get(url.split("?")[0] ?? "");
                     if (lang === undefined) return next();
-                    // English stays the approved static public/ PDF unless regeneration is explicitly requested.
+                    // Only the configured PDF languages are generated; the default is Korean.
                     if (!configuredPdfLanguages().includes(lang)) return next();
                     try {
                         browser ??= launchBrowser();

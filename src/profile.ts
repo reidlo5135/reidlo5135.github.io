@@ -386,7 +386,7 @@ const RUNTIME_PROJECT: CareerProject = {
     ],
     period: "2026.08 –",
     summary: {
-        ko: "로봇마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 제공하는 로봇 런타임. 런타임 서버 PC에서 ROS 2(navigation2 · slam_toolbox)와 함께 동작하며, 시뮬레이션 로봇은 C++17 VRR, 실물 로봇은 C# · ASP.NET Core PRR로 구현.",
+        ko: "로봇마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 제공하는 로봇 런타임. 런타임 서버 PC에서 ROS 2(navigation2 · slam_toolbox)와 함께 동작하며, 시뮬레이션용 런타임은 C++17 VRR, 실물용 런타임은 C#·ASP.NET Core 기반 PRR이다.",
         en: "A robot runtime, one per robot, that opens a ROS 2 robot over REST, WebSocket and MQTT. It runs beside ROS 2 (navigation2, slam_toolbox) on a runtime server PC; simulated robots are served by VRR in C++17, real robots by PRR in C# and ASP.NET Core.",
     },
     points: [

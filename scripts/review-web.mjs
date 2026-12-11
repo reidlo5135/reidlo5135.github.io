@@ -21,6 +21,7 @@ try {
      horizontalOverflow: document.documentElement.scrollWidth > innerWidth+1,
      brokenImages: [...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.getAttribute('src')),
      missingAlt: [...document.images].filter(i => !i.hasAttribute('alt')).length,
+     pdfLinks: [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(href => /\.pdf(?:[?#]|$)/i.test(href ?? '')),
      languageTarget: document.querySelector('.lang')?.getAttribute('href'),
      retiredCopy: ['한 소스, 네 셸','One source, four shells','정본 명세서','규율을 어긴 시안','버전 사슬을 지키는','ROS와 DB를 가진 쪽','클라이언트를 마주하는 쪽','다른 로봇 앞 요청','옛 경로가 말없이','기어가 곧 게이트','데드맨 몫'].filter(text => document.body.innerText.includes(text)),
     }));
@@ -29,6 +30,7 @@ try {
     if (metrics.horizontalOverflow) problems.push('horizontal overflow');
     if (metrics.brokenImages.length) problems.push(`broken images: ${metrics.brokenImages.join(',')}`);
     if (metrics.missingAlt) problems.push(`missing alt: ${metrics.missingAlt}`);
+    if (metrics.pdfLinks.length) problems.push(`public PDF links: ${metrics.pdfLinks.join(',')}`);
     if (metrics.retiredCopy.length) problems.push(`retired copy: ${metrics.retiredCopy.join(', ')}`);
     if (!path) {
      await page.locator('[data-next]').click();

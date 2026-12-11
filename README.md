@@ -65,7 +65,7 @@ npx portfolio-pdf --url http://localhost:4321   # 떠 있는 dev 서버에서
 - 소개·UI 문구·다국어 텍스트는 `src/i18n.ts`에서 관리한다.
 - 실무 프로젝트(회사·프로젝트·데이터 흐름도·스크린샷)는 `src/profile.ts`의 `CAREER`에 정의한다. 카드의 `slug`가 상세 페이지를 가리키며, 해당 페이지는 연구·사이드 프로젝트 목록에서 자동 제외된다.
 - AI 활용(세션별 역할 분담·협업·검증 방식)은 `src/profile.ts`의 `AI_PRACTICE`에 정의한다. 비어 있으면 섹션·메뉴·PDF에서 모두 숨겨진다.
-- 사이드바의 PDF 다운로드는 빌드 시 `scripts/pdf.mjs`가 `/deck/` 페이지를 인쇄해 `dist/`에 생성한 것이다(위 포트폴리오 PDF 와 같은 파일). `astro dev`에서는 다운로드 요청 시 실시간으로 생성한다.
+- 공개 웹에는 PDF 다운로드 버튼을 노출하지 않는다. 공개 KO PDF는 빌드 시 `scripts/pdf.mjs`로 생성하며, `astro dev`에서는 설정된 언어의 PDF URL 요청 시 생성한다(기본 KO).
 - 이미지·영상 등 정적 에셋은 `public/` 아래에 두고 `/파일경로`로 참조한다.
 - 미완성 메모·자리표시자는 `[//]: # "채울 것: …"` 형식을 사용한다. HTML 주석(`<!-- -->`)은 공개 페이지 HTML에 그대로 노출되므로 쓰지 않는다.
 - AI 에이전트 작업 이력은 `AGENTS.md` 끝의 Work log 에 기록한다(최신 항목이 위).
@@ -74,7 +74,14 @@ npx portfolio-pdf --url http://localhost:4321   # 떠 있는 dev 서버에서
 
 - 공개 웹 직무명은 Product Engineer로 유지하고, 기본 제출용은 Software Engineer, 로보틱스 제출용은 Robotics Software Engineer로 출력한다.
 - `npm run pdf:submit`은 한국어 일반 제출 세트만 생성한다. `--preset software` / `--preset robotics`로 한 트랙을 고르거나 `--preset <로컬 JSON>`으로 직무 타이틀·대표 사례·회사 파일명 키를 지정한다. 공통 규칙은 `src/submission-presets.mjs`에 있다.
-- 정식 경로는 `output/portfolio/{software,robotics}/junmokang-{company}-{resume,portfolio}-v3.2.pdf`이며, PDF 내부에도 버전을 표시한다. `--lang all` / `PORTFOLIO_LANGS=ko,en`일 때만 영문을 재생성하고 영문 파일명에는 `-en`을 덧붙인다.
+- 정식 경로는 `output/portfolio/{software,robotics}/junmokang-{company}-{resume,portfolio}-v3.3.pdf`이며, PDF 내부에도 버전을 표시한다. `--lang all` / `PORTFOLIO_LANGS=ko,en`일 때만 영문을 재생성하고 영문 파일명에는 `-en`을 덧붙인다.
 - 회사별 프리셋은 실공고를 확인한 뒤에만 출력한다(`postingVerified=true`). 동일 회사의 복수 공고가 실제 충돌하는 경우에만 `roleCollision=true`와 `roleSuffix`를 사용한다.
 - `featuredCases`는 기존 대표 사례 ID의 선택/정렬 목록이다(`ros-amr-navigation`, `ros-rcs`, `res`, `robot-runtime`; 빈 목록은 기존 4개 유지). 전체 포트폴리오의 프로젝트 상세는 삭제하지 않는다.
-- 공개 `/en/` 경로와 고정 PDF URL은 유지한다. `public/junmo-kang-portfolio-en.pdf`는 승인된 공개 영문 PDF의 동결본으로 기본 빌드에서 다시 인쇄하지 않는다.
+- 공개 `/en/` 웹 경로는 유지한다. 동결 공개 EN PDF는 제거했으며 기본 빌드에서는 EN PDF를 생성하지 않는다. 기존 로컬 EN PDF는 과거 산출물로 보존한다.
+
+기본 KO v3.3 출력 파일(같은 폴더에 모아도 파일명 충돌 없음):
+
+| 트랙 | 이력서 | 포트폴리오 |
+|---|---|---|
+| Software | `output/portfolio/software/junmokang-general-resume-v3.3.pdf` | `output/portfolio/software/junmokang-general-portfolio-v3.3.pdf` |
+| Robotics | `output/portfolio/robotics/junmokang-robotics-resume-v3.3.pdf` | `output/portfolio/robotics/junmokang-robotics-portfolio-v3.3.pdf` |

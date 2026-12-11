@@ -83,7 +83,7 @@ if (!MODES.includes(mode)) {
 }
 const preset = submissionPreset(process.env.SUBMISSION_PRESET ? JSON.parse(process.env.SUBMISSION_PRESET) : SUBMISSION_PRESETS[mode === "default" ? "software" : "robotics"]);
 if (preset.mode !== mode) throw new Error("Submission preset and print mode must match");
-if (preset.company !== "general" && preset.postingVerified !== true) throw new Error("Company preset requires a verified job posting");
+if (preset.company !== SUBMISSION_PRESETS[preset.track].company && preset.postingVerified !== true) throw new Error("Company preset requires a verified job posting");
 const destination = values.private ? join(ROOT, "output", "portfolio", preset.track) : OUT;
 
 // The private fields: .env.resume (never committed), else the environment as it is (CI secrets).

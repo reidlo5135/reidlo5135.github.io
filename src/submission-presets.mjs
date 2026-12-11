@@ -1,8 +1,8 @@
 // Submission-only settings. Public titles and fixed download URLs do not use these presets.
-export const PDF_VERSION = "3.2";
+export const PDF_VERSION = "3.3";
 export const SUBMISSION_PRESETS = {
     software: { mode: "default", track: "software", company: "general", title: "Software Engineer", featuredCases: [] },
-    robotics: { mode: "robotics", track: "robotics", company: "general", title: "Robotics Software Engineer", featuredCases: [] },
+    robotics: { mode: "robotics", track: "robotics", company: "robotics", title: "Robotics Software Engineer", featuredCases: [] },
 };
 export const FEATURED_CASES = ["ros-amr-navigation", "ros-rcs", "res", "robot-runtime"];
 

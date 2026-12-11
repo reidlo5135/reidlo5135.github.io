@@ -139,7 +139,7 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
             companies: ["mxon", "mn", "wavem"],
             // RCS is not named in the decision: it keeps its place after the named ones (after RES).
             projects: ["robot-runtime", "ros-amr-navigation", "res", "ros-rcs", "ros-vehicle-control"],
-            side: ["ros-slam-mapper", "ros-follow-navigation", "ros-teleop-twist"],
+            side: ["ros-slam-mapper", "ros-follow-navigation", "ros-teleop-twist", "ros-mqtt-bridge", "pictomaker"],
         },
     },
 };

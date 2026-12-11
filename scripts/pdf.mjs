@@ -1,5 +1,5 @@
 // Prints the Korean deck to dist/ after `astro build`; PORTFOLIO_LANGS=ko,en opts into both languages:
-// Fixed download URLs stay intact: the approved English PDF is frozen in public/. Off CI
+// No frozen English PDF is shipped. Off CI
 // it also keeps a copy in output/portfolio/public/ (the public deck: nothing private, default mode - the submission
 // PDFs in output/portfolio/ are npm run pdf:submit's, never written over by a build).
 // It serves dist/ with `astro preview` and prints through scripts/portfolio-pdf.mjs.
@@ -33,7 +33,7 @@ try {
     server = await preview({ root: ROOT, server: { host: "127.0.0.1", port: PORT }, logLevel: "warn" });
     // The port it got: Vite moves on to the next one when PORT is taken.
     const origin = `http://127.0.0.1:${server.port}`;
-    // Korean by default. The last approved English PDF is frozen in public/ at its original URL.
+    // Korean by default; English is generated only when explicitly selected.
     // PORTFOLIO_LANGS=ko,en is the explicit regeneration opt-in.
     const langs = pdfLanguages(process.env.PORTFOLIO_LANGS ?? "ko");
     const printed = await printPortfolios(browser, origin, langs);

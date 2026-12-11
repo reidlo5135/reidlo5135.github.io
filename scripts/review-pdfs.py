@@ -6,9 +6,13 @@ import subprocess, re, json, unicodedata
 
 def command(*args): return subprocess.check_output(args,text=True)
 def compact(s): return re.sub(r'\s+','',unicodedata.normalize('NFKC',s))
-version=command('node','--input-type=module','-e',"import { PDF_VERSION } from './src/submission-presets.mjs'; process.stdout.write(PDF_VERSION);").strip()
-versioned=[Path(f'output/portfolio/{track}/junmokang-general-{kind}-v{version}.pdf') for track in ['software','robotics'] for kind in ['portfolio','resume']]
-files=(versioned if all(p.exists() for p in versioned) else list(Path('output/portfolio').glob('*.pdf'))+list(Path('output/resume').glob('*.pdf')))+list(Path('output/portfolio/public').glob('*.pdf'))
+plan=json.loads(command('node','--input-type=module','-e',"import { PDF_VERSION, SUBMISSION_PRESETS, submissionFileName } from './src/submission-presets.mjs'; console.log(JSON.stringify({version:PDF_VERSION,files:Object.values(SUBMISSION_PRESETS).flatMap(p=>['portfolio','resume'].map(kind=>`output/portfolio/${p.track}/${submissionFileName(p,kind)}`))}));"))
+version=plan['version']
+versioned=[Path(path) for path in plan['files']]
+# A missing current-version file must not silently validate an older unversioned PDF instead.
+missing=[str(p) for p in versioned if not p.exists()]
+if missing:raise SystemExit('Missing current submission PDFs:\n'+'\n'.join(missing))
+files=versioned+list(Path('output/portfolio/public').glob('*.pdf'))
 manifest=json.loads(Path('src/private/manifest.json').read_text()) if Path('src/private/manifest.json').exists() else {'words':[]}
 results=[];failures=[]
 for f in files:
