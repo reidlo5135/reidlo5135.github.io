@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { CAREER_DATES, dateInSeoul, elapsedDays, monthsFromDays, totalCareerDays, validDay } from '../src/career.ts';
 
 test('2026-12-10 service excludes gaps and inclusive month inflation', () => {
-    assert.equal(totalCareerDays('2026-12-10'), 1357);
+    assert.equal(totalCareerDays('2026-12-10'), 1356);
     assert.equal(monthsFromDays(totalCareerDays('2026-12-10')), 44);
     assert.equal(elapsedDays(CAREER_DATES.mxon.start, '2026-12-10'), 290);
 });

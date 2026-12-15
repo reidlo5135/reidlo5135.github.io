@@ -60,6 +60,8 @@ const firstPart: NavPart | undefined = projectParts[0];
 const wayParts: readonly NavPart[] = [
     ...(SPEC_CHAIN !== undefined || PRINCIPLES.length > 0 ? [{ id: "how-spec", label: t.principles }] : []),
     ...(AI_PRACTICE.length > 0 ? [{ id: "how-ai", label: t.aiCollab }] : []),
+    // The deployment and development environment, on the Korean page only (V34-WEB1: no new English copy this round).
+    ...(lang === "ko" ? [{ id: "how-deployment", label: t.deployment }] : []),
     ...(TESTING_LAYERS.length > 0 ? [{ id: "how-testing", label: t.testing }] : []),
     ...(STUDIES.length > 0 ? [{ id: "troubleshooting", label: t.problemsSolved }] : []),
 ];

@@ -1,0 +1,498 @@
+---
+// AI 협업 방식 (V34-WEB1): the whole job, then its Claude Code step split over four sessions, as HTML - tiles with
+// their logo, name, what they do and a role badge, dashed groups named on an opaque label, arrows that carry the
+// hand-over's words - and the practices that still hold as short cards. The words and logos are src/web-sync.ts's.
+// A wide screen reads each flow as rows that wrap between stages; a narrow one stacks the stages and their groups, the
+// arrows turned down. Nothing moves, so there is nothing for reduced motion to stop.
+import type { AiFlow, AiStage, AiTile } from "../web-sync";
+import { AI_BUILD, AI_CARDS, AI_HISTORY, AI_LOGO, AI_WHOLE } from "../web-sync";
+
+const flows: readonly { readonly flow: AiFlow; readonly loop: boolean }[] = [
+    { flow: AI_WHOLE, loop: true },
+    { flow: AI_BUILD, loop: false },
+];
+/** A tile's line with a break allowed after each "·" (the lines are kept whole between words: word-break keep-all). */
+const breakable = (text: string): string[] => text.split("·");
+const tone = (stage: AiStage): string => (stage.group?.logo === "browser" ? "web" : stage.group?.parallel === true ? "sessions" : "local");
+---
+
+<div class="aiw">
+    {
+        flows.map(({ flow, loop }, flowIndex: number) => (
+            <figure class="aiw-flow" aria-labelledby={`aiw-title-${flowIndex}`}>
+                <figcaption class="aiw-title" id={`aiw-title-${flowIndex}`}>
+                    {flow.title}
+                </figcaption>
+                <ol class="aiw-stages">
+                    {flow.stages.map((stage: AiStage, stageIndex: number) => (
+                        <li class:list={["aiw-stage", { grouped: stage.group !== undefined }]}>
+                            {stageIndex > 0 && (
+                                <span class="aiw-into">
+                                    <span class="aiw-arrow" aria-hidden="true" />
+                                    {stage.into !== undefined && <span class="aiw-into-text">{stage.into}</span>}
+                                </span>
+                            )}
+                            {stage.tile !== undefined && (
+                                <div class:list={["aiw-tile", { person: stage.tile.person === true }]}>
+                                    {stage.tile.role !== undefined && <span class="aiw-role">{stage.tile.role}</span>}
+                                    <span class="aiw-logo" aria-hidden="true">
+                                        {stage.tile.logo !== undefined ? (
+                                            <img src={AI_LOGO[stage.tile.logo]} alt="" width="28" height="28" loading="lazy" decoding="async" />
+                                        ) : (
+                                            <svg viewBox="0 0 24 24" width="26" height="26">
+                                                <circle cx="12" cy="8" r="4" />
+                                                <path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5" />
+                                            </svg>
+                                        )}
+                                    </span>
+                                    <span class="aiw-name">{stage.tile.name}</span>
+                                    <span class="aiw-sub">{breakable(stage.tile.sub).map((part: string, index: number) => (index === 0 ? part : [<>·<wbr /></>, part]))}</span>
+                                </div>
+                            )}
+                            {stage.group !== undefined && (
+                                <div class={`aiw-group ${tone(stage)}`} role="group" aria-label={stage.group.name}>
+                                    <p class="aiw-group-name" aria-hidden="true">
+                                        {stage.group.logo !== undefined && <img src={AI_LOGO[stage.group.logo]} alt="" width="16" height="16" loading="lazy" decoding="async" />}
+                                        {stage.group.name}
+                                    </p>
+                                    <ol class:list={["aiw-tiles", { parallel: stage.group.parallel === true }]}>
+                                        {stage.group.tiles.map((tile: AiTile, tileIndex: number) => (
+                                            <li class="aiw-item">
+                                                {tileIndex > 0 && stage.group?.parallel !== true && (
+                                                    <span class="aiw-into small">
+                                                        <span class="aiw-arrow" aria-hidden="true" />
+                                                        {tile.into !== undefined && <span class="aiw-into-text">{tile.into}</span>}
+                                                    </span>
+                                                )}
+                                                <div class="aiw-tile">
+                                                    {tile.role !== undefined && <span class="aiw-role">{tile.role}</span>}
+                                                    <span class="aiw-logo" aria-hidden="true">
+                                                        {tile.logo !== undefined && <img src={AI_LOGO[tile.logo]} alt="" width="28" height="28" loading="lazy" decoding="async" />}
+                                                    </span>
+                                                    <span class="aiw-name">{tile.name}</span>
+                                                    <span class="aiw-sub">{breakable(tile.sub).map((part: string, index: number) => (index === 0 ? part : [<>·<wbr /></>, part]))}</span>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                </div>
+                            )}
+                        </li>
+                    ))}
+                </ol>
+                <p class:list={["aiw-after", { loop }]}>
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        {loop ? <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5" /> : <path d="M4 12h15M14 7l5 5-5 5" />}
+                    </svg>
+                    <span>{flow.after}</span>
+                </p>
+            </figure>
+        ))
+    }
+    <ul class="aiw-cards">
+        {
+            AI_CARDS.map((card) => (
+                <li>
+                    <h4>{card.title}</h4>
+                    <p>{card.body}</p>
+                    {card.point !== undefined && <p class="aiw-point">{card.point}</p>}
+                </li>
+            ))
+        }
+    </ul>
+    <p class="aiw-history">{AI_HISTORY}</p>
+</div>
+
+<style>
+    .aiw {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .aiw-flow {
+        container-type: inline-size;
+        margin: 0;
+        padding: 22px 22px 18px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+    }
+
+    .aiw-title {
+        margin: 0 0 22px;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .aiw-stages,
+    .aiw-tiles {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    /* A flow's stages in rows that wrap between stages, never inside a group. */
+    .aiw-stages {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 26px 0;
+    }
+
+    .aiw-stage,
+    .aiw-item {
+        display: flex;
+        align-items: center;
+    }
+
+    /* The arrow into a stage or a tile, with the hand-over's words under it. */
+    .aiw-into {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-width: 44px;
+        padding: 0 6px;
+    }
+
+    .aiw-into:has(.aiw-into-text) {
+        min-width: 66px;
+    }
+
+    .aiw-into.small {
+        min-width: 32px;
+        padding: 0 4px;
+    }
+
+    .aiw-into.small:has(.aiw-into-text) {
+        width: 70px;
+    }
+
+    .aiw-arrow {
+        position: relative;
+        display: block;
+        width: 100%;
+        min-width: 22px;
+        height: 2px;
+        background: var(--muted);
+    }
+
+    .aiw-arrow::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        right: -1px;
+        width: 8px;
+        height: 8px;
+        border-top: 2px solid var(--muted);
+        border-right: 2px solid var(--muted);
+        transform: translateY(-50%) rotate(45deg);
+    }
+
+    .aiw-into-text {
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.35;
+        text-align: center;
+    }
+
+    /* A tile: the role on top, the logo, the name, what it does - all the same size. */
+    .aiw-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        width: 128px;
+        min-height: 158px;
+        padding: 12px 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface-2);
+        text-align: center;
+    }
+
+    .aiw-role {
+        padding: 1px 9px;
+        border: 1px solid rgba(51, 201, 236, 0.45);
+        border-radius: 999px;
+        background: var(--brand-soft);
+        color: var(--brand);
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.5;
+        white-space: nowrap;
+    }
+
+    .person .aiw-role {
+        border-color: rgba(250, 204, 21, 0.5);
+        background: rgba(250, 204, 21, 0.12);
+        color: #fde68a;
+    }
+
+    /* The same light, rounded square behind every logo, so the black and the coloured ones read alike on the dark page. */
+    .aiw-logo {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        background: #f4f6f9;
+    }
+
+    .aiw-logo img {
+        display: block;
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+    }
+
+    .aiw-logo svg {
+        fill: none;
+        stroke: #1f2937;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+    }
+
+    .aiw-name {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+
+    .aiw-sub {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.45;
+    }
+
+    /* A dashed group, its name on an opaque label over the top line (no line or box shows behind the label). */
+    .aiw-group {
+        position: relative;
+        padding: 26px 12px 12px;
+        border: 1.5px dashed var(--group, var(--brand));
+        border-radius: 16px;
+    }
+
+    .aiw-group.web {
+        --group: #a78bfa;
+    }
+
+    .aiw-group.local {
+        --group: #33c9ec;
+    }
+
+    .aiw-group.sessions {
+        --group: #94a3b8;
+    }
+
+    .aiw-group-name {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        padding: 2px 12px;
+        border: 1.5px solid var(--group);
+        border-radius: 999px;
+        background: #0d121b;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.5;
+        white-space: nowrap;
+        transform: translate(-50%, -50%);
+    }
+
+    .aiw-group-name img {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+    }
+
+    .aiw-tiles {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px 0;
+    }
+
+    .aiw-tiles.parallel {
+        gap: 10px;
+    }
+
+    .aiw-after {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 20px 0 0;
+        padding-top: 12px;
+        border-top: 1px dashed var(--border);
+        color: var(--text);
+        font-size: 14px;
+    }
+
+    .aiw-after svg {
+        flex: none;
+        fill: none;
+        stroke: var(--brand);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .aiw-cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .aiw-cards li {
+        padding: 18px 20px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface-2);
+    }
+
+    .aiw-cards h4 {
+        margin: 0 0 8px;
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.4;
+        letter-spacing: -0.02em;
+    }
+
+    .aiw-cards p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+    }
+
+    .aiw-cards .aiw-point {
+        margin-top: 8px;
+        color: var(--text);
+        font-size: 14px;
+    }
+
+    .aiw-history {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    @media (max-width: 1100px) {
+        .aiw-cards {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    /* Narrower than both rows of a flow need: the stages and the tiles of a group one under the other, the arrows turned down; the four sessions 2 × 2. */
+    @container (max-width: 900px) {
+        .aiw-stages,
+        .aiw-tiles {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0;
+        }
+
+        .aiw-stage,
+        .aiw-item {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .aiw-stage.grouped .aiw-group {
+            margin-top: 14px;
+        }
+
+        .aiw-name {
+            white-space: nowrap;
+        }
+
+        .aiw-into,
+        .aiw-into.small,
+        .aiw-into:has(.aiw-into-text),
+        .aiw-into.small:has(.aiw-into-text) {
+            width: auto;
+            flex-direction: row;
+            justify-content: center;
+            gap: 10px;
+            min-width: 0;
+            min-height: 40px;
+            padding: 6px 0;
+        }
+
+        .aiw-arrow {
+            width: 2px;
+            min-width: 2px;
+            height: 26px;
+        }
+
+        .aiw-arrow::after {
+            top: auto;
+            right: 50%;
+            bottom: -1px;
+            transform: translateX(50%) rotate(135deg);
+        }
+
+        .aiw-tile {
+            display: grid;
+            grid-template-columns: 42px minmax(0, 1fr) auto;
+            grid-template-areas:
+                "logo name role"
+                "logo sub role";
+            align-items: center;
+            gap: 2px 12px;
+            width: 100%;
+            min-height: 0;
+            text-align: left;
+        }
+
+        .aiw-logo {
+            grid-area: logo;
+        }
+
+        .aiw-name {
+            grid-area: name;
+        }
+
+        .aiw-sub {
+            grid-area: sub;
+        }
+
+        .aiw-role {
+            grid-area: role;
+        }
+
+        .aiw-group {
+            padding: 28px 10px 10px;
+        }
+
+        .aiw-tiles.parallel {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .aiw-tiles.parallel .aiw-tile {
+            grid-template-columns: 42px minmax(0, 1fr);
+            grid-template-areas:
+                "logo name"
+                "logo sub";
+        }
+    }
+
+    @container (max-width: 360px) {
+        .aiw-tiles.parallel {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>

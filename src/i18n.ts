@@ -47,6 +47,7 @@ interface Strings {
     /** How I work's four parts (Gemini's plan, 12-09): spec & principles, AI, troubleshooting, failures. */
     readonly specPrinciples: string;
     readonly aiCollab: string;
+    readonly deployment: string;
     readonly failures: string;
     /** How I work's testing part (jmkang 12-10): the four layers, src/testing.ts. */
     readonly testing: string;
@@ -117,7 +118,8 @@ export const STRINGS: Record<Lang, Strings> = {
         specChain: "명세에서 코드까지",
         principles: "설계 원칙",
         specPrinciples: "명세·원칙",
-        aiCollab: "AI 협업",
+        aiCollab: "AI 협업 방식",
+        deployment: "배포와 개발 환경",
         failures: "실패와 개선",
         testing: "테스트",
         whatFailed: "실패",
@@ -182,6 +184,7 @@ export const STRINGS: Record<Lang, Strings> = {
         principles: "Design Principles",
         specPrinciples: "Spec & principles",
         aiCollab: "Working with AI",
+        deployment: "Deployment and environment",
         failures: "Failures and fixes",
         testing: "Testing",
         whatFailed: "Failed",

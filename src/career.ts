@@ -4,7 +4,7 @@
  */
 export const CAREER_DATES = {
     mxon: { start: "2026-02-23", end: undefined },
-    mn: { start: "2025-07-14", end: "2026-01-31" },
+    mn: { start: "2025-07-14", end: "2026-01-30" },
     wavem: { start: "2023-02-16", end: "2025-07-01" },
 } as const;
 export function dateInSeoul(date: Date = new Date()): string {

@@ -1,4 +1,10 @@
-# Builds the site and publishes it to GitHub Pages on every push to main.
+# Builds the public site and publishes it to GitHub Pages on every push to main. The build is npm run build:web
+# (scripts/build-web.mjs: astro build with the private, résumé, robotics and submission switches cleared, then the
+# public-build guard, scripts/check-public-build.mjs) - no PDF is printed here. The guard failing fails the build job,
+# so no artifact is uploaded and nothing is deployed. The résumé checks stay in resume.yml.
+#
+# Spelled out rather than withastro/action@v3, which can only run `npm run build` (its inputs are node-version,
+# package-manager and path); the steps are the same: install, build, upload dist/ as the Pages artifact, deploy.
 name: Deploy
 
 on:
@@ -20,9 +26,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: withastro/action@v3
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build the public site and check it holds nothing private
+        run: npm run build:web
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
 
   deploy:
     needs: build

@@ -1,6 +1,6 @@
 ---
 title: ros-rcs
-summary: MQTT 브로커에 WebSocket으로 직접 연결해 AMR의 지도·코스트맵·경로·LiDAR 스캔·TF를 3D 장면에 시각화하고, 경유점 주행·초기 위치·조이스틱 명령을 전송하는 운영 콘솔. 단일 React 화면을 웹 앱과 Electron 앱이 공용으로 사용하며 AI 탭에는 채팅 패널을 갖췄음.
+summary: 3D 로봇 관제 콘솔(RCS, Robot Control System). MQTT 브로커에 WebSocket으로 직접 연결해 AMR의 지도·코스트맵·경로·LiDAR 스캔·TF를 3D 장면에 시각화하고, 경유점 주행·초기 위치·조이스틱 명령을 전송하는 운영 콘솔. 단일 React 화면을 웹 앱과 Electron 앱이 공용으로 사용하며 AI 탭에는 채팅 패널을 갖췄음.
 period: 2026-04
 role: 단독 설계 · ChatGPT Codex 협업 구현
 kind: work

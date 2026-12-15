@@ -19,6 +19,9 @@ import type { WorkPage } from "../projects";
 import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
 import type { TestingItem, TestingLayer } from "../testing";
 import { TESTING_INTRO, TESTING_LAYERS } from "../testing";
+import AiWorkflow from "./AiWorkflow.astro";
+import type { DeployRow } from "../web-sync";
+import { AI_INTRO, DEPLOY_INTRO, DEPLOY_NOTE, DEPLOY_ROWS, WEB_KOREAN_NAMES, webLine, webText } from "../web-sync";
 
 interface Props {
     readonly lang: Lang;
@@ -67,7 +70,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                     <h1>{t.greeting.split(", ").map((part: string, index: number, all: readonly string[]) => <span class="line">{index < all.length - 1 ? `${part},` : part}</span>)}</h1>
                 </header>
                 {/* "End-to-End" kept whole on one line (it broke after "End-" at 1440); the text itself stays plain for the PDFs. */}
-                {summaryOf(WEB_MODE, lang, thisMonth).map((line: string) => (
+                {summaryOf(WEB_MODE, lang, thisMonth).map((line: string) => webLine(line, lang)).map((line: string) => (
                     <p class="intro">
                         {line.split("End-to-End").map((part: string, index: number) => (index === 0 ? part : [<span class="nobr">End-to-End</span>, part]))}
                     </p>
@@ -100,6 +103,8 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                     const shots: readonly Shot[] = shotsOf(job);
                                     const first: Shot | undefined = shots[0];
                                     const diagram: boolean = first === undefined && job.flow !== undefined;
+                                    // The Korean feature name first on the Korean page (V34-WEB1), the title with its abbreviation under it.
+                                    const koreanName: string | undefined = lang === "ko" && job.slug !== undefined ? WEB_KOREAN_NAMES[job.slug] : undefined;
                                     return (
                                         <li class:list={["job", "wide", { linked: page !== undefined, layered: job.layers !== undefined, pictured: first !== undefined }]} data-shots={shots.length > 1 ? "" : undefined}>
                                             {/* The title's link covers the whole card, so a click anywhere opens the project page; the strip of screens sits above it. */}
@@ -135,6 +140,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                                     <h4>
                                                         {page !== undefined ? (
                                                             <a class="stretched" href={page.href} hreflang={page.korean ? "ko" : undefined}>
+                                                                {koreanName !== undefined && <span class="kname">{koreanName}</span>}
                                                                 {job.title[lang]}
                                                             </a>
                                                         ) : (
@@ -143,10 +149,10 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                                     </h4>
                                                     {job.period !== undefined && <span class="label">{job.period}</span>}
                                                 </div>
-                                                <p class="job-summary">{job.summary[lang]}</p>
+                                                <p class="job-summary">{webText(job.summary)[lang]}</p>
                                                 <ul class="points">
                                                     {job.points.map((point: Localized) => (
-                                                        <li>{point[lang]}</li>
+                                                        <li>{webText(point)[lang]}</li>
                                                     ))}
                                                 </ul>
                                                 {job.layers !== undefined && <StackPanel lang={lang} layers={job.layers} meta={job.meta ?? []} heading={t.layers} />}
@@ -301,7 +307,15 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                 })}
             </ul>
         </section>
-        {AI_PRACTICE.length > 0 && (
+        {AI_PRACTICE.length > 0 && lang === "ko" && (
+            <section class="way" id="how-ai" aria-labelledby="ai-heading">
+                <h3 class="way-title" id="ai-heading">{t.aiCollab}</h3>
+                <p class="way-intro">{AI_INTRO}</p>
+                <AiWorkflow />
+            </section>
+        )}
+        {/* The English page keeps the former section until its copy is written (no new English this round). */}
+        {AI_PRACTICE.length > 0 && lang === "en" && (
             <section class="way" id="how-ai" aria-labelledby="ai-heading">
                 <h3 class="way-title" id="ai-heading">{t.aiCollab}</h3>
                 <p class="way-intro">{AI_TEAM_INTRO[lang]}</p>
@@ -326,6 +340,43 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
             </section>
         )}
 
+        {/* The deployment and development environment (V34-WEB1): after the AI workflow, before the tests it points to. */}
+        {lang === "ko" && (
+            <section class="way" id="how-deployment" aria-labelledby="deployment-heading">
+                <h3 class="way-title" id="deployment-heading">{t.deployment}</h3>
+                <p class="way-intro">{DEPLOY_INTRO}</p>
+                <div class="deploy-scroll">
+                    <table class="deploy">
+                        <thead>
+                            <tr>
+                                <th scope="col">기술</th>
+                                <th scope="col">사용 맥락</th>
+                                <th scope="col">본인이 한 일</th>
+                                <th scope="col">근거 프로젝트</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {DEPLOY_ROWS.map((row: DeployRow) => (
+                                <tr>
+                                    <th scope="row" data-label="기술">{row.item}</th>
+                                    <td data-label="사용 맥락">{row.context}</td>
+                                    <td data-label="본인이 한 일">{row.part}</td>
+                                    <td data-label="근거 프로젝트">
+                                        {row.links.map((link) => (
+                                            <a href={link.href} rel={link.href.startsWith("https://") ? "noopener" : undefined}>
+                                                {link.label} →
+                                            </a>
+                                        ))}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="deploy-note">{DEPLOY_NOTE}</p>
+            </section>
+        )}
+
         {TESTING_LAYERS.length > 0 && (
             <section class="way" id="how-testing" aria-labelledby="testing-heading">
                 <h3 class="way-title" id="testing-heading">{t.testing}</h3>
@@ -347,7 +398,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                             <ul class="evidence">
                                 {layer.items.map((item: TestingItem) => {
                                     const page: WorkPage | undefined = item.slug === undefined ? undefined : pageOf(item.slug);
-                                    const parts: LinePart[] = withFlags(`${item.project[lang]} — ${item.text[lang]}`);
+                                    const parts: LinePart[] = withFlags(`${item.project[lang]} — ${webText(item.text)[lang]}`);
                                     const line = parts.map((part: LinePart) => (part.flags ? <span class="nobr">{part.text}</span> : part.text));
                                     return (
                                         <li>
@@ -402,10 +453,10 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                             <li>
                                                 {page !== undefined ? (
                                                     <a href={page.href} hreflang={page.korean ? "ko" : undefined}>
-                                                        {line.text[lang]}
+                                                        {webText(line.text)[lang]}
                                                     </a>
                                                 ) : (
-                                                    line.text[lang]
+                                                    webText(line.text)[lang]
                                                 )}
                                             </li>
                                         );
@@ -1254,6 +1305,117 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
     .em .name {
         color: var(--text);
         font-weight: 700;
+    }
+
+    /* The Korean feature name over a work card's title (V34-WEB1). */
+    .kname {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--brand);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0;
+    }
+
+    /* The deployment and development environment: a table on a wide screen, a card a row on a narrow one. */
+    .deploy-scroll {
+        container-type: inline-size;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface-2);
+    }
+
+    .deploy {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+        line-height: 1.6;
+    }
+
+    .deploy th,
+    .deploy td {
+        padding: 12px 16px;
+        border-top: 1px solid var(--border);
+        text-align: left;
+        vertical-align: top;
+    }
+
+    .deploy thead th {
+        border-top: none;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .deploy tbody th {
+        color: var(--brand);
+        font-size: 15px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .deploy td {
+        color: var(--muted);
+    }
+
+    .deploy td:nth-child(3) {
+        color: var(--text);
+    }
+
+    .deploy td a {
+        display: block;
+        white-space: nowrap;
+    }
+
+    .deploy-note {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    @container (max-width: 760px) {
+        .deploy thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+
+        .deploy tr {
+            display: block;
+            padding: 14px 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .deploy tbody tr:first-child {
+            border-top: none;
+        }
+
+        .deploy th,
+        .deploy td {
+            display: block;
+            padding: 2px 0;
+            border: none;
+        }
+
+        .deploy tbody th {
+            margin-bottom: 4px;
+            white-space: normal;
+        }
+
+        .deploy td::before {
+            content: attr(data-label);
+            display: block;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .deploy td + td {
+            margin-top: 8px;
+        }
     }
 
     @media (max-width: 1400px) {
