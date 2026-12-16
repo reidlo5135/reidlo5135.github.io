@@ -1,6 +1,6 @@
 ---
 title: "Robot Runtime API"
-summary: 로봇 제어 API(Robot Runtime API). 로봇 한 대마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 제공하는 로봇 런타임 패키지. 런타임 서버 PC에서 ROS 2 Jazzy(navigation2·slam_toolbox)와 함께 돌고, 엔지니어링 PC의 RES가 이 API로 로봇을 다룸. 가상 로봇 제어 서버(VRR, Virtual Robot Runtime)로 로봇 6대를 서버 한 대에서 동시에 돌렸고(Docker Compose 배치), 실물 로봇 제어 서버(PRR, Physical Robot Runtime)는 ASP.NET Core 서버가 H/W Abstraction C++ SDK를 거쳐 실물 장치를 다루도록 API 계약·공통 타입·시험을 작성하고 MSSQL 기록 경로를 설계함.
+summary: 로봇 제어 API(Robot Runtime API). 로봇 한 대마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 제공하는 로봇 런타임 패키지. 런타임 서버 PC에서 ROS 2 Jazzy(navigation2·slam_toolbox)와 함께 돌고, 엔지니어링 PC의 RES가 이 API로 로봇을 다룸. 가상 로봇 제어 서버(VRR, Virtual Robot Runtime)로 로봇 6대를 서버 한 대에서 동시에 돌렸고(Docker Compose 배치), 실물 로봇 제어 서버(PRR, Physical Robot Runtime)는 H/W Abstraction C++ SDK를 거쳐 실물 장치를 다루는 ASP.NET Core 서버로, API 명세·공통 타입과 시험 103건을 작성·실행하고 MSSQL 8테이블 DDL·TVP 1종·Stored Procedure 4종을 작성해 Stored Procedure 시험 21건으로 검증함.
 period: 2026-08 ~
 role: 실무 프로젝트 — (주)엠엑스온 (기획·설계, Claude Code와 협업 구현)
 kind: work
@@ -126,7 +126,7 @@ RES는 로봇을 HTTP 주소와 WebSocket 주소 한 쌍으로 등록함. 5초�
 
 #### 기록 저장소는 런타임마다
 - **결정 질문** 주행 기록 DB를 두 구현이 하나로 맞출지, 구현마다 자기 스택에 맞게 둘지?
-- **선택 근거** 구현마다 자기 스택에 맞는 저장소를 둠. VRR(C++17)은 PostgreSQL(libpqxx, 마이그레이션 43개)에 씀. PRR(ASP.NET Core)은 MSSQL로 정했음(설계 단계). 드라이버(Microsoft.Data.SqlClient)와 Dapper로 .NET 서버와 같은 생태계 안에서 다루도록 함. 50 Hz 텔레메트리는 테이블 값 매개변수(TVP)로 묶어 저장 프로시저 한 번에 넣도록 설계해, 묶음마다 왕복이 한 번이 됨. 주행 종료 KPI 집계와 롤업·정리는 T-SQL 저장 프로시저 한 트랜잭션 안에서 끝내도록 설계함. 런타임 서버 PC에서는 공식 Linux 컨테이너를 Docker Compose로 올리기로 정했음(구성 파일은 아직 없음).
+- **선택 근거** 구현마다 자기 스택에 맞는 저장소를 둠. VRR(C++17)은 PostgreSQL(libpqxx, 마이그레이션 43개)에 씀. PRR(ASP.NET Core)은 MSSQL을 쓰고, 드라이버(Microsoft.Data.SqlClient)와 Dapper로 .NET 서버와 같은 생태계 안에서 다루도록 설계함. 50 Hz 텔레메트리는 테이블 값 매개변수(TVP)로 묶어 Stored Procedure 한 번에 넣는 구조라, 묶음마다 왕복이 한 번이 됨. 주행 종료 KPI 계산과 롤업·보존 정리는 T-SQL Stored Procedure 안에서 처리함. 런타임 서버 PC용으로 MSSQL(SQL Server 2022) 공식 Linux 컨테이너의 Docker Compose 구성 파일을 작성했음.
 - **감수한 트레이드오프** DB 엔진 두 가지를 운영해야 함. RES 관리 서버가 주행 기록을 읽는 길도 엔진마다 하나씩 필요함.
 
 ## 03 구현 과정
@@ -229,21 +229,25 @@ PRR은 Robot Runtime API의 실물 로봇 구현임. 런타임 서버 PC에서 R
 
 실물에만 있는 명령은 구동 활성화·비활성화·고장 해제임. 이 명령은 전송으로 끝나지 않음. 장치의 응답을 기다려 수락(200)·거절(409 `robot_refused`)·시간 초과(504 `robot_timeout`) 가운데 하나를 HTTP 응답으로 그대로 반환하고, 장치 쪽과 연결이 없으면 아무것도 보내지 않고 503으로 응답함.
 
-서버는 C# · .NET 9 · ASP.NET Core임. 설계 문서와 API 명세를 먼저 쓰고, 응답 구조·오류 응답·스트림 이름을 공통 타입으로 정의했음. 시험 103건 가운데 93건은 JSON 계약 검증, 10건은 구조·연동 경계 시험임.
+서버는 C#·.NET 9·ASP.NET Core임. 설계 문서와 REST API 명세를 먼저 쓰고 공통 응답·오류·스트림 타입 기준을 정했으며, 시험 103건(JSON 계약 93건·구조 및 연동 경계 10건)을 작성·실행했음. 기록 DB는 MSSQL 8테이블 DDL과 TVP 1종, T-SQL Stored Procedure 4종을 작성하고 Stored Procedure 시험 21건으로 동작을 검증했음.
 
-기록 경로는 MSSQL로 설계했음(위 결정 기록). DDL·저장 프로시저·적재 코드와 DB 통합·부하 시험은 아직 없음. 설계에서 DB는 기록만 받으므로, DB가 없거나 느리거나 죽어도 로봇 제어와 스트림은 그대로 동작. 텔레메트리 표본(50 Hz ODOM 등), 명령 이벤트와 장치 거절(NACK), 주행 시작·끝 기록이 모두 기록 채널 하나로 들어오고, BatchWriter 하나가 이 채널을 읽어 500 ms 또는 500행 가운데 먼저 닿는 쪽으로 묶음. 텔레메트리는 값마다 한 행(이름·값·단위)으로 남기므로, 표본 하나에서 속도·자세처럼 여러 값을 남기면 그만큼 행이 늘어남. 묶음마다 텔레메트리는 TVP로 저장 프로시저 한 번에, 이벤트·NACK는 트랜잭션 한 번에 씀. 저장 프로시저는 일괄 적재, 주행 종료 KPI 집계, 이력 롤업·정리 세 가짐.
+Stored Procedure는 텔레메트리 일괄 적재, 주행 종료 KPI 계산, 분·일 롤업과 보존 정리, KPI 재계산을 담당함. `telemetry_sample`에는 월 파티션과 클러스터드 컬럼스토어를 적용했음. 기록 채널은 제어·스트림과 분리하고, 500 ms 또는 500행 중 먼저 도달하는 조건으로 묶어 TVP로 전달하는 배치 적재 경로를 설계했음(위 결정 기록). MSSQL 공식 Linux 컨테이너용 Docker Compose 구성 파일도 작성했음.
+
+이 설계에서 DB는 기록만 받으므로, DB가 없거나 느리거나 죽어도 로봇 제어와 스트림은 그대로 동작. 텔레메트리 표본(50 Hz ODOM 등), 명령 이벤트와 장치 거절(NACK), 주행 시작·끝 기록이 모두 기록 채널 하나로 들어오고, BatchWriter 하나가 이 채널을 읽어 묶음. 텔레메트리는 값마다 한 행(이름·값·단위)으로 남기므로, 표본 하나에서 속도·자세처럼 여러 값을 남기면 그만큼 행이 늘어남. 묶음마다 텔레메트리는 TVP로 Stored Procedure 한 번에, 이벤트·NACK는 트랜잭션 한 번에 씀.
+
+검증 범위: API 계약·구조 시험과 DB의 Stored Procedure 시험. 앱 배치 적재 경로는 설계 범위.
 
 ### 규모
 
 - **VRR** — 커밋 581개(이 저장소 기준, 2026-08-10 ~ 11-11, 8월 200·9월 270·10월 102·11월 9). 첫 커밋은 이전 저장소에서 옮겨 온 코드로 시작함. C++ 약 6.3만 줄, 그중 서버 약 5.2만 줄(빈 줄 제외, 주석 포함, 3D 모델 자산·문서 제외). gtest 케이스 서버 127건, 저장소 전체 175건(소스 기준 개수). REST 엔드포인트 93개(410 안내 경로 6개 제외), 스트림 23종, 마이그레이션 43개, Bruno 요청 95개. 시뮬레이션 로봇 7대의 누적 주행 기록 20,422건(2026-08-13~11-23, 완주 19,214건), 자동 파라미터 튜닝 567회 · 시도 4,750회(2026-09-08~11-10).
-- **PRR** — 공통 타입과 시험 103건(그중 JSON 계약 93건, 구조·연동 경계 10건).
+- **PRR** — 공통 타입과 API 시험 103건(JSON 계약 93건·구조 및 연동 경계 10건). MSSQL 8테이블 DDL·TVP 1종·Stored Procedure 4종, Stored Procedure 시험 21건(API 시험과 별도 집계).
 
 ## 내 역할
 
 런타임 패키지의 설계와 결정은 내가 했음. 구현은 Claude Code와 협업했음.
 
 - **VRR** — 이 저장소의 커밋 581개 전부의 작성자임. 서버 코드와 이미지 안에 들어가는 것은 내가 만들었고 이미지 빌드도 내가 돌렸음. 컨테이너 compose·네트워크·배포는 DevOps가 맡았음.
-- **PRR** — API 명세와 문서, 공통 타입과 시험 103건을 작성했고, MSSQL 기록 경로를 설계했음.
+- **PRR** — API 명세와 문서, 공통 타입과 시험 103건, MSSQL 8테이블 DDL·TVP 1종·Stored Procedure 4종과 Stored Procedure 시험 21건, Docker Compose 구성 파일을 작성했고, 기록 채널의 배치 적재 경로를 설계했음.
 
-동작 검증은 VRR은 Gazebo 시뮬레이션 로봇으로 했고, PRR은 시험 103건(그중 JSON 계약 93건, 구조·연동 경계 10건)으로 응답 구조와 계층 경계를 확인했음.
+동작 검증은 VRR은 Gazebo 시뮬레이션 로봇으로 했고, PRR은 API 시험 103건으로 응답 구조와 계층 경계를, Stored Procedure 시험 21건으로 롤업·보존·KPI 계산 값을 확인했음.
 

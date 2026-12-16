@@ -61,9 +61,12 @@ export interface AiFlow {
     readonly after: string;
 }
 
-/** Why the roles are split (the directive's §4.1 wording): the person decides, the services check each other. */
+/** The section's signature line, shown bold on a line of its own above the introduction (V34-WEB5 §3). */
+export const AI_SIGNATURE: string = "“같은 AI, 같은 환경, 다른 결과물”";
+
+/** Why the roles are split (V34-WEB5 §3 wording): the person sets the goals and decides, the services check each other. */
 export const AI_INTRO: string =
-    "한 AI 서비스와 세션에 판단과 구현이 집중되면 같은 가정을 반복하거나 누락을 놓칠 수 있어, 기획·구현·검증을 서로 다른 서비스가 교차 확인하도록 역할을 나눴습니다. 본인은 목표와 완료 기준을 정하고, 각 단계의 결과와 근거를 종합해 최종 판단합니다.";
+    "AI를 어떻게 조직하고 어떤 기준으로 판단하느냐가 결과물의 품질을 바꾼다고 생각합니다. 기획·설계·구현·검증을 서로 다른 서비스와 세션이 교차 확인하도록 역할을 나누고, 목표와 우선순위·완료 기준을 직접 정합니다. 코드·실제 화면·자동 테스트 결과를 대조하고 각 결과를 종합해 최종 판단합니다.";
 
 const person = (sub: string): AiTile => ({ name: "사람 / 본인", sub, role: "PO", person: true });
 const antigravity = (sub: string): AiTile => ({ name: "Antigravity", sub, logo: "antigravity", role: "PL" });
@@ -165,7 +168,8 @@ export interface DeployRow {
  * numbers). Each from the public pages: pictomaker.md:95-119 (EC2 · RDS · S3 · Route 53; the deploy scripts are not kept,
  * so never "운영"), robot-runtime.md:154-156, :245 (the image's contents and build mine; compose, network and deployment
  * DevOps's) and :195 (six robots measured under Compose, k3s a later layout), wavem-delivery-trial.md:61, :111, PRR's
- * MSSQL container a decision only (robot-runtime.md:129), and this repository's workflows. No EKS or Azure work; the
+ * MSSQL Compose file written - a file, never a start-up or a deployment (robot-runtime.md:129), and this repository's
+ * workflows. No EKS or Azure work; the
  * test suites are told as suites, never as CI they were not shown to run in.
  */
 export const DEPLOY_INTRO: string =
@@ -190,9 +194,9 @@ export const DEPLOY_ROWS: readonly DeployRow[] = [
         links: [{ label: "배송 차량 실증", href: "/projects/wavem-delivery-trial/" }],
     },
     {
-        item: "Docker · PRR (설계)",
+        item: "Docker · PRR (DB 구성)",
         context: "실물 로봇 제어 서버(PRR) PC의 MSSQL",
-        part: "공식 Linux 컨테이너를 Docker Compose로 기동하도록 결정(설계, 구성 파일 미작성)",
+        part: "MSSQL(SQL Server 2022) 공식 Linux 컨테이너용 Docker Compose 구성 파일 작성",
         links: [{ label: "Robot Runtime API", href: "/projects/robot-runtime/" }],
     },
     {
@@ -204,29 +208,33 @@ export const DEPLOY_ROWS: readonly DeployRow[] = [
     {
         item: "자동 테스트",
         context: "RES 화면 · VRR 서버 · PRR API",
-        part: "Vitest·Testing Library 1,600여 건(RES GUI) · GoogleTest 127건(VRR 서버) · 시험 103건(PRR, 그중 JSON 계약 93건, 구조·연동 경계 10건) 작성·실행",
+        part: "Vitest·Testing Library 1,600여 건(RES GUI) · GoogleTest 127건(VRR 서버) · PRR API 시험 103건(JSON 계약 93·구조/연동 경계 10) · MSSQL Stored Procedure 시험 21건 작성·실행",
         links: [{ label: "테스트", href: "#how-testing" }],
     },
 ];
-export const DEPLOY_NOTE: string = "EKS·Azure 실무 없음 · 자동 테스트는 테스트 스위트로만 표기(CI 연결 주장 없음) · PRR의 MSSQL은 설계 단계";
+export const DEPLOY_NOTE: string = "EKS·Azure 실무 없음 · 자동 테스트는 테스트 스위트로만 표기(CI 연결 주장 없음)";
 
-/** PRR's tests, said the same way everywhere on the site. */
+/** PRR's API tests, said the same way everywhere on the site (the 21 Stored Procedure tests are told apart, never added in). */
 const PRR_TESTS: Localized = {
-    ko: "시험 103건(그중 JSON 계약 93건, 구조·연동 경계 10건)",
+    ko: "시험 103건(JSON 계약 93건·구조/연동 경계 10건)",
     en: "103 tests (93 on the JSON contract, 10 on structure and integration boundaries)",
 };
 
+/** PRR's database work (V34-WEB5 §4.1): written and tested as procedures; the app's batch path into it is a design. */
+const PRR_STORE: string = "MSSQL 8테이블 DDL·TVP 1종·Stored Procedure 4종 작성 및 Stored Procedure 시험 21건 수행";
+
 /**
- * Lines the site says in its own words, by the shared line's Korean text: PRR's tests as above, its record path a design,
- * the C# · MSSQL part of the hero told as PRR's API contract, tests and record-path design (not a server run in
- * production), and the runtimes under their Korean names first. A line that is no longer in the shared data stops the
+ * Lines the site says in its own words, by the shared line's Korean text: PRR's API tests as above and its database as
+ * PRR_STORE, the C# · MSSQL part of the hero told as PRR's API contract, schema, TVP and procedures written and tested (not
+ * a server run in production), and the runtimes under their Korean names first. English stays as it was (no new
+ * English this round). A line that is no longer in the shared data stops the
  * build (below), so a fix never silently falls away.
  */
 const WEB_LINES: ReadonlyMap<string, Localized> = new Map<string, Localized>([
     [
         "React·TypeScript·Three.js 실시간 2D/3D 화면, NestJS·PostgreSQL과 C# .NET 9·ASP.NET Core·MSSQL API 서버, C++17·ROS 2 로봇 런타임, 차량 운행 데이터 ETL을 설계·개발합니다.",
         {
-            ko: "React·TypeScript·Three.js 실시간 2D/3D 화면, NestJS·PostgreSQL API 서버, C++17·ROS 2 로봇 런타임, 차량 운행 데이터 ETL을 설계·개발하고, C# · ASP.NET Core 실물 로봇 제어 서버의 API 계약·공통 타입·시험과 MSSQL 기록 경로를 설계했습니다.",
+            ko: "React·TypeScript·Three.js 기반 실시간 2D/3D 화면과 NestJS·PostgreSQL API 서버, C++17·ROS 2 로봇 런타임과 운행 데이터 ETL을 개발합니다. C#·ASP.NET Core에서는 API 계약·공통 타입과 MSSQL 스키마·TVP·Stored Procedure를 작성하고 시험으로 검증했습니다.",
             en: "I design and build real-time 2D and 3D screens in React, TypeScript and Three.js, API servers in NestJS and PostgreSQL, a C++17 and ROS 2 robot runtime and an ETL for vehicle trip data; for the C# and ASP.NET Core real-robot control server I wrote the API contract, common types and tests and designed the MSSQL record path.",
         },
     ],
@@ -240,21 +248,21 @@ const WEB_LINES: ReadonlyMap<string, Localized> = new Map<string, Localized>([
     [
         "실물 로봇 런타임 PRR(C# · ASP.NET Core · MSSQL): 로봇 제어기 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성과, 명세·공통 타입·계약 시험(103건) 및 MSSQL 기록 경로 설계",
         {
-            ko: `실물 로봇 제어 서버 PRR(C# · ASP.NET Core): 로봇 제어기 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성, API 명세·공통 타입·${PRR_TESTS.ko} 작성과 MSSQL 기록 경로 설계`,
+            ko: `실물 로봇 제어 서버 PRR(C# · ASP.NET Core · MSSQL): 로봇 제어기 PC의 H/W Abstraction C++ SDK(CAN 드라이브·BMS·원격 I/O)를 브리지 노드로 ROS 2에 잇는 구성, API 명세·공통 타입 기준 수립과 시험 103건 작성·실행, ${PRR_STORE}`,
             en: "PRR, the real-robot runtime (C#, ASP.NET Core, MSSQL): the robot controller PC's H/W Abstraction C++ SDK (CAN drives, BMS, remote I/O) joined to ROS 2 by a bridge node, and API commands for real hardware such as drive enable and fault reset",
         },
     ],
     [
         "로봇 런타임의 실물 로봇 서버 PRR(C# · ASP.NET Core · MSSQL): 명세·공통 타입·계약 시험 103건 및 MSSQL 기록 경로 설계",
         {
-            ko: `실물 로봇 제어 서버 PRR(C# · ASP.NET Core): API 명세·공통 타입·${PRR_TESTS.ko} 작성, MSSQL 기록 경로 설계`,
+            ko: `실물 로봇 제어 서버 PRR(C# · ASP.NET Core · MSSQL): API 명세·공통 타입 기준 수립과 시험 103건 작성·실행, ${PRR_STORE}`,
             en: `PRR, the real-robot control server (C#, ASP.NET Core): the API spec, common types and ${PRR_TESTS.en} written; the MSSQL record path designed`,
         },
     ],
     [
         "응답 구조·오류 응답·스트림 이름을 공통 타입으로 정의, 시험 103건 중 93건이 JSON 계약 검증",
         {
-            ko: `응답 구조·오류 응답·스트림 이름을 공통 타입으로 정의, ${PRR_TESTS.ko}`,
+            ko: `응답 구조·오류 응답·스트림 이름을 공통 타입으로 정의, API ${PRR_TESTS.ko} · MSSQL Stored Procedure 시험 21건 작성·실행`,
             en: `Response shapes, the error catalog and the stream names fixed as contract types; ${PRR_TESTS.en}`,
         },
     ],

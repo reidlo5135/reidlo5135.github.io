@@ -21,7 +21,7 @@ import type { TestingItem, TestingLayer } from "../testing";
 import { TESTING_INTRO, TESTING_LAYERS } from "../testing";
 import AiWorkflow from "./AiWorkflow.astro";
 import type { DeployRow } from "../web-sync";
-import { AI_INTRO, DEPLOY_INTRO, DEPLOY_NOTE, DEPLOY_ROWS, WEB_KOREAN_NAMES, webLine, webText } from "../web-sync";
+import { AI_INTRO, AI_SIGNATURE, DEPLOY_INTRO, DEPLOY_NOTE, DEPLOY_ROWS, WEB_KOREAN_NAMES, webLine, webText } from "../web-sync";
 
 interface Props {
     readonly lang: Lang;
@@ -310,6 +310,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
         {AI_PRACTICE.length > 0 && lang === "ko" && (
             <section class="way" id="how-ai" aria-labelledby="ai-heading">
                 <h3 class="way-title" id="ai-heading">{t.aiCollab}</h3>
+                <p class="way-signature"><strong>{AI_SIGNATURE}</strong></p>
                 <p class="way-intro">{AI_INTRO}</p>
                 <AiWorkflow />
             </section>
@@ -1108,6 +1109,17 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
         max-width: 900px;
         margin: 0 0 14px;
         font-size: 16px;
+    }
+
+    /* The AI section's signature line: its own line above the introduction, the quote alone bold. */
+    .way-signature {
+        margin: 0 0 6px;
+        font-size: 18px;
+        color: var(--text);
+    }
+
+    .way-signature strong {
+        font-weight: 700;
     }
 
     .way :global(.thumb.diagram) {
