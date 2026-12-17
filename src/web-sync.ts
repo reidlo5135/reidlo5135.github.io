@@ -64,6 +64,19 @@ export interface AiFlow {
 /** The section's signature line, shown bold on a line of its own above the introduction (V34-WEB5 §3). */
 export const AI_SIGNATURE: string = "“같은 AI, 같은 환경, 다른 결과물”";
 
+/**
+ * The Korean About (V34-WEB6): the résumé's three sentences in place of the shared summary, opening on the signature
+ * line (bold on the page, the rest plain). English keeps the shared summary; WEB_LINES still swaps its lines.
+ */
+export const ABOUT_KO: readonly [string, string, string] = [
+    `${AI_SIGNATURE} — 문제 정의와 설계·검증 기준으로 제품을 완성하는 개발자입니다.`,
+    "차량·로봇 제어와 관제, 운행 데이터 분석을 거쳐 실시간 서버와 운영·엔지니어링 도구를 기획·개발해 왔습니다.",
+    "통신과 프로세스부터 화면·서버·데이터까지 연결하고, 실제 동작과 시험 결과를 확인하며 개선합니다.",
+];
+if (!ABOUT_KO[0].startsWith(AI_SIGNATURE) || ABOUT_KO.slice(1).some((line: string): boolean => line.includes(AI_SIGNATURE))) {
+    throw new Error("web-sync: ABOUT_KO must open on AI_SIGNATURE, in its first sentence only");
+}
+
 /** Why the roles are split (V34-WEB5 §3 wording): the person sets the goals and decides, the services check each other. */
 export const AI_INTRO: string =
     "AI를 어떻게 조직하고 어떤 기준으로 판단하느냐가 결과물의 품질을 바꾼다고 생각합니다. 기획·설계·구현·검증을 서로 다른 서비스와 세션이 교차 확인하도록 역할을 나누고, 목표와 우선순위·완료 기준을 직접 정합니다. 코드·실제 화면·자동 테스트 결과를 대조하고 각 결과를 종합해 최종 판단합니다.";

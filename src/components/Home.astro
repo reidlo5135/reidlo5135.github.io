@@ -21,7 +21,7 @@ import type { TestingItem, TestingLayer } from "../testing";
 import { TESTING_INTRO, TESTING_LAYERS } from "../testing";
 import AiWorkflow from "./AiWorkflow.astro";
 import type { DeployRow } from "../web-sync";
-import { AI_INTRO, AI_SIGNATURE, DEPLOY_INTRO, DEPLOY_NOTE, DEPLOY_ROWS, WEB_KOREAN_NAMES, webLine, webText } from "../web-sync";
+import { ABOUT_KO, AI_INTRO, AI_SIGNATURE, DEPLOY_INTRO, DEPLOY_NOTE, DEPLOY_ROWS, WEB_KOREAN_NAMES, webLine, webText } from "../web-sync";
 
 interface Props {
     readonly lang: Lang;
@@ -69,12 +69,18 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                     <p class="label eyebrow">{PROFILE.eyebrow}</p>
                     <h1>{t.greeting.split(", ").map((part: string, index: number, all: readonly string[]) => <span class="line">{index < all.length - 1 ? `${part},` : part}</span>)}</h1>
                 </header>
-                {/* "End-to-End" kept whole on one line (it broke after "End-" at 1440); the text itself stays plain for the PDFs. */}
-                {summaryOf(WEB_MODE, lang, thisMonth).map((line: string) => webLine(line, lang)).map((line: string) => (
-                    <p class="intro">
-                        {line.split("End-to-End").map((part: string, index: number) => (index === 0 ? part : [<span class="nobr">End-to-End</span>, part]))}
-                    </p>
-                ))}
+                {/* Korean (V34-WEB6): the three sentences of src/web-sync.ts ABOUT_KO, only the quoted signature in bold. */}
+                {lang === "ko" &&
+                    ABOUT_KO.map((line: string) => (
+                        <p class="intro">{line.startsWith(AI_SIGNATURE) ? [<strong class="about-signature">{AI_SIGNATURE}</strong>, line.slice(AI_SIGNATURE.length)] : line}</p>
+                    ))}
+                {/* English as before: "End-to-End" kept whole on one line (it broke after "End-" at 1440); the text itself stays plain for the PDFs. */}
+                {lang === "en" &&
+                    summaryOf(WEB_MODE, lang, thisMonth).map((line: string) => webLine(line, lang)).map((line: string) => (
+                        <p class="intro">
+                            {line.split("End-to-End").map((part: string, index: number) => (index === 0 ? part : [<span class="nobr">End-to-End</span>, part]))}
+                        </p>
+                    ))}
             </div>
             <Showcase lang={lang} />
         </div>
@@ -661,6 +667,10 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
         margin: 0 0 12px;
         color: var(--muted);
         font-size: 16px;
+    }
+
+    .about-signature {
+        font-weight: 700;
     }
 
     /* Ways of working with AI, as cards two to a row. */
