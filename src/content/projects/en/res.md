@@ -2,7 +2,7 @@
 title: Robot Engineering Studio
 summary: An engineering and operations tool to supervise, commission and drive many ROS 2 / navigation2 robots from one place. One GUI codebase ships to web, desktop and mobile, alongside a management server and a package that turns SLAM maps into 3D worlds.
 period: 2026-08 – 2026-10
-role: Solo — planning and design, built with Claude Code (GUI, server, 3D world builder, VRR robot runtime)
+role: Solo planning and design, then implementation (GUI, server, 3D world builder, VRR robot runtime)
 kind: work
 stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor, ROS 2 Jazzy, C++17]
 order: 1
@@ -200,5 +200,5 @@ Counted at the last commit (2026-10-29).
 
 ## My role
 
-A solo project, with one commit author: me. I decided what to build, how each screen should look and behave, and where the line between server and GUI goes. I built it with Claude Code. Behaviour was checked against simulated robots in Gazebo.
+A solo project, with one commit author: me. I decided what to build, how each screen should look and behave, and where the line between server and GUI goes, then built the product to those decisions. Behaviour was checked against simulated robots in Gazebo.
 

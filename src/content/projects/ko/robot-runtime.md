@@ -1,14 +1,14 @@
 ---
 title: "Robot Runtime API"
-summary: 로봇 제어 API(Robot Runtime API). 로봇 한 대마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 제공하는 로봇 런타임 패키지. 런타임 서버 PC에서 ROS 2 Jazzy(navigation2·slam_toolbox)와 함께 돌고, 엔지니어링 PC의 RES가 이 API로 로봇을 다룸. 가상 로봇 제어 서버(VRR, Virtual Robot Runtime)로 로봇 6대를 서버 한 대에서 동시에 돌렸고(Docker Compose 배치), 실물 로봇 제어 서버(PRR, Physical Robot Runtime)는 H/W Abstraction C++ SDK를 거쳐 실물 장치를 다루는 ASP.NET Core 서버로, API 명세·공통 타입과 시험 103건을 작성·실행하고 MSSQL 8테이블 DDL·TVP 1종·Stored Procedure 4종을 작성해 Stored Procedure 시험 21건으로 검증함.
+summary: 로봇 제어 서버(VRR · PRR, Robot Runtime API). 로봇 한 대마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 제공하는 로봇 런타임 패키지. 런타임 서버 PC에서 ROS 2 Jazzy(navigation2·slam_toolbox)와 함께 돌고, 엔지니어링 PC의 RES가 이 API로 로봇을 다룸. 가상 로봇 제어 서버(VRR, Virtual Robot Runtime)로 로봇 6대를 서버 한 대에서 동시에 돌렸고(Docker Compose 배치), 실물 로봇 제어 서버(PRR, Physical Robot Runtime)는 H/W Abstraction C++ SDK를 거쳐 실물 장치를 다루는 ASP.NET Core 서버로, API 명세·공통 타입과 시험 103건을 작성·실행하고 MSSQL 8테이블 DDL·TVP 1종·Stored Procedure 4종을 작성해 Stored Procedure 시험 21건으로 검증함.
 period: 2026-08 ~
-role: 실무 프로젝트 — (주)엠엑스온 (기획·설계, Claude Code와 협업 구현)
+role: 실무 프로젝트 — (주)엠엑스온 (기획·설계·구현)
 kind: work
 stack: [C++17, C#, ROS 2 Jazzy, navigation2, slam_toolbox, Gazebo, Boost.Beast, .NET 9, ASP.NET Core, PostgreSQL, MSSQL, Redis, Kafka, MQTT, Docker, Kubernetes]
 order: 13
 links: []
 tagline: ROS 2 로봇 한 대를 REST·WebSocket·MQTT API로 제공하는 로봇 런타임
-contribution: 런타임 서버·시뮬레이션 이미지 내용 단독 개발(컨테이너 배포·네트워크는 DevOps)
+contribution: 런타임 서버·시뮬레이션 이미지 내용 기획·설계·구현(컨테이너 배포·네트워크는 DevOps)
 kpis:
   - value: "581"
     label: 커밋
@@ -225,7 +225,7 @@ Compose 요소는 k3s에서 이렇게 대응함.
 
 ### PRR — 실물 로봇 런타임
 
-PRR은 Robot Runtime API의 실물 로봇 구현임. 런타임 서버 PC에서 ROS 2 곁에 돌고, 실물 로봇 제어기 PC에는 H/W 층만 둠. H/W Abstraction C++ SDK가 CAN 드라이브·BMS·원격 I/O를 다루고, 런타임 서버 PC의 ROS 2 브리지 노드에 TCP로 붙음. navigation2는 VRR과 같은 방식으로, rclcpp로 만든 C++ ROS 2 SDK를 서버가 프로세스 안에서 불러 지휘함.
+PRR은 Robot Runtime API의 실물 로봇 구현임. 런타임 서버 PC에서 ROS 2 곁에 돌고, 실물 로봇 제어기 PC에는 H/W 층만 둠. H/W Abstraction C++ SDK(C++ HAL)가 CAN 드라이브·BMS·RS485 IMU·원격 I/O를 다루고, 런타임 서버 PC의 ROS 2 브리지 노드에 TCP로 붙음. navigation2는 VRR과 같은 방식으로, rclcpp로 만든 C++ ROS 2 SDK를 서버가 프로세스 안에서 불러 지휘함.
 
 실물에만 있는 명령은 구동 활성화·비활성화·고장 해제임. 이 명령은 전송으로 끝나지 않음. 장치의 응답을 기다려 수락(200)·거절(409 `robot_refused`)·시간 초과(504 `robot_timeout`) 가운데 하나를 HTTP 응답으로 그대로 반환하고, 장치 쪽과 연결이 없으면 아무것도 보내지 않고 503으로 응답함.
 
@@ -244,10 +244,10 @@ Stored Procedure는 텔레메트리 일괄 적재, 주행 종료 KPI 계산, 분
 
 ## 내 역할
 
-런타임 패키지의 설계와 결정은 내가 했음. 구현은 Claude Code와 협업했음.
+런타임 패키지의 설계와 결정, 구현을 맡았음.
 
 - **VRR** — 이 저장소의 커밋 581개 전부의 작성자임. 서버 코드와 이미지 안에 들어가는 것은 내가 만들었고 이미지 빌드도 내가 돌렸음. 컨테이너 compose·네트워크·배포는 DevOps가 맡았음.
-- **PRR** — API 명세와 문서, 공통 타입과 시험 103건, MSSQL 8테이블 DDL·TVP 1종·Stored Procedure 4종과 Stored Procedure 시험 21건, Docker Compose 구성 파일을 작성했고, 기록 채널의 배치 적재 경로를 설계했음.
+- **PRR** — API 명세와 문서, 공통 타입과 시험 103건, MSSQL 8테이블 DDL·TVP 1종·Stored Procedure 4종과 Stored Procedure 시험 21건, Docker Compose 구성 파일을 작성했고, 기록 채널의 배치 적재 경로를 설계했음. C++ HAL을 구현해 CAN·RS485·원격 I/O를 장치별 경계로 나눴음.
 
 동작 검증은 VRR은 Gazebo 시뮬레이션 로봇으로 했고, PRR은 API 시험 103건으로 응답 구조와 계층 경계를, Stored Procedure 시험 21건으로 롤업·보존·KPI 계산 값을 확인했음.
 

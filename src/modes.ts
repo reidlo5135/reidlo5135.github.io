@@ -10,7 +10,7 @@
 //
 // Nothing else differs. Every fact, card, page and line is the same in both.
 //
-//   default   "Product Engineer" - the public site (dist/) is always this mode, and the general submission PDFs.
+//   default   "Robotics Product Engineer" - the public site (dist/) is always this mode, and the general submission PDFs.
 //   robotics  "Robotics Software Engineer" - submission PDFs only (robotics, autonomous driving, defense).
 //
 // Which one a build draws: PORTFOLIO_MODE=default|robotics (unset = default; not MODE, which Astro keeps for
@@ -69,7 +69,7 @@ export interface ModeOverrides {
 
 export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
     default: {
-        title: { ko: "Product Engineer", en: "Product Engineer" },
+        title: { ko: "Robotics Product Engineer", en: "Robotics Product Engineer" },
         // The Product Engineer frame (Gemini's plan from the ChatGPT evaluation, 12-10): the product end to end first,
         // then the stack - the C++17 runtime and the C# .NET 9 · MSSQL back end still at the same weight (jmkang
         // 12-10) - then what was built in the robot domain, then how the work with AI is held. Every line from
@@ -179,7 +179,7 @@ export const overridesOf = (mode: Mode): ModeOverrides => MODE_OVERRIDES[mode];
 /** (a) The title. */
 export const titleOf = (mode: Mode, lang: Lang): string => MODE_OVERRIDES[mode].title[lang];
 
-/** Submission titles never change the public site's Product Engineer positioning. */
+/** Submission titles never change the public site's Robotics Product Engineer positioning. */
 const PRINT_SUBMISSION: boolean = INCLUDE_PRIVATE || ENV.BUILD_RESUME === "true";
 export const PRINT_VERSION: string | undefined = PRINT_SUBMISSION ? `v${PDF_VERSION}` : undefined;
 export const printTitleOf = (mode: Mode, lang: Lang): string =>
@@ -207,7 +207,8 @@ export function summaryOf(mode: Mode, lang: Lang, thisMonth: string): string[] {
 
 export const printSummaryOf = (mode: Mode, lang: Lang, thisMonth: string): string[] =>
     summaryOf(mode, lang, thisMonth).map((line: string): string =>
-        PRINT_SUBMISSION && lang === "ko" && mode === "default" ? line.replace("Product Engineer", printTitleOf(mode, lang)) : line,
+        // The whole default title is swapped, never its "Product Engineer" tail (that would print "Robotics <title>").
+        PRINT_SUBMISSION && lang === "ko" && mode === "default" ? line.replace(titleOf(mode, lang), printTitleOf(mode, lang)) : line,
     );
 
 /**

@@ -9,8 +9,9 @@
 // Lobe Icons static SVGs (@lobehub/icons-static-svg 1.107.0, MIT; the size and style attributes dropped, the Codex one
 // without its white backdrop), Antigravity a transparent PNG drawn from the same set's SVG (its mask and filters do not
 // render everywhere), Orca the app's own icon (EXIF and XMP stripped), and the browser glyph drawn for the portfolio.
-import type { Localized } from "./profile";
-import { AI_PRACTICE, CAREER, SKILL_GROUPS } from "./profile";
+import type { CareerProject, Localized, SkillArea, SkillEvidence, SkillIcon } from "./profile";
+import { AI_PRACTICE, CAREER, SKILL_GROUPS, stackIcon } from "./profile";
+import type { ModeSkillGroup } from "./modes";
 import { MODE_OVERRIDES } from "./modes";
 import { TESTING_LAYERS } from "./testing";
 
@@ -65,13 +66,14 @@ export interface AiFlow {
 export const AI_SIGNATURE: string = "“같은 AI, 같은 환경, 다른 결과물”";
 
 /**
- * The Korean About (V34-WEB6): the résumé's three sentences in place of the shared summary, opening on the signature
- * line (bold on the page, the rest plain). English keeps the shared summary; WEB_LINES still swaps its lines.
+ * The Korean About (V34-WEB6, reworded with the Robotics Product Engineer headline): three sentences in place of the
+ * shared summary, opening on the signature line (bold on the page, the rest plain), then the belief that robotics
+ * should be easy to test, then the rest of the former lines. English keeps the shared summary; WEB_LINES still swaps its lines.
  */
 export const ABOUT_KO: readonly [string, string, string] = [
     `${AI_SIGNATURE} — 문제 정의와 설계·검증 기준으로 제품을 완성하는 개발자입니다.`,
-    "차량·로봇 제어와 관제, 운행 데이터 분석을 거쳐 실시간 서버와 운영·엔지니어링 도구를 기획·개발해 왔습니다.",
-    "통신과 프로세스부터 화면·서버·데이터까지 연결하고, 실제 동작과 시험 결과를 확인하며 개선합니다.",
+    "로보틱스는 테스트가 쉽고 편리해야 한다는 생각으로, 로봇·차량의 제어와 통신부터 구성·시험·튜닝·관제 도구까지 연결해 왔습니다.",
+    "실시간 서버와 화면, 운행 데이터 분석까지 기획·개발하고, 실제 동작과 시험 결과를 확인하며 개선합니다.",
 ];
 if (!ABOUT_KO[0].startsWith(AI_SIGNATURE) || ABOUT_KO.slice(1).some((line: string): boolean => line.includes(AI_SIGNATURE))) {
     throw new Error("web-sync: ABOUT_KO must open on AI_SIGNATURE, in its first sentence only");
@@ -239,11 +241,18 @@ const PRR_STORE: string = "MSSQL 8테이블 DDL·TVP 1종·Stored Procedure 4종
 /**
  * Lines the site says in its own words, by the shared line's Korean text: PRR's API tests as above and its database as
  * PRR_STORE, the C# · MSSQL part of the hero told as PRR's API contract, schema, TVP and procedures written and tested (not
- * a server run in production), and the runtimes under their Korean names first. English stays as it was (no new
- * English this round). A line that is no longer in the shared data stops the
+ * a server run in production), and the runtimes under their Korean names first. English stays as it was, but for
+ * the C++ SDK's test line (PO 12-22). A line that is no longer in the shared data stops the
  * build (below), so a fix never silently falls away.
  */
 const WEB_LINES: ReadonlyMap<string, Localized> = new Map<string, Localized>([
+    [
+        "GoogleTest 598건, 드라이브 · I/O · IMU 시뮬레이터와 가짜 장치, 프로세스 강제 종료 시험, 경고를 오류로 다루는 엄격 컴파일",
+        {
+            ko: "GoogleTest 598건(드라이브 · I/O · IMU 시뮬레이터 기반), 프로세스 강제 종료 시험, 경고를 오류로 다루는 엄격 컴파일",
+            en: "598 GoogleTest tests on simulated drives, I/O and IMU, process-kill tests, warnings compiled as errors",
+        },
+    ],
     [
         "React·TypeScript·Three.js 실시간 2D/3D 화면, NestJS·PostgreSQL과 C# .NET 9·ASP.NET Core·MSSQL API 서버, C++17·ROS 2 로봇 런타임, 차량 운행 데이터 ETL을 설계·개발합니다.",
         {
@@ -286,8 +295,8 @@ export const webText = (line: Localized): Localized => WEB_LINES.get(line.ko) ??
 
 /** The Korean feature names the home cards lead with (the abbreviation and English name in the title under it). */
 export const WEB_KOREAN_NAMES: Readonly<Record<string, string>> = {
-    res: "로봇 운영 도구",
-    "robot-runtime": "로봇 제어 API",
+    res: "로봇 엔지니어링 스튜디오",
+    "robot-runtime": "로봇 제어 서버(VRR · PRR)",
     "ros-rcs": "3D 로봇 관제 콘솔",
 };
 
@@ -310,3 +319,199 @@ const byText: ReadonlyMap<string, string> = new Map<string, string>(
     }),
 );
 export const webLine = (text: string, lang: "ko" | "en"): string => byText.get(`${lang}\u0000${text}`) ?? text;
+
+/**
+ * The Korean home page's career cards in the site's own words (WEB-SYNC-V352, 12-22), by the project's slug: the submitted
+ * résumé's and portfolio's confirmed lines (v3.5.2), public projects only. A card with none here keeps the shared lines
+ * (src/profile.ts), and so do the English page and the decks. The figures are the project pages' own: RES's map switch
+ * (2026-08-19) and DOM nodes (res-client.md), one 1006×1674 grid's frame (robot-runtime.md), six robots at a median RTF of
+ * 1.009, PRR's reply codes, its 103 API tests and the 21 procedure tests, each told apart.
+ */
+export interface WebCard {
+    readonly summary?: string;
+    readonly points?: readonly string[];
+}
+const WEB_CARDS: Readonly<Record<string, WebCard>> = {
+    res: {
+        summary:
+            "로봇 상태 확인 → 주행 기록 조회 → 구간 재생을 한 흐름으로 잇는 로봇 엔지니어링·운영 도구. 단독으로 기획·설계한 뒤 구현했으며, React 코드베이스 하나로 웹·Electron·Android를 지원.",
+        points: [
+            "화면·기능·인터페이스·상태·예외를 한 ID 체계로 잇는 명세 체계 단독 기획·설계",
+            "로봇 런처, 2D 지도·3D 월드 대시보드, P·R·N·D 기어가 안전 잠금을 겸하는 원격 운전, 주행 이력·통계 화면과 NestJS·PostgreSQL 관리 서버 구현",
+            "스트림 반영을 50 ms 단위로 묶어 지도 화면 전환 5.2초 → 약 0.25초, 3D 캔버스 정리 경로 수정으로 잔존 DOM 노드 1,408 → 0",
+            "GUI 자동 테스트 1,600여 건(Vitest·Testing Library) 작성",
+        ],
+    },
+    "robot-runtime": {
+        summary:
+            "로봇마다 하나씩 붙어 ROS 2 로봇을 REST·WebSocket·MQTT API로 제공하는 로봇 제어 서버. 가상 로봇 제어 서버 VRR은 C++17, 실물 로봇 제어 서버 PRR은 C#·ASP.NET Core 기반.",
+        points: [
+            "VRR: 주행 명령·기록(core)과 스트리밍(stream)을 두 프로세스로 나누고 REST 엔드포인트 93개와 스트림 23종 설계·구현, GoogleTest 127건 작성",
+            "VRR: 지도 격자 한 장(1006×1674)을 deflate로 압축해 3.63 → 0.16 MB, 서버 인코딩 54.1 → 4.4 ms",
+            "VRR: 로봇 1대 = 컨테이너 1개 = Gazebo 월드 1개로 격리, 서버 한 대에서 시뮬레이션 로봇 6대 동시 주행(RTF 중앙값 1.009) · 배치·네트워크·배포는 팀 DevOps 담당",
+            "PRR: VRR과 같은 API의 실물 로봇 측. 구동 활성화·비활성화·고장 해제 명령의 응답 규약(수락 200·거절 409·시간 초과 504·장치 없음 503) 작성, 시험 103건(JSON 계약 93건·구조/연동 경계 10건) 작성·실행",
+            "PRR: 주행 기록용 MSSQL 테이블 8개·TVP 1종·Stored Procedure 4종 작성과 임시 DB 시험 21건 수행, C++ HAL에서 CAN·RS485·원격 I/O를 장치별 경계로 분리",
+        ],
+    },
+    "ros-rcs": {
+        summary:
+            "지도·센서·경로·로봇 상태와 원격 지시를 한 화면에 둔 3D 로봇 관제 콘솔. MQTT 브로커에 WebSocket으로 직접 연결하고, AI 탭에서 자연어로 주행을 지시.",
+        points: [
+            "AI 탭: 자연어 지시 → 외부 채팅 서버(로컬 LLM) → navigate_to_poses MCP 도구 호출로 경유점 4곳 주행, 콘솔은 지시·결과·주행 진행을 한 타임라인으로 표시",
+            "3D 지도에서 책상이 두 겹으로 보이던 문제의 원인 규명·수정: 렌더링 화면과 실제 벽면 좌표를 겹쳐 비교하고 격자 변경 시 메시 재생성",
+            "운영 화면이 ROS에 종속되지 않도록 브라우저의 MQTT.js로 브로커와 직접 통신하는 구조 설계",
+            "경유점 주행·취소·초기 위치 설정·가상 조이스틱 제어, 단일 React 코드베이스를 웹과 Electron에서 공용으로 사용",
+        ],
+    },
+    "ros-amr-navigation": {
+        summary:
+            "navigation2를 설정해 쓰는 대신 코스트맵, 전역·지역 경로 생성, 행동 트리(BT) 내비게이터, 복구, 모션 제어를 C++17로 자체 구성한 ROS 2 Humble 내비게이션 스택.",
+        points: [
+            "경로 생성·행동·복구·모션 제어 책임을 ROS 2 인터페이스로 나눈 패키지 17개를 단독 설계 후 구현, SLAM·위치 추정은 slam_toolbox에 위임",
+            "액션·서비스·메시지 16종을 자체 정의하되, 액션 이름과 결과·피드백 규격은 navigation2와 호환되도록 설계",
+            "대기·후진·회전 순으로 복구 동작을 수행하고 복구 4회 시 목표 중단, GoogleTest 28건(미지 목표 주행 9건·공간 분할 19건)",
+            "Qt 6 운영 앱, MQTT 로봇 API, 채팅 명령을 규칙으로 해석해 주행으로 연결하는 명령 처리기 개발(로컬 LLM은 안내 응답만 하고 명령은 실행하지 않음)",
+        ],
+    },
+    "mn-transport-analysis": {
+        summary: "K사 수송 차량 운행 DB(MSSQL)를 Python·Pandas ETL로 정제해 OEE·CTE·FEE 세 가지 효율 지표와 리포트를 자동 산출하는 분석 시스템.",
+        points: [
+            "차량 GPS 좌표·임무 시작/종료 시각 등 운행 기록을 반복 분석용 표준 데이터(JSON/JSONL)로 정제하는 ETL과 단계별 데이터 검증 규칙 구현",
+            "OEE(종합 가동 효율)·CTE(운행 주기 효율)·FEE(재무 효율) 산출 로직과 리포트 자동화로 반복 분석의 재현성 확보",
+        ],
+    },
+    "ros-vehicle-control": {
+        summary: "Raspberry Pi의 ROS 2에서 SocketCAN 차량 제어, UART 센서 입력, 자율·추종 주행을 잇는 골프 카트 시스템 개발. 골프장 실차 주행 시험까지 수행.",
+    },
+    "wavem-delivery-trial": {
+        points: [
+            "외부 TCP/IP 관제 서버 명령을 ROS 2 작업으로 변환하고 실행 순서와 상태 전이를 관리하는 통합 컨트롤러 개발",
+            "React·네이버 지도 SDK 관제 웹으로 차량 GPS 위치와 작업 현황을 실시간 표시, Ubuntu 스크립트 중심이던 시험 과정을 웹 화면으로 간소화",
+            "실내 시험용 MQTT 관제 인터페이스·메시지 규격 정의, Docker 기반 통합 실행 환경 구축과 단계별 예외 처리·로깅 정리",
+        ],
+    },
+};
+const careerSlugs: ReadonlySet<string | undefined> = new Set(CAREER.flatMap((career) => career.projects.map((project) => project.slug)));
+for (const slug of [...Object.keys(WEB_CARDS), ...Object.keys(WEB_KOREAN_NAMES)]) {
+    if (!careerSlugs.has(slug)) throw new Error(`web-sync: no career project "${slug}" for its card - update src/web-sync.ts`);
+}
+
+/** A career card's summary and points as the site shows them in a language. */
+export function webCard(job: CareerProject, lang: "ko" | "en"): { readonly summary: string; readonly points: readonly string[] } {
+    const own: WebCard | undefined = lang === "ko" && job.slug !== undefined ? WEB_CARDS[job.slug] : undefined;
+    return { summary: own?.summary ?? webText(job.summary)[lang], points: own?.points ?? job.points.map((point: Localized): string => webText(point)[lang]) };
+}
+
+/** The Korean cards' order where it differs from the shared one: the trip data cleaned and measured, then linked to the dispatch engine. */
+const WEB_JOB_ORDER: readonly string[] = ["mn-transport-analysis", "mn-fms-dispatch"];
+export function webJobs(jobs: readonly CareerProject[], lang: "ko" | "en"): readonly CareerProject[] {
+    const at = (job: CareerProject): number => WEB_JOB_ORDER.indexOf(job.slug ?? "");
+    if (lang !== "ko" || !jobs.every((job: CareerProject): boolean => at(job) !== -1)) return jobs;
+    return [...jobs].sort((a: CareerProject, b: CareerProject): number => at(a) - at(b));
+}
+
+/** The research & side projects' order on the site: the ROS 2 packages, newest question first, then the rest in their own order. */
+const WEB_SIDE_ORDER: readonly string[] = ["ros-with-ai", "ros-slam-mapper", "ros-follow-navigation", "ros-teleop-twist", "ros-mqtt-bridge"];
+export function webSide<T>(items: readonly T[], slugOf: (item: T) => string): T[] {
+    const at = (item: T): number => {
+        const found: number = WEB_SIDE_ORDER.indexOf(slugOf(item));
+        return found === -1 ? WEB_SIDE_ORDER.length : found;
+    };
+    return [...items].sort((a: T, b: T): number => at(a) - at(b));
+}
+
+/**
+ * The Korean page's skills (WEB-SYNC-V352): the submitted portfolio's areas, robotics first. The coding assistants are told
+ * in the AI section alone, and the JVM work stays on its own project's page. The lines that show an area are the shared
+ * ones, less those that name either; k3s is told with whose part is whose.
+ */
+const word = (text: string): SkillIcon => ({ word: text });
+const tile = (id: string): SkillIcon => ({ tile: `https://skillicons.dev/icons?i=${id}` });
+const logo = (id: string): SkillIcon => ({ logo: `https://cdn.simpleicons.org/${id}` });
+/** A shared area's lines whose page is not among `without`, as they stand in src/profile.ts. */
+const evidenceOf = (area: SkillArea, without: readonly string[] = []): readonly SkillEvidence[] => {
+    const lines: readonly SkillEvidence[] | undefined = SKILL_GROUPS.find((group) => group.id === area)?.evidence;
+    if (lines === undefined) throw new Error(`web-sync: no skill area "${area}" in src/profile.ts SKILL_GROUPS`);
+    return lines.filter((line: SkillEvidence): boolean => line.slug === undefined || !without.includes(line.slug));
+};
+const ko = (text: string): Localized => ({ ko: text, en: "" });
+const area = (id: SkillArea, title: string, level: string, evidence: readonly SkillEvidence[], items: readonly (readonly [string, SkillIcon])[], strong: readonly string[]): ModeSkillGroup => ({
+    id,
+    title,
+    level: ko(level),
+    evidence,
+    items: items.map(([label, icon]) => ({ label, icon, emphasized: strong.includes(label) })),
+});
+export const WEB_SKILLS_KO: readonly ModeSkillGroup[] = [
+    area(
+        "robotics",
+        "Systems & Robotics",
+        "실차와 시뮬레이션 환경에서 3년 이상 ROS 2 로봇 소프트웨어 개발. 내비게이션 스택을 처음부터 단독 설계해 구현하고, 차량·센서 인터페이스와 관제 연동 담당.",
+        evidenceOf("robotics"),
+        [
+            ["ROS 2", stackIcon("ROS 2")],
+            ["Nav2", word("NAV")],
+            ["Gazebo", word("GZ")],
+            ["SLAM", word("SLAM")],
+            ["C++17", stackIcon("C++17")],
+            ["Python", stackIcon("Python")],
+            ["Linux", tile("linux")],
+            ["Raspberry Pi", tile("raspberrypi")],
+            ["CAN", word("CAN")],
+            ["UART", word("UART")],
+        ],
+        ["ROS 2", "C++17"],
+    ),
+    area(
+        "backend",
+        "Backend & Data",
+        "로봇 데이터를 관리하는 서버를 도메인 모델과 API 설계부터 구현까지 담당, 운행 데이터 적재·검증 파이프라인 구축.",
+        evidenceOf("backend", ["pictomaker"]),
+        [
+            ["REST API", word("REST")],
+            ["MQTT", stackIcon("MQTT")],
+            ["WebSocket", word("WS")],
+            ["NestJS", stackIcon("NestJS")],
+            ["PostgreSQL", stackIcon("PostgreSQL")],
+            ["MSSQL", stackIcon("MSSQL")],
+            ["Pandas", stackIcon("Pandas")],
+        ],
+        ["NestJS", "PostgreSQL", "MSSQL"],
+    ),
+    area(
+        "frontend",
+        "Frontend & 3D",
+        "운영자와 엔지니어를 위한 관제 대시보드·원격 운전·엔지니어링 도구를 React·Three.js로 개발.",
+        evidenceOf("frontend"),
+        [
+            ["TypeScript", stackIcon("TypeScript")],
+            ["React", stackIcon("React")],
+            ["Three.js", stackIcon("Three.js")],
+            ["Electron", stackIcon("Electron")],
+        ],
+        ["TypeScript", "React", "Three.js"],
+    ),
+    area(
+        "ai",
+        "Infra & LLM",
+        "제품의 실행 환경을 컨테이너로 구성하고, 로컬 LLM과 MCP 도구 호출을 로봇 기능으로 연결.",
+        [
+            { text: ko("가상 로봇 제어 서버 VRR의 서버·실행 이미지·빌드 담당 · k3s 배치·네트워크·클러스터 배포는 팀 DevOps 담당"), slug: "robot-runtime" },
+            { text: ko("배송 차량 실증의 Docker 기반 통합 실행 환경 구축"), slug: "wavem-delivery-trial" },
+            { text: ko("RCS AI 탭: 자연어 지시를 외부 채팅 서버의 로컬 LLM(Ollama)이 해석해 MCP 도구 호출로 로봇에 주행 목표 전달"), slug: "ros-rcs" },
+            ...evidenceOf("ai", ["ros-rcs", "res"]),
+        ],
+        [
+            ["Docker", stackIcon("Docker")],
+            ["k3s (배포는 팀 DevOps)", logo("k3s")],
+            ["Git", tile("git")],
+            ["MCP", stackIcon("MCP")],
+            ["Ollama", stackIcon("Ollama")],
+        ],
+        [],
+    ),
+];
+for (const group of WEB_SKILLS_KO) {
+    const told: string = [group.level.ko, ...group.evidence.map((line: SkillEvidence): string => webText(line.text).ko), ...group.items.map((item) => item.label)].join(" ");
+    if (/Claude|Codex|Copilot|Spring|Kotlin|JNI/.test(told)) throw new Error(`web-sync: the skills area "${group.title}" names a coding assistant or the JVM work`);
+}

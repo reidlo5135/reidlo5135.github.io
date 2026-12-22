@@ -249,7 +249,7 @@ MQTT 클라이언트는 paho-mqtt 하나임. MQTT 3.1.1로 TCP에 붙음. 연결
 
 ## 내 역할
 
-혼자 한 프로젝트임. 커밋 하나의 작성자는 나임. 코드, README, TODO, CHANGELOG가 그 한 커밋에 함께 들어왔음. 커밋 메시지에 AI 공동 작성 표시는 없음.
+혼자 한 프로젝트임. 커밋 하나의 작성자는 나임. 코드, README, TODO, CHANGELOG가 그 한 커밋에 함께 들어왔음.
 
 저장소에는 코딩 규약 문서(`docs/coding_template.txt`)가 있고, 코드는 그 규약을 따름. 모든 지역 변수에 타입을 적고, `setup.py`를 뺀 `.py` 파일마다 끝에 `__all__`을 둠.
 

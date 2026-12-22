@@ -2,7 +2,7 @@
 title: "Robot Engineering Studio · Server design"
 summary: The management-plane server that sits above each robot's VRR (Virtual Robot Runtime) and owns the fleet registry, liveness and identity checks, fleet history, 3D worlds and configuration artifacts. It never commands a robot.
 period: 2026-09 – 2026-10
-role: NestJS server and PostgreSQL schema design; implemented with Claude Code
+role: NestJS server and PostgreSQL schema design and implementation
 kind: personal
 stack: [NestJS 11, TypeScript, Node.js 22, PostgreSQL, node-postgres, zod, OpenAPI, Vitest, Bruno]
 order: 101

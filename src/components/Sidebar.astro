@@ -11,6 +11,7 @@ import type { ModeSkillGroup } from "../modes";
 import { WEB_MODE, skillGroupsFor, titleOf } from "../modes";
 import { sideProjectsIn } from "../projects";
 import { TESTING_LAYERS } from "../testing";
+import { WEB_SKILLS_KO } from "../web-sync";
 
 /** A section of the page being read: its anchor and its title. */
 export interface TocEntry {
@@ -73,7 +74,7 @@ const nav: readonly NavItem[] = [
         id: "skills",
         label: t.skills,
         icon: "code",
-        children: skillGroupsFor(WEB_MODE).map((group: ModeSkillGroup): NavPart => ({ id: `skills-${group.id}`, label: group.title })),
+        children: (lang === "ko" ? WEB_SKILLS_KO : skillGroupsFor(WEB_MODE)).map((group: ModeSkillGroup): NavPart => ({ id: `skills-${group.id}`, label: group.title })),
     },
 ];
 ---

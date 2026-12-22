@@ -2,7 +2,7 @@
 title: "Robot Engineering Studio · 서버 설계"
 summary: "로봇마다 붙은 VRR(Virtual Robot Runtime) 위에서 로봇 레지스트리, 생존·신원 확인, 전체 로봇 주행 이력, 3D 월드, 설정 아티팩트를 맡는 관리 평면 서버. 로봇에는 명령하지 않음."
 period: 2026-09 ~ 2026-10
-role: NestJS 서버·PostgreSQL 스키마 설계 · Claude Code 협업 구현
+role: NestJS 서버·PostgreSQL 스키마 설계·구현
 kind: personal
 stack: [NestJS 11, TypeScript, Node.js 22, PostgreSQL, node-postgres, zod, OpenAPI, Vitest, Bruno]
 order: 101

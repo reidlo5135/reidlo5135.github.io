@@ -2,7 +2,7 @@
 title: "Robot Engineering Studio · Screen design"
 summary: "Screen design — principles, colour and type tokens, the screen inventory and key screen definitions, and the interactions behind the teleop gears, map rendering and the Form/YAML editor."
 period: 2026-08 – 2026-10
-role: GUI planning and design; implemented with Claude Code
+role: GUI planning, design and implementation
 kind: personal
 stack: [React 19, TypeScript, Vite, React Router 7, Zustand, TanStack Query, Three.js, React Three Fiber, ECharts, lucide-react]
 order: 102

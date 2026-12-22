@@ -192,8 +192,8 @@ export const PROFILE = {
     location: { ko: "경기 안양", en: "Anyang, Korea" } satisfies Localized,
     /** The home page's meta description. */
     description: {
-        ko: "복잡한 소프트웨어 제품을 기획·설계부터 구현·검증까지 End-to-End로 개발합니다. 실시간 인터페이스, API 서버, 시스템 소프트웨어와 데이터 파이프라인을 설계합니다.",
-        en: "I build complex software products end to end: real-time interfaces, API servers, systems software and data pipelines, from planning and design through implementation and verification.",
+        ko: "로봇·모빌리티의 개발과 운영을 잇는 소프트웨어를 만듭니다. 로봇·차량의 제어와 통신부터 구성·시험·튜닝·관제 도구까지 연결해 왔습니다.",
+        en: "I build software that connects how robots and vehicles are developed and operated, from robot and vehicle control and communication to configuration, testing, tuning and monitoring tools.",
     } satisfies Localized,
 };
 

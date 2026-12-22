@@ -5,6 +5,7 @@ export const LANGS: readonly Lang[] = ["ko", "en"];
 
 interface Strings {
     readonly title: string;
+    /** The home headline; a "\n" is where the hero breaks it (Home.astro), the second line in the brand colour. */
     readonly greeting: string;
     readonly about: string;
     readonly career: string;
@@ -82,8 +83,8 @@ interface Strings {
 
 export const STRINGS: Record<Lang, Strings> = {
     ko: {
-        title: "강준모 — 프로덕트 엔지니어",
-        greeting: "기획부터 구현까지, 맡은 제품을 끝까지 만듭니다",
+        title: "강준모 — 로보틱스 프로덕트 엔지니어",
+        greeting: "로봇·모빌리티의 개발과 운영을 잇는\n소프트웨어를 만듭니다.",
         about: "About",
         career: "실무 경험",
         projectsMenu: "Projects",
@@ -147,8 +148,8 @@ export const STRINGS: Record<Lang, Strings> = {
         aiWorkflow: "대신 택한 작업 방식",
     },
     en: {
-        title: "Junmo Kang — Product Engineer",
-        greeting: "From robot control to operator UI, I design it all as one system",
+        title: "Junmo Kang — Robotics Product Engineer",
+        greeting: "I build software that connects\nhow robots and vehicles are developed and operated.",
         about: "About",
         career: "Work experience",
         projectsMenu: "Projects",

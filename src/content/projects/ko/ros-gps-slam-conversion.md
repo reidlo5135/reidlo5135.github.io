@@ -232,5 +232,4 @@ ros2 launch gps_slam_converter test.launch.py
 - 첫 C++ 구현, Python으로 다시 쓰기, 기준점 두 개 보정, 서비스 정의, Humble 이전 시도를 내가 커밋했음. 내 마지막 커밋은 2024-05-27임.
 - 릴리스 브랜치에서 `converter.py`, `domain.py`, `main.py`, `Conversion.srv`는 모든 줄이 내가 작성한 커밋에서 나왔음(`git blame` 기준).
 - 다른 팀원 한 명이 커밋 5개(병합 1개 포함)를 더했음. 현장 값 조정, 두 번째 지도 설정, 2025-06의 v1.0.0 소스 동결임.
-- AI 공동 작성 표시가 있는 커밋은 없음.
 

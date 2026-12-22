@@ -21,7 +21,7 @@ import type { TestingItem, TestingLayer } from "../testing";
 import { TESTING_INTRO, TESTING_LAYERS } from "../testing";
 import AiWorkflow from "./AiWorkflow.astro";
 import type { DeployRow } from "../web-sync";
-import { ABOUT_KO, AI_INTRO, AI_SIGNATURE, DEPLOY_INTRO, DEPLOY_NOTE, DEPLOY_ROWS, WEB_KOREAN_NAMES, webLine, webText } from "../web-sync";
+import { ABOUT_KO, AI_INTRO, AI_SIGNATURE, DEPLOY_INTRO, DEPLOY_NOTE, DEPLOY_ROWS, WEB_KOREAN_NAMES, WEB_SKILLS_KO, webCard, webJobs, webLine, webSide, webText } from "../web-sync";
 
 interface Props {
     readonly lang: Lang;
@@ -31,7 +31,7 @@ const { lang }: Props = Astro.props;
 const t = STRINGS[lang];
 // A project a work project owns stays off the research & side projects; with none left the panel goes.
 // The site is always the default mode (src/modes.ts WEB_MODE): its summary, skills' order and projects' order.
-const sideProjects: CollectionEntry<"projects">[] = sideInOrder(WEB_MODE, await sideProjectsIn(lang), slugOf);
+const sideProjects: CollectionEntry<"projects">[] = webSide(sideInOrder(WEB_MODE, await sideProjectsIn(lang), slugOf), slugOf);
 // Every work project's page, in this language or else in Korean.
 const pageOf = await workPagesIn(lang);
 // The public web groups all six existing practices into four cards. Shared profile/PDF data stays intact.
@@ -67,7 +67,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
             <div class="who">
                 <header class="statement">
                     <p class="label eyebrow">{PROFILE.eyebrow}</p>
-                    <h1>{t.greeting.split(", ").map((part: string, index: number, all: readonly string[]) => <span class="line">{index < all.length - 1 ? `${part},` : part}</span>)}</h1>
+                    <h1>{t.greeting.split("\n").map((part: string) => <span class="line">{part}</span>)}</h1>
                 </header>
                 {/* Korean (V34-WEB6): the three sentences of src/web-sync.ts ABOUT_KO, only the quoted signature in bold. */}
                 {lang === "ko" &&
@@ -104,7 +104,8 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                             </header>
                             <p class="company-summary">{career.summary[lang]}</p>
                             <ol class="jobs">
-                                {career.projects.map((job: CareerProject) => {
+                                {webJobs(career.projects, lang).map((job: CareerProject) => {
+                                    const told = webCard(job, lang);
                                     const page: WorkPage | undefined = pageOf(job.slug);
                                     const shots: readonly Shot[] = shotsOf(job);
                                     const first: Shot | undefined = shots[0];
@@ -155,10 +156,10 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                                     </h4>
                                                     {job.period !== undefined && <span class="label">{job.period}</span>}
                                                 </div>
-                                                <p class="job-summary">{webText(job.summary)[lang]}</p>
+                                                <p class="job-summary">{told.summary}</p>
                                                 <ul class="points">
-                                                    {job.points.map((point: Localized) => (
-                                                        <li>{webText(point)[lang]}</li>
+                                                    {told.points.map((point: string) => (
+                                                        <li>{point}</li>
                                                     ))}
                                                 </ul>
                                                 {job.layers !== undefined && <StackPanel lang={lang} layers={job.layers} meta={job.meta ?? []} heading={t.layers} />}
@@ -224,7 +225,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                         const flow: readonly FlowStep[] | undefined = data.cover === undefined ? SIDE_FLOWS[slug] : undefined;
                         const mark: "ros" | "app" = data.category === "ros-package" ? "ros" : "app";
                         return (
-                            <li class="job wide linked">
+                            <li class="job wide side linked">
                                 <div class="frame">
                                     {flow !== undefined ? (
                                         <Thumb seed={slug} mark={mark} diagram>
@@ -446,7 +447,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
         {/* One area a row: where I stand, the work that shows it (each line opens that project), the tools. */}
         <div class="areas">
             {
-                skillGroupsFor(WEB_MODE).map((group: ModeSkillGroup) => {
+                (lang === "ko" ? WEB_SKILLS_KO : skillGroupsFor(WEB_MODE)).map((group: ModeSkillGroup) => {
                     // How AI works in my engineering is under "How I work" (Gemini's plan, jmkang 12-07).
                     return (
                         <section class="area" id={`skills-${group.id}`}>
@@ -632,8 +633,10 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
         color: var(--brand);
     }
 
+    /* A line too long for the column wraps evenly ("로봇·모빌리티의 / 개발과 운영을 잇는"), never leaving one word alone. */
     h1 .line {
         display: block;
+        text-wrap: balance;
     }
 
     @media (max-width: 1200px) {
@@ -646,7 +649,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
         margin-bottom: 20px;
     }
 
-    /* Two lines across the panel; the second, the stack from robot to screen, in the brand colour. */
+    /* Two lines across the panel (STRINGS greeting, broken at its "\n"); the second in the brand colour. */
     h1 {
         margin: 10px 0 0;
         font-size: clamp(26px, 2.6vw, 36px);
@@ -769,6 +772,15 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
         height: 100%;
         min-height: 260px;
         aspect-ratio: 16 / 10;
+    }
+
+    /* A side project's picture is a figure, not a screen: shown whole on the figure's own ground, never cropped. */
+    .job.wide.side .frame :global(.thumb:not(.diagram)) {
+        background: #191919;
+    }
+
+    .job.wide.side .frame :global(.thumb:not(.diagram) img) {
+        object-fit: contain;
     }
 
     /* Stacked until the row is wide enough for a five-step flow beside the words (boxes of about 110px). */
