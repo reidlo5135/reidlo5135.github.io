@@ -114,9 +114,9 @@ sequenceDiagram
 #### GPS → SLAM 좌표 정합
 
 - GPS(Global) 좌표를 SLAM(Local) 좌표로 바꾸는 정합 노드를 개발했음.
-- 기준점 설정, 상대 오차 보정, 시계열 동기화 처리를 넣어 위치 정밀도를 높였음.
+- 지도 아래 변 양 끝점의 경위도로 회전각을, 기준점 두 개로 축별 m/px를 구해 두 좌표계를 맞췄음.
 
-이 차량에 쓴 변환기는 `gps_slam_conversion` 저장소의 `UGV/Foxy/Dev` 브랜치임. `/ublox/fix`를 받아 `/gps_to_slam`을, `/robot_pose`를 받아 `/slam_to_gps`를 발행하고, 여러 점을 한 번에 변환하는 `/gps_slam_converter/conversion` 서비스를 제공함. 이 브랜치에는 차량 현장 설정 `ugv_seongnam_params.yaml`과 그 launch 파일 한 쌍이 있음. 2024-05-27에 커밋했고 `setup.py` 버전은 0.2.1임. 변환 알고리즘과 보정 방법은 이 변환기를 처음 만든 다른 과제의 페이지 [ros-gps-slam-conversion](/projects/ros-gps-slam-conversion/)에 정리했음.
+이 차량에 쓴 변환기는 `gps_slam_conversion` 저장소의 `UGV/Foxy/Dev` 브랜치임. `/ublox/fix`를 받아 `/gps_to_slam`을, `/robot_pose`를 받아 `/slam_to_gps`를 발행하고, 여러 점을 한 번에 변환하는 `/gps_slam_converter/conversion` 서비스를 제공함. 이 브랜치에는 차량 현장의 설정 YAML과 launch 파일 한 쌍이 있음. 2024-05-27에 커밋했고 `setup.py` 버전은 0.2.1임. 변환 알고리즘과 보정 방법은 이 변환기를 처음 만든 다른 과제의 페이지 [ros-gps-slam-conversion](/projects/ros-gps-slam-conversion/)에 정리했음.
 
 #### 자율주행 제어 노드
 

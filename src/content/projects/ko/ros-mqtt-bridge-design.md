@@ -2,7 +2,7 @@
 title: "ros-mqtt-bridge · 설계 · 통신 규약"
 summary: 브리지가 ROS 그래프에서 무엇을 찾아 어떤 규칙으로 MQTT와 연결하는지, MQTT 위로는 무엇이 어떤 형태로 오가는지 정리한 페이지. 탐색 루프, 방향별 바인딩 규칙, 토픽 템플릿, 직렬화, 서비스 봉투, 바인딩 수명, 파라미터, 클래스 구조, DFD, 오류 처리를 다룸.
 period: 2026-04
-role: 단독 설계·구현 (탐색·바인딩 규칙·MQTT 통신 규약)
+role: 단독 설계 후 구현 (탐색·바인딩 규칙·MQTT 통신 규약)
 kind: personal
 stack: [ROS 2 Humble, Python, rclpy, rclpy.serialization, rosidl_runtime_py, paho-mqtt, MQTT 3.1.1, JSON, base64, ament_python]
 order: 901

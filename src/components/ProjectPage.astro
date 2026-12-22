@@ -232,8 +232,16 @@ checkSections(project.id, headings);
         color: var(--brand);
     }
 
+    /* A run with no place to break (names joined by dots, a long identifier) breaks at the edge; a diagram's source, there
+       until it is drawn, and any code block scroll in their own box: nothing pushes a phone's page sideways. */
     .body {
         margin-top: 40px;
+        overflow-wrap: break-word;
+    }
+
+    .body :global(pre) {
+        max-width: 100%;
+        overflow-x: auto;
     }
 
     /* Lines of text stop at a readable length on a wide screen; pictures, clips and diagrams keep the full width. */

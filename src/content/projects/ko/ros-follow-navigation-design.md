@@ -2,7 +2,7 @@
 title: "ros-follow-navigation · 설계 · 알고리즘"
 summary: "LaserScan 하나로 물체를 선택해 추종하는 ROS 2 스택의 내부 구조. 노드·인터페이스 구성, 클러스터링과 다중 물체 추적, 대상 잠금·재획득, 추종 제어와 안전 구역을 코드의 수식과 기본값 그대로 정리했음."
 period: 2026-07
-role: 단독 설계·구현 (노드 구성·인터페이스·추적·제어 알고리즘)
+role: 단독 설계 후 구현 (노드 구성·인터페이스·추적·제어 알고리즘)
 kind: personal
 stack: [ROS 2 Humble, C++17, rclcpp, rclcpp_action, rosidl, ament_cmake, sensor_msgs, visualization_msgs, GoogleTest, Qt6 Widgets]
 order: 401

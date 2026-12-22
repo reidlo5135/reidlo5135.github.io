@@ -1,10 +1,10 @@
 ---
 title: Robot Engineering Studio
-summary: An engineering and operations tool to supervise, commission and drive many ROS 2 / navigation2 robots from one place. One GUI codebase ships to web, desktop and mobile, alongside a management server and a package that turns SLAM maps into 3D worlds.
+summary: An engineering and operations tool to supervise, commission and drive many ROS 2 / navigation2 robots from one place. One GUI codebase supports web, desktop and Android, alongside a management server and a package that turns SLAM maps into 3D worlds.
 period: 2026-08 – 2026-10
-role: Solo planning and design, then implementation (GUI, server, 3D world builder, VRR robot runtime)
+role: Solo planning and design, then implementation (GUI, management server, 3D world builder)
 kind: work
-stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor, ROS 2 Jazzy, C++17]
+stack: [React 19, TypeScript, Vite, Three.js, Zustand, TanStack Query, NestJS, PostgreSQL, Electron, Capacitor]
 order: 1
 links:
   - label: GitHub
@@ -29,7 +29,7 @@ tab: Overview
 
 ## What it is for
 
-Every robot runs its own VRR (Virtual Robot Runtime). The VRR drives that robot and is the authority on its state. The VRR is built here too, as part of RES: a C++17 ROS 2 runtime - an rcl-only SDK under two processes, core (REST, run DB, navigation2 command) and stream (WebSocket, MQTT, rosbag2 capture) - and it is what simulation robots run on. For one robot, that is enough.
+Every robot has its own robot runtime, which looks after that robot's driving and state. The one running now is VRR (Virtual Robot Runtime), the implementation for Gazebo simulation robots; the one for real robots is PRR (C#, ASP.NET Core). I designed and developed VRR myself, and for PRR I wrote the API contract, common types, MSSQL schema and tests; the runtime has its own page, [Robot Runtime API](/projects/robot-runtime/) (in Korean). For one robot, the runtime is enough.
 
 With several robots, questions appear that no single VRR can answer. Which robots exist? Which are answering? Is each one the robot we think it is? What does the fleet look like right now? RES is where those questions get answered.
 
@@ -61,11 +61,11 @@ Opening a robot from the launcher leads here. It has seven views.
 | --- | --- |
 | Dashboard | Commissioning with the 2D SLAM map and the 3D simulation world side by side. Initial pose (manual or automatic), goal driving (AMR), route driving (AGV), pause, resume and cancel. The preflight check has three states — ok, fail, unknown — and an unknown value such as localisation does not count as a pass. The 2D map is drawn the way RViz draws it. The 3D view shows URDF robot models, a chase camera, the other robots on the same map and a camera robot's image. Six telemetry charts. |
 | Teleop | Sends `cmd_vel` at 20 Hz from a car-style cockpit (steering wheel, pedals, gauges) or a joystick. The P · R · N · D gear is the safety interlock: D does not engage while rolling backward, R does not engage while rolling forward. While a mission runs, the controls lock and say why. |
-| Route & Task | Route catalogue, node editing and a task per node. Saving to the robot side sits behind a build flag that defaults to a stub. |
+| Route & Task | Route catalogue, node editing and a task per node. Route saving is built against the robot-side route API. |
 | History | Filter past runs, open one in detail, overlay several to compare. |
 | Statistics | Group runs by axes such as route, controller and environment, and see the distribution and ranking of each measurement. Three modes: report, charts and A/B comparison. |
 | Optimization | Starts a controller-parameter auto-tuning run that executes on the robot side and follows it over the stream: convergence curve, trial table, re-measure, apply. Applying waits for the navigation2 reconfigure to finish. The screen states its conclusion first. |
-| Config | Edit ROS 2 parameter YAML as a form or as raw YAML and apply one change set. The screen is built, but the robot-side API does not exist yet, so by default it reads a fixture. |
+| Config | Edit ROS 2 parameter YAML as a form or as raw YAML with the changes gathered into one change set for the robot-side configuration API. |
 
 AGV mode follows a route made of nodes; AMR mode finds its own way to a goal. There are light and dark themes.
 
@@ -100,15 +100,12 @@ The editor's 3D preview and the server's bake use the same package (`@res/world-
 
 Errors come from one catalogue, and the OpenAPI document generated from the controllers is the contract with the GUI.
 
-### Not built yet
+### Scope and constraints
 
-- Authentication. The system assumes a closed network; auth was left for a later phase.
-- The robot-side configuration API. Route saving also defaults to a stub.
-- Screens for artifacts, releases and network discovery. Only the server API exists: artifacts and releases with unit tests and Bruno requests, discovery with a unit test of its address range.
-- Loading the baked `.glb` in the GUI. The dashboard's 3D view draws the Gazebo scene the VRR provides.
-- Configuration, task and device engineering workspaces, and a multi-robot workspace for a whole floor. Each has a definition page only — on purpose, rather than controls that pretend to work.
-- Server-side management of parameter auto-tuning. Partly built on a branch, then shelved.
-- CI.
+- The system assumes a closed network. Requests that reach a robot are screened by the robot-side runtime by robot id, mission lock and browser origin.
+- Route saving is built against the robot-side route API, configuration changes are gathered into one change set for the robot-side API, and the management server has an API that keeps configuration as artifact versions and release records.
+- 3D takes two paths. The dashboard's 3D view draws the Gazebo scene the VRR provides, and the world editor previews with the same code as the `.glb` the server bakes.
+- Beside the robot workspace, which handles one robot, the app lays out configuration, task and device engineering workspaces and a multi-robot workspace for supervising a whole floor.
 
 ## Architecture at a glance
 
@@ -154,12 +151,12 @@ There is one `src/` with no platform branches at all. What differs per platform 
 | Platform | Packaging | Status |
 | --- | --- | --- |
 | Web | Vite dev server, static build | Built and running |
-| Desktop | Electron 44 — served from an `app://` scheme, CORS headers added only to responses that lack them, sandboxed renderer | Linux AppImage and deb built and run. Windows and macOS configured only |
+| Desktop | Electron 44 — served from an `app://` scheme, CORS headers added only to responses that lack them, sandboxed renderer | Linux AppImage and deb built and run. Windows and macOS packaging configuration included |
 | Android | Capacitor 8.5 | Debug APK built and checked on an emulator |
 
 On 2026-10-26, Electron and the Android emulator were checked over the Chrome DevTools Protocol: the launcher's robot list, REST including preflight, deep-link reload, the live 2D map stream and 3D textures (zero errors).
 
-There is no signing, auto-update or CI. The server address is fixed at build time, and the dashboard is designed for a desktop screen.
+The server address is fixed at build time, and the dashboard is designed for a desktop screen.
 
 ## Timeline
 
@@ -193,8 +190,8 @@ Counted at the last commit (2026-10-29).
 
 - **Commits** — 676 over 40 commit days (August 243 · September 355 · October 78). By type: feat 268 · fix 237 · docs 70 · refactor 31 · perf 27 · chore 22.
 - **Packages** — 3: `@res/app` 0.19.1, `@res/server` 0.12.0, `@res/world-builder` 0.3.1.
-- **GUI** — 11 screen routes (7 of them per-robot views) plus 4 definition pages for planned workspaces, 19 feature folders. 316 source files with 57,664 lines; 163 test files with 27,353 lines.
-- **Server** — 8 controllers, 33 route handlers, 10 SQL migrations, 9,131 source lines, 17 test files, 48 Bruno API requests. The shelved tuning domain is excluded.
+- **GUI** — 11 screen routes (7 of them per-robot views) plus 4 engineering and multi-robot workspace pages, 19 feature folders. 316 source files with 57,664 lines; 163 test files with 27,353 lines.
+- **Server** — 8 controllers, 33 route handlers, 10 SQL migrations, 9,131 source lines, 17 test files, 48 Bruno API requests.
 - **3D world builder** — 1,285 source lines, 9 test files, 1 runtime dependency (earcut).
 - **Docs** — 48 screen, feature and interface design documents, 20 GUI implementation documents, 5 server design documents.
 

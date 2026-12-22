@@ -1,8 +1,8 @@
 // The public site's own words where they differ from the shared data (V34-WEB1, 2026-12-15): the AI workflow in two
 // flows, the deployment and development environment, and a few corrected lines. The decks and the résumé read
 // src/profile.ts, src/modes.ts and src/testing.ts too, so their lines stay as they are there and the site swaps them
-// here (webText) - nothing printed changes with the site. Korean only for the new parts: the English pages keep their
-// former sections (no new English copy in this round).
+// here (webText) - nothing printed changes with the site. The cards, their order and the skills are in both languages
+// (English 2026-12-23); the About sentences, the AI flows and the deployment section are Korean only.
 //
 // The flows follow the submitted portfolio's AI page (roles, groups, badges, the four build sessions) in the site's
 // own HTML and CSS. The logos are local files under public/icons/ai/ (no CDN): OpenAI, Gemini, Claude and Codex are
@@ -241,8 +241,7 @@ const PRR_STORE: string = "MSSQL 8테이블 DDL·TVP 1종·Stored Procedure 4종
 /**
  * Lines the site says in its own words, by the shared line's Korean text: PRR's API tests as above and its database as
  * PRR_STORE, the C# · MSSQL part of the hero told as PRR's API contract, schema, TVP and procedures written and tested (not
- * a server run in production), and the runtimes under their Korean names first. English stays as it was, but for
- * the C++ SDK's test line (PO 12-22). A line that is no longer in the shared data stops the
+ * a server run in production), and the runtimes under their Korean names first. English says the same scope. A line that is no longer in the shared data stops the
  * build (below), so a fix never silently falls away.
  */
 const WEB_LINES: ReadonlyMap<string, Localized> = new Map<string, Localized>([
@@ -257,7 +256,7 @@ const WEB_LINES: ReadonlyMap<string, Localized> = new Map<string, Localized>([
         "React·TypeScript·Three.js 실시간 2D/3D 화면, NestJS·PostgreSQL과 C# .NET 9·ASP.NET Core·MSSQL API 서버, C++17·ROS 2 로봇 런타임, 차량 운행 데이터 ETL을 설계·개발합니다.",
         {
             ko: "React·TypeScript·Three.js 기반 실시간 2D/3D 화면과 NestJS·PostgreSQL API 서버, C++17·ROS 2 로봇 런타임과 운행 데이터 ETL을 개발합니다. C#·ASP.NET Core에서는 API 계약·공통 타입과 MSSQL 스키마·TVP·Stored Procedure를 작성하고 시험으로 검증했습니다.",
-            en: "I design and build real-time 2D and 3D screens in React, TypeScript and Three.js, API servers in NestJS and PostgreSQL, a C++17 and ROS 2 robot runtime and an ETL for vehicle trip data; for the C# and ASP.NET Core real-robot control server I wrote the API contract, common types and tests and designed the MSSQL record path.",
+            en: "I design and build real-time 2D and 3D screens in React, TypeScript and Three.js, API servers in NestJS and PostgreSQL, a C++17 and ROS 2 robot runtime and an ETL for vehicle trip data; in C# and ASP.NET Core I wrote the API contract, common types, an MSSQL schema, a TVP and stored procedures, and verified them with tests.",
         },
     ],
     [
@@ -278,14 +277,42 @@ const WEB_LINES: ReadonlyMap<string, Localized> = new Map<string, Localized>([
         "로봇 런타임의 실물 로봇 서버 PRR(C# · ASP.NET Core · MSSQL): 명세·공통 타입·계약 시험 103건 및 MSSQL 기록 경로 설계",
         {
             ko: `실물 로봇 제어 서버 PRR(C# · ASP.NET Core · MSSQL): API 명세·공통 타입 기준 수립과 시험 103건 작성·실행, ${PRR_STORE}`,
-            en: `PRR, the real-robot control server (C#, ASP.NET Core): the API spec, common types and ${PRR_TESTS.en} written; the MSSQL record path designed`,
+            en: `PRR, the real-robot control server (C#, ASP.NET Core, MSSQL): the API spec and common types set, 103 tests written and run; 8 MSSQL tables (DDL), one TVP and four stored procedures written, and 21 stored-procedure tests run`,
         },
     ],
     [
         "응답 구조·오류 응답·스트림 이름을 공통 타입으로 정의, 시험 103건 중 93건이 JSON 계약 검증",
         {
             ko: `응답 구조·오류 응답·스트림 이름을 공통 타입으로 정의, API ${PRR_TESTS.ko} · MSSQL Stored Procedure 시험 21건 작성·실행`,
-            en: `Response shapes, the error catalog and the stream names fixed as contract types; ${PRR_TESTS.en}`,
+            en: `Response shapes, error replies and stream names defined as common types; ${PRR_TESTS.en} for the API and 21 tests for the MSSQL stored procedures, written and run`,
+        },
+    ],
+    [
+        "전기차 유통사로서 K사 현금·의약품 수송 차량의 노후 교체와 운영 효율화 사업에 참여하면서, K사 운행 데이터로 차량 효율성 분석 시스템을 개발하고, 이를 기반으로 C사 AI 배차·경로 최적화 엔진과의 데이터 연동(엑셀 → JSON ETL, API 연동 설계)을 C사와 함께 수행.",
+        {
+            ko: "전기차 유통사로서 K사 현금·의약품 수송 차량의 노후 교체와 운영 효율화 사업에 참여하면서, K사 운행 데이터로 차량 효율성 분석 시스템을 개발하고, 이를 기반으로 C사 AI 배차·경로 최적화 엔진과의 데이터 연동(엑셀 → JSON ETL, API 연동 설계)을 C사와 함께 수행.",
+            en: "The company, an EV distributor, joined client K's project to replace its ageing cash and medicine transport fleet and run it more efficiently. I built the fleet efficiency analysis system on K's trip data and, on top of it, worked with partner C on the data link to C's AI dispatch and route-optimization engine (Excel → JSON ETL, API link design).",
+        },
+    ],
+    [
+        "K사 수송 차량 운행 데이터를 엑셀 → JSON ETL로 C사 AI 배차·경로 최적화 엔진에 연동하고, API 연동을 설계한 K사 ↔ 모빌리티네트웍스 ↔ C사 3사 협업 개발.",
+        {
+            ko: "K사 수송 차량 운행 데이터를 엑셀 → JSON ETL로 C사 AI 배차·경로 최적화 엔진에 연동하고, API 연동을 설계한 K사 ↔ 모빌리티네트웍스 ↔ C사 3사 협업 개발.",
+            en: "Three-company development by client K, Mobility Networks and partner C: an Excel → JSON ETL links K's fleet trip data to C's AI dispatch and route-optimization engine, and an API link was designed.",
+        },
+    ],
+    [
+        "1차 연동: K사 운행 DB에서 추출한 차량 GPS 좌표·임무 시작/종료 시각 등 운행 기록 엑셀을 C사 AI 배차·경로 최적화 엔진 입력 규격의 JSON으로 변환하는 Python ETL 개발",
+        {
+            ko: "1차 연동: K사 운행 DB에서 추출한 차량 GPS 좌표·임무 시작/종료 시각 등 운행 기록 엑셀을 C사 AI 배차·경로 최적화 엔진 입력 규격의 JSON으로 변환하는 Python ETL 개발",
+            en: "Phase 1: a Python ETL that turns Excel trip records extracted from K's trip database, such as vehicle GPS positions and mission start and end times, into JSON in the input format of C's AI dispatch and route-optimization engine",
+        },
+    ],
+    [
+        "고객사 운행 데이터를 협력사 AI 배차 엔진·FMS로 잇는 3사 연동 — 엑셀 → JSON ETL, API 연동 설계",
+        {
+            ko: "고객사 운행 데이터를 협력사 AI 배차 엔진·FMS로 잇는 3사 연동 — 엑셀 → JSON ETL, API 연동 설계",
+            en: "A three-company link from a client's trip data to a partner's AI dispatch engine and FMS: an Excel → JSON ETL, and an API link designed",
         },
     ],
 ]);
@@ -303,6 +330,7 @@ export const WEB_KOREAN_NAMES: Readonly<Record<string, string>> = {
 // Every swapped line must still be in the shared data: the hero summary, a career card, a skill line or a test line.
 const shared: readonly Localized[] = [
     ...MODE_OVERRIDES.default.summary,
+    ...CAREER.map((career) => career.summary),
     ...CAREER.flatMap((career) => career.projects.flatMap((project) => [project.summary, ...project.points])),
     ...SKILL_GROUPS.flatMap((group) => group.evidence.map((line) => line.text)),
     ...TESTING_LAYERS.flatMap((layer) => layer.items.map((item) => item.text)),
@@ -323,7 +351,7 @@ export const webLine = (text: string, lang: "ko" | "en"): string => byText.get(`
 /**
  * The Korean home page's career cards in the site's own words (WEB-SYNC-V352, 12-22), by the project's slug: the submitted
  * résumé's and portfolio's confirmed lines (v3.5.2), public projects only. A card with none here keeps the shared lines
- * (src/profile.ts), and so do the English page and the decks. The figures are the project pages' own: RES's map switch
+ * (src/profile.ts), and so do the decks; WEB_CARDS_EN below holds the English page's cards. The figures are the project pages' own: RES's map switch
  * (2026-08-19) and DOM nodes (res-client.md), one 1006×1674 grid's frame (robot-runtime.md), six robots at a median RTF of
  * 1.009, PRR's reply codes, its 103 API tests and the 21 procedure tests, each told apart.
  */
@@ -390,23 +418,108 @@ const WEB_CARDS: Readonly<Record<string, WebCard>> = {
             "실내 시험용 MQTT 관제 인터페이스·메시지 규격 정의, Docker 기반 통합 실행 환경 구축과 단계별 예외 처리·로깅 정리",
         ],
     },
+    "wavem-ugv": {
+        points: [
+            "센서·위치 데이터를 태블릿 관제로 전송하고 작업 명령과 수동 조작을 ROS 2 명령으로 변환하는 MQTT 브리징 구현",
+            "지도 하단 양 끝점의 경위도로 회전각을, 기준점 2개로 축별 m/px를 구하는 GPS → SLAM 좌표 정합 노드 개발",
+            "launch 자동화와 파라미터 체계화로 개발·시험·실차 실행 환경을 일원화",
+        ],
+    },
+};
+/** The same cards on the English home page, line by line with WEB_CARDS: the same slugs, and as many points on each. */
+const WEB_CARDS_EN: Readonly<Record<string, WebCard>> = {
+    res: {
+        summary:
+            "A robot engineering and operations tool that joins checking a robot's state, looking up its run history and replaying a stretch of a run in one flow. Planned and designed alone, then built; one React codebase serves the web, Electron and Android.",
+        points: [
+            "Planned and designed alone: a specification system that ties screens, features, interfaces, states and exceptions into one ID scheme",
+            "Built the robot launcher, a 2D map and 3D world dashboard, teleoperation whose P·R·N·D gear doubles as the safety lock, run history and statistics screens, and the NestJS and PostgreSQL management server",
+            "Stream updates batched every 50 ms: switching between map screens went from 5.2 s to about 0.25 s; fixing the 3D canvas clean-up path took leftover DOM nodes from 1,408 to 0",
+            "Some 1,600 automated GUI tests written (Vitest, Testing Library)",
+        ],
+    },
+    "robot-runtime": {
+        summary:
+            "A robot control server, one per robot, that opens a ROS 2 robot over REST, WebSocket and MQTT. VRR, the virtual-robot control server, is built on C++17; PRR, the real-robot control server, on C# and ASP.NET Core.",
+        points: [
+            "VRR: drive commands and run logging (core) and streaming (stream) split into two processes; 93 REST endpoints and 23 streams designed and built, 127 GoogleTest tests written",
+            "VRR: one map grid (1006×1674) compressed with deflate, 3.63 → 0.16 MB, server encoding 54.1 → 4.4 ms",
+            "VRR: isolated as one robot = one container = one Gazebo world, with six simulated robots driving at once on one server (median RTF 1.009) · layout, networking and deployment by the team's DevOps",
+            "PRR: the real-robot side of the same API as VRR. Reply contract written for the drive enable, disable and fault-reset commands (accepted 200, refused 409, timed out 504, no device 503); 103 tests written and run (93 on the JSON contract, 10 on structure and integration boundaries)",
+            "PRR: 8 MSSQL tables, one TVP and four stored procedures written for run records, with 21 tests run on a temporary database; CAN, RS485 and remote I/O kept behind separate device boundaries in the C++ HAL",
+        ],
+    },
+    "ros-rcs": {
+        summary:
+            "A 3D robot operations console with the map, sensors, path, robot status and remote commands on one screen. It connects straight to the MQTT broker over WebSocket, and its AI tab takes driving orders in natural language.",
+        points: [
+            "AI tab: a natural-language order → an external chat server (local LLM) → a navigate_to_poses MCP tool call drives four waypoints; the console shows the order, the result and the drive's progress on one timeline",
+            "Found and fixed why desks appeared doubled on the 3D map: compared the rendered screen with the real wall coordinates laid over it, and rebuilt the mesh when the grid changes",
+            "Designed the operator screen not to depend on ROS: MQTT.js in the browser talks to the broker directly",
+            "Waypoint driving, cancel, initial pose and a virtual joystick; one React codebase shared by the web and Electron",
+        ],
+    },
+    "ros-amr-navigation": {
+        summary:
+            "A ROS 2 Humble navigation stack that, instead of configuring navigation2, has its own costmap, global and local planning, behavior-tree (BT) navigator, recovery and motion control in C++17.",
+        points: [
+            "17 packages, designed alone and then built, that divide planning, behavior, recovery and motion control along ROS 2 interfaces; SLAM and localization are left to slam_toolbox",
+            "16 actions, services and messages of its own, with action names and the result and feedback formats designed to stay compatible with navigation2",
+            "Recovery waits, backs up, then spins, and the goal is stopped at four recoveries; 28 GoogleTest tests (9 on unknown-goal driving, 19 on space segmentation)",
+            "A Qt 6 operations app, an MQTT robot API, and a command processor that reads chat commands by rules and turns them into drives (the local LLM only answers with guidance and never runs a command)",
+        ],
+    },
+    "mn-transport-analysis": {
+        summary:
+            "An analysis system that cleans client K's transport fleet trip database (MSSQL) with a Python and Pandas ETL and automatically produces three efficiency metrics, OEE, CTE and FEE, and their reports.",
+        points: [
+            "An ETL that cleans trip records, such as vehicle GPS positions and mission start and end times, into standard data (JSON/JSONL) for repeated analysis, with data validation rules at each stage",
+            "OEE (overall equipment effectiveness), CTE (cycle time efficiency) and FEE (financial efficiency) calculations and automated reports, so repeated analysis is reproducible",
+        ],
+    },
+    "ros-vehicle-control": {
+        summary:
+            "A golf cart system in ROS 2 on a Raspberry Pi that joins SocketCAN vehicle control, UART sensor input, and autonomous and follow-me driving. Carried through to driving trials with the real cart on a golf course.",
+    },
+    "wavem-delivery-trial": {
+        points: [
+            "An integrated controller that turns commands from an external TCP/IP control server into ROS 2 tasks and manages their order and state transitions",
+            "A control web app on React and the Naver Maps SDK that shows the vehicle's GPS position and job status live, replacing a test routine built around Ubuntu scripts with a simpler web screen",
+            "An MQTT control interface and message format defined for indoor tests, a Docker-based run environment for the whole system, and error handling and logging put in order at each stage",
+        ],
+    },
+    "wavem-ugv": {
+        points: [
+            "MQTT bridging that sends sensor and position data to the tablet and turns work orders and manual control into ROS 2 commands",
+            "A GPS → SLAM alignment node that takes the rotation angle from the two ends of the map's bottom edge and metres per pixel for each axis from two reference points",
+            "Launch automation and parameter management keeping development, test and vehicle environments the same",
+        ],
+    },
 };
 const careerSlugs: ReadonlySet<string | undefined> = new Set(CAREER.flatMap((career) => career.projects.map((project) => project.slug)));
-for (const slug of [...Object.keys(WEB_CARDS), ...Object.keys(WEB_KOREAN_NAMES)]) {
+for (const slug of [...Object.keys(WEB_CARDS), ...Object.keys(WEB_CARDS_EN), ...Object.keys(WEB_KOREAN_NAMES)]) {
     if (!careerSlugs.has(slug)) throw new Error(`web-sync: no career project "${slug}" for its card - update src/web-sync.ts`);
+}
+
+// The English cards tell what the Korean ones tell: the same slugs, and as many points on each.
+for (const slug of new Set([...Object.keys(WEB_CARDS), ...Object.keys(WEB_CARDS_EN)])) {
+    const [korean, english] = [WEB_CARDS[slug], WEB_CARDS_EN[slug]];
+    if (korean?.points?.length !== english?.points?.length || (korean?.summary === undefined) !== (english?.summary === undefined)) {
+        throw new Error(`web-sync: the Korean and English cards of "${slug}" do not match - update src/web-sync.ts`);
+    }
 }
 
 /** A career card's summary and points as the site shows them in a language. */
 export function webCard(job: CareerProject, lang: "ko" | "en"): { readonly summary: string; readonly points: readonly string[] } {
-    const own: WebCard | undefined = lang === "ko" && job.slug !== undefined ? WEB_CARDS[job.slug] : undefined;
+    const own: WebCard | undefined = job.slug !== undefined ? (lang === "ko" ? WEB_CARDS : WEB_CARDS_EN)[job.slug] : undefined;
     return { summary: own?.summary ?? webText(job.summary)[lang], points: own?.points ?? job.points.map((point: Localized): string => webText(point)[lang]) };
 }
 
-/** The Korean cards' order where it differs from the shared one: the trip data cleaned and measured, then linked to the dispatch engine. */
+/** The cards' order where it differs from the shared one: the trip data cleaned and measured, then linked to the dispatch engine. */
 const WEB_JOB_ORDER: readonly string[] = ["mn-transport-analysis", "mn-fms-dispatch"];
-export function webJobs(jobs: readonly CareerProject[], lang: "ko" | "en"): readonly CareerProject[] {
+export function webJobs(jobs: readonly CareerProject[]): readonly CareerProject[] {
     const at = (job: CareerProject): number => WEB_JOB_ORDER.indexOf(job.slug ?? "");
-    if (lang !== "ko" || !jobs.every((job: CareerProject): boolean => at(job) !== -1)) return jobs;
+    if (!jobs.every((job: CareerProject): boolean => at(job) !== -1)) return jobs;
     return [...jobs].sort((a: CareerProject, b: CareerProject): number => at(a) - at(b));
 }
 
@@ -421,7 +534,7 @@ export function webSide<T>(items: readonly T[], slugOf: (item: T) => string): T[
 }
 
 /**
- * The Korean page's skills (WEB-SYNC-V352): the submitted portfolio's areas, robotics first. The coding assistants are told
+ * The site's skills (WEB-SYNC-V352, English 12-23): the submitted portfolio's areas, robotics first. The coding assistants are told
  * in the AI section alone, and the JVM work stays on its own project's page. The lines that show an area are the shared
  * ones, less those that name either; k3s is told with whose part is whose.
  */
@@ -434,6 +547,19 @@ const evidenceOf = (area: SkillArea, without: readonly string[] = []): readonly 
     if (lines === undefined) throw new Error(`web-sync: no skill area "${area}" in src/profile.ts SKILL_GROUPS`);
     return lines.filter((line: SkillEvidence): boolean => line.slug === undefined || !without.includes(line.slug));
 };
+/** The shared stacks' "Kubernetes" as the site tells it (PO 12-23): k3s, laid out and deployed by the team's DevOps. */
+const WEB_STACK: ReadonlyMap<string, { readonly label: Localized; readonly icon: SkillIcon }> = new Map([
+    ["Kubernetes", { label: { ko: "k3s (배포는 팀 DevOps)", en: "k3s (deployed by the DevOps team)" }, icon: logo("k3s") }],
+]);
+const shownStacks: ReadonlySet<unknown> = new Set(CAREER.flatMap((career) => career.projects.flatMap((project) => [...project.stack, ...(project.layers ?? []).flatMap((layer) => layer.items)])));
+for (const item of WEB_STACK.keys()) {
+    if (!shownStacks.has(item)) throw new Error(`web-sync: no career card has "${item}" in its stack - update src/web-sync.ts`);
+}
+/** A stack item's name and logo on the site's cards. */
+export const webStack = (item: string, lang: "ko" | "en"): { readonly label: string; readonly icon: SkillIcon } => {
+    const own = WEB_STACK.get(item);
+    return own === undefined ? { label: item, icon: stackIcon(item) } : { label: own.label[lang], icon: own.icon };
+};
 const ko = (text: string): Localized => ({ ko: text, en: "" });
 const area = (id: SkillArea, title: string, level: string, evidence: readonly SkillEvidence[], items: readonly (readonly [string, SkillIcon])[], strong: readonly string[]): ModeSkillGroup => ({
     id,
@@ -442,7 +568,7 @@ const area = (id: SkillArea, title: string, level: string, evidence: readonly Sk
     evidence,
     items: items.map(([label, icon]) => ({ label, icon, emphasized: strong.includes(label) })),
 });
-export const WEB_SKILLS_KO: readonly ModeSkillGroup[] = [
+const WEB_SKILLS_KO: readonly ModeSkillGroup[] = [
     area(
         "robotics",
         "Systems & Robotics",
@@ -511,7 +637,99 @@ export const WEB_SKILLS_KO: readonly ModeSkillGroup[] = [
         [],
     ),
 ];
-for (const group of WEB_SKILLS_KO) {
-    const told: string = [group.level.ko, ...group.evidence.map((line: SkillEvidence): string => webText(line.text).ko), ...group.items.map((item) => item.label)].join(" ");
-    if (/Claude|Codex|Copilot|Spring|Kotlin|JNI/.test(told)) throw new Error(`web-sync: the skills area "${group.title}" names a coding assistant or the JVM work`);
+const en = (text: string): Localized => ({ ko: "", en: text });
+/** The same areas on the English page, in the order of WEB_SKILLS_KO: `area` takes a Korean level, so the English one is set over it. */
+const WEB_SKILLS_EN: readonly ModeSkillGroup[] = [
+    {
+        ...area(
+            "robotics",
+            "Systems & Robotics",
+            "",
+            evidenceOf("robotics"),
+            [
+                ["ROS 2", stackIcon("ROS 2")],
+                ["Nav2", word("NAV")],
+                ["Gazebo", word("GZ")],
+                ["SLAM", word("SLAM")],
+                ["C++17", stackIcon("C++17")],
+                ["Python", stackIcon("Python")],
+                ["Linux", tile("linux")],
+                ["Raspberry Pi", tile("raspberrypi")],
+                ["CAN", word("CAN")],
+                ["UART", word("UART")],
+            ],
+            ["ROS 2", "C++17"],
+        ),
+        level: en(
+            "Over three years of ROS 2 robot software on real vehicles and in simulation. Designed a navigation stack alone from scratch and built it; responsible for vehicle and sensor interfaces and for links to fleet control.",
+        ),
+    },
+    {
+        ...area(
+            "backend",
+            "Backend & Data",
+            "",
+            evidenceOf("backend", ["pictomaker"]),
+            [
+                ["REST API", word("REST")],
+                ["MQTT", stackIcon("MQTT")],
+                ["WebSocket", word("WS")],
+                ["NestJS", stackIcon("NestJS")],
+                ["PostgreSQL", stackIcon("PostgreSQL")],
+                ["MSSQL", stackIcon("MSSQL")],
+                ["Pandas", stackIcon("Pandas")],
+            ],
+            ["NestJS", "PostgreSQL", "MSSQL"],
+        ),
+        level: en("Servers that manage robot data, from the domain model and API design through implementation, and pipelines that load and validate trip data."),
+    },
+    {
+        ...area(
+            "frontend",
+            "Frontend & 3D",
+            "",
+            evidenceOf("frontend"),
+            [
+                ["TypeScript", stackIcon("TypeScript")],
+                ["React", stackIcon("React")],
+                ["Three.js", stackIcon("Three.js")],
+                ["Electron", stackIcon("Electron")],
+            ],
+            ["TypeScript", "React", "Three.js"],
+        ),
+        level: en("Fleet dashboards, teleoperation and engineering tools for operators and engineers, built in React and Three.js."),
+    },
+    {
+        ...area(
+            "ai",
+            "Infra & LLM",
+            "",
+            [
+                { text: en("VRR, the virtual-robot control server: its server, runtime image and builds · k3s layout, networking and cluster deployment by the team's DevOps"), slug: "robot-runtime" },
+                { text: en("A Docker-based run environment for the whole system in the delivery vehicle trial"), slug: "wavem-delivery-trial" },
+                { text: en("RCS AI tab: a local LLM (Ollama) on an external chat server reads a natural-language order and sends the robot a drive goal through an MCP tool call"), slug: "ros-rcs" },
+                ...evidenceOf("ai", ["ros-rcs", "res"]),
+            ],
+            [
+                ["Docker", stackIcon("Docker")],
+                ["k3s (deployed by the DevOps team)", logo("k3s")],
+                ["Git", tile("git")],
+                ["MCP", stackIcon("MCP")],
+                ["Ollama", stackIcon("Ollama")],
+            ],
+            [],
+        ),
+        level: en("Sets up products' run environments in containers, and connects local LLMs and MCP tool calls to robot features."),
+    },
+];
+/** The skills in a language: the same areas in the same order. */
+export const webSkills = (lang: "ko" | "en"): readonly ModeSkillGroup[] => (lang === "ko" ? WEB_SKILLS_KO : WEB_SKILLS_EN);
+if (WEB_SKILLS_KO.map((group) => group.id).join() !== WEB_SKILLS_EN.map((group) => group.id).join()) {
+    throw new Error("web-sync: the Korean and English skills do not show the same areas");
+}
+for (const lang of ["ko", "en"] as const) {
+    for (const group of webSkills(lang)) {
+        const told: string = [group.level[lang], ...group.evidence.map((line: SkillEvidence): string => webText(line.text)[lang]), ...group.items.map((item) => item.label)].join(" ");
+        if (/Claude|Codex|Copilot|Spring|Kotlin|JNI/.test(told)) throw new Error(`web-sync: the ${lang} skills area "${group.title}" names a coding assistant or the JVM work`);
+    }
 }

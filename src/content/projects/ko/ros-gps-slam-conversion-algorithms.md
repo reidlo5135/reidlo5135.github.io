@@ -2,7 +2,7 @@
 title: "ros-gps-slam-conversion · 좌표 변환 알고리즘"
 summary: SLAM 지도의 미터·픽셀과 경위도를 오가는 수식을 코드 그대로 정리한 페이지. 기준점 두 개로 지도의 회전각·축척·경위도 범위를 구하는 보정, 양방향 변환, 가상 좌표로 계산한 예를 담았음.
 period: 2023-10 ~ 2024-05
-role: 설계·구현 (변환 알고리즘 전부). 현장 보정과 릴리스 정리는 동료
+role: 설계·구현 (변환 알고리즘 전부). 현장 값 조정과 릴리스 정리는 동료
 kind: work
 stack: [Python 3.8, ROS 2 Foxy, rclpy, Python math, sensor_msgs/NavSatFix, geometry_msgs/Pose, Great-circle bearing, Spherical law of cosines, Haversine]
 order: 802

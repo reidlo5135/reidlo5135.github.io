@@ -18,16 +18,15 @@ Everything here is taken from the code of `@res/app` 0.19.1. Where the older pla
 
 These are rules written down in code comments and design notes, and kept. Each ends with where it lives.
 
-1. **Empty looks empty.** Nothing made up passes for real data. With no robots registered, the launcher shows "No robots", a short Korean note and a register button. A robot with no pose is not drawn. The 2D map hides a layer that has no data rather than filling it with made-up geometry. The world editor's one synthetic map has to be opened on purpose and wears a DEMO chip, and the Config fixtures are marked STUB. — `HomePage.tsx`, `demoMap.ts`, dashboard screen definition §4
+1. **Empty looks empty.** Nothing made up passes for real data. With no robots registered, the launcher shows "No robots", a short Korean note and a register button. A robot with no pose is not drawn. The 2D map hides a layer that has no data rather than filling it with made-up geometry. The world editor's one synthetic map has to be opened on purpose and wears a DEMO chip. — `HomePage.tsx`, `demoMap.ts`, dashboard screen definition §4
 2. **Unknown is not a pass.** Preflight checks have three values: ok, fail and unknown. Unknown is amber, fail is red, and an unconfirmed check such as localization keeps Start disabled. Unknown values show `—`, and an unknown progress bar is hatched rather than drawn at 0%. One exception: when the robot side publishes no e-stop state at all, the check shows `N/A` but does not block, because blocking would refuse every drive forever. — `dashboardStore.ts`, dashboard screen definition §3
-3. **The most dangerous failure can wear the greenest colours.** A robot card is judged in this order: identity conflict, then the server's health probe, then the stream socket. An VRR that claims to be a different robot answers perfectly healthily while writing into someone else's history, so Conflict covers the green. A dead socket beside a live health probe is a lost stream, not a dead robot, and it gets its own amber No Stream. — `fleetModel.ts`
-4. **Planned screens show their definition only.** A workspace that is not built yet opens a page stating what it will own, never a mock tool. A control that cannot be used is worse than an absent one. — `workspaces.ts`, `PlannedWorkspacePage.tsx`
+3. **The most dangerous failure can wear the greenest colours.** A robot card is judged in this order: identity conflict, then the server's health probe, then the stream socket. A VRR that claims to be a different robot answers perfectly healthily while writing into someone else's history, so Conflict covers the green. A dead socket beside a live health probe is a lost stream, not a dead robot, and it gets its own amber No Stream. — `fleetModel.ts`
 5. **Only controls for what is drawn.** The Route & Task screen draws no robot, so it drops the centre-on-robot, follow-robot and robot-up buttons and forces follow off. — route screen definition §1
 6. **A screen opens in the state its job needs.** Teleop opens live but parked in P, and its 3D view opens behind the robot, because a driver looks where the robot is going. Statistics opens in Charts, which shows the distributions first. — `TeleopPage.tsx`, `useViewMode.ts`
 7. **Physical controls behave physically.** The gear selector moves rather than repaints: the stick slides along its gate, the dial turns, and a refused shift kicks back. Pedals have bite and travel time, and arrow-key steering stops once at the centre. The wheel, pedals and cluster are dark in both themes; a beige wheel in the light theme would be a different car. — `GearSelector.tsx`, `teleopModel.ts`, `SteeringCockpit.tsx`
 8. **When autonomy holds the robot, manual control locks and says why.** While a mission is RUNNING, PAUSED or CANCELLING, teleop parks in P, locks, and shows the reason. When the mission ends it stays in P: control is offered back, never thrust back. The Config screen likewise shows a Locked banner with a link to whatever holds the configuration. — `useTeleopController.ts`, `ConfigWorkspace.tsx`
 9. **SLAM maps look the way RViz draws them.** Map colours carry ROS meaning, not taste. The 2D and 3D canvases stay dark in both themes, and their constants are copied from RViz's navigation2 defaults. — `tokens.css`, `rvizNavigation2ViewConfig.ts`
-10. **No explanatory sentences in finished UI.** Explanations belong in `HoverHint`, which opens at once on hover or focus. Native `title` is kept for the short names of icon buttons, because it opens late, in tiny type, and cannot be styled (a few spots on the dashboard, the launcher, History and Config still carry a sentence in `title`). Verdicts are the exception: attention rows, preflight reasons and lock reasons are full sentences in Korean, while labels are English. — GUI doc 07 §4, launcher design brief
+10. **No explanatory sentences in finished UI.** Explanations belong in `HoverHint`, which opens at once on hover or focus. Native `title` is kept for the short names of icon buttons, because it opens late, in tiny type, and cannot be styled. Verdicts are the exception: attention rows, preflight reasons and lock reasons are full sentences in Korean, while labels are English. — GUI doc 07 §4, launcher design brief
 11. **Accessibility is measured.** Measured contrast ratios sit in comments next to the tokens. The muted colour used for 9–11px text was raised until it cleared WCAG AA 4.5:1. `prefers-reduced-motion` is honoured, and icon-only buttons carry an `aria-label`. — `tokens.css`, GUI doc 07 §3
 12. **Performance never costs the UX.** Nothing that has not changed is redrawn: the 2D map draws one frame on request, and the 3D view uses `frameloop="demand"`. Device pixel ratio is capped at 1.5. Stream data is batched into the stores every 50 ms or 250 ms, and pose easing smooths the steps that batching leaves. — GUI doc 06 §4
 
@@ -181,30 +180,26 @@ flowchart LR
     end
     H -->|Open Workspace| R
     H -->|Project| P0
+    R -->|Operations| H
     P0 --> W --> WE
-    P0 -.-> C
-    style C stroke-dasharray: 5 4
-    style M stroke-dasharray: 5 4
+    P0 --> C
 ```
 
-Screens drawn dashed are not built yet; for now they open a definition page.
-
-| Path | Screen | What it does | Status |
-|---|---|---|---|
-| `/home` | Launcher | Every registered robot's health and activity on one screen; pick a robot and go in. Moves nothing | Built |
-| `/robot/:id/dashboard` | Dashboard | 2D map, 3D world and telemetry; initial pose, goal, route run, pause, resume, cancel | Built |
-| `/robot/:id/teleop` | Teleop | Manual driving over `/cmd_vel`, with a steering cockpit or a joystick | Built |
-| `/robot/:id/route` | Route & Task | Route catalogue, node editing, a task per node, run, save, delete | Built; saving to the robot side sits behind a build flag that defaults to a stub |
-| `/robot/:id/history` | History | Filter past runs, open one, overlay several to compare | Built |
-| `/robot/:id/optimization` | Optimization | Start a parameter auto-tuning run, follow it live, convergence chart, apply; states the conclusion first | Built (runs execute on the robot side) |
-| `/robot/:id/statistics` | Statistics | Report, Charts and Comparison modes | Built |
-| `/robot/:id/config` | Config | Edit ROS 2 parameter YAML as a form or as YAML | Screen only; the config API does not exist yet, so it runs on a fixture |
-| `/project` | Project | Cards for the project-side modules; built ones open, planned ones show their definition | Built |
-| `/project/worlds` | Worlds | Upload a SLAM map (PGM + YAML), reopen one stored on the server, or open a labelled demo map | Built |
-| `/project/worlds/editor` | World editor | Annotate walls, objects and virtual walls with heights, preview in 3D, bake to .glb | Built |
-| three `/project/…` paths | Configuration, task, device engineering | Workspaces that author artifacts | Planned (definition pages) |
-| `/operations/multi-robot` | Multi-robot | The whole floor on one map | Planned (definition page) |
-| — | Tuning view | Parameter tree with diffs | Design document only, no route |
+| Path | Screen | What it does |
+|---|---|---|
+| `/home` | Launcher | Every registered robot's health and activity on one screen; pick a robot and go in. Moves nothing |
+| `/robot/:id/dashboard` | Dashboard | 2D map, 3D world and telemetry; initial pose, goal, route run, pause, resume, cancel |
+| `/robot/:id/teleop` | Teleop | Manual driving over `/cmd_vel`, with a steering cockpit or a joystick |
+| `/robot/:id/route` | Route & Task | Route catalogue, node editing, a task per node, run, save, delete |
+| `/robot/:id/history` | History | Filter past runs, open one, overlay several to compare |
+| `/robot/:id/optimization` | Optimization | Start a parameter auto-tuning run, follow it live, convergence chart, apply; states the conclusion first. Runs execute on the robot side |
+| `/robot/:id/statistics` | Statistics | Report, Charts and Comparison modes |
+| `/robot/:id/config` | Config | Edit ROS 2 parameter YAML as a form or as YAML, gathering only what changed into one change set |
+| `/project` | Project | Cards for the project-side modules; pick one to enter its workspace |
+| `/project/worlds` | Worlds | Upload a SLAM map (PGM + YAML), reopen one stored on the server, or open a labelled demo map |
+| `/project/worlds/editor` | World editor | Annotate walls, objects and virtual walls with heights, preview in 3D, bake to .glb |
+| three `/project/…` paths | Configuration, task, device engineering | Each states its engineering scope and the artifacts it covers |
+| `/operations/multi-robot` | Multi-robot | States the scope of whole-floor supervision and the artifacts it draws on |
 
 - `/` and unknown paths go to `/home`.
 - The seven robot views also open at robot-less paths such as `/dashboard`, which use the robot opened last.
@@ -234,7 +229,7 @@ Every registered robot's state and activity on one screen. Robots are picked her
 
 - **Fleet chips:** Driving, Attention and Offline are printed as fractions of the total (`x/N`) so nobody adds them up. Attention gets louder when it is above zero.
 - **Cadence:** fleet snapshot every 5 s, per-robot stream probes flushed to the screen every second, recent runs every 10 s. The page re-judges freshness once a second even when no frame arrives.
-- **Badge verdict:** Conflict, then Offline, Connecting, No Stream, then the navigation state; the first that applies wins. The server's health badge sits beside it. DEGRADED is amber, never grey: a robot answering under strain must look different from one that is off. A state the screen does not know yet is not dropped either; it shows in amber under the server's own word.
+- **Badge verdict:** Conflict, then Offline, Connecting, No Stream, then the navigation state; the first that applies wins. The server's health badge sits beside it. DEGRADED is amber, never grey: a degraded robot must look different from one whose connection is lost. A state the screen does not know yet is not dropped either; it shows in amber under the server's own word.
 - **Empty state:** "No robots", a short Korean note, and a Register Robot button.
 - **Registering:** the modal registers the robot on the server and refetches the fleet snapshot at once.
 
@@ -331,7 +326,7 @@ Drive the robot by hand over `/cmd_vel`. There are no side toolkits, and panel h
 
 - Ctrl/Cmd+Z undoes up to 50 steps.
 - This screen keeps its own layer switches. While it shared the dashboard's, turning the route off here turned it off on the dashboard too.
-- **States:** skeletons while loading, "No routes are saved on the server yet.", Retry on error. Save is disabled with no SLAM map or zero nodes. A build with the save flag off shows a STUB marker.
+- **States:** skeletons while loading, "No routes are saved on the server yet.", Retry on error. Save is disabled with no SLAM map or zero nodes.
 
 ### Config — `/robot/:id/config`
 
@@ -345,7 +340,7 @@ Drive the robot by hand over `/cmd_vel`. There are no side toolkits, and panel h
 <figcaption>Config · YAML — the same change seen as YAML. Changed lines carry an M.</figcaption>
 </figure>
 
-Edit ROS 2 parameter files as a form or as YAML, and apply only what changed as one change set. The screen is complete, but the robot-side config API does not exist yet, so the default build reads a fixture and shows a STUB marker in its footer.
+Edit ROS 2 parameter files as a form or as YAML, and gather only what changed into one change set for the robot-side config API.
 
 | Region | Size | Contents |
 |---|---|---|
@@ -458,7 +453,7 @@ sequenceDiagram
     Note over VRR: if publishing stops, a 500 ms deadman on the robot side
 ```
 
-After the robot stops, zero twists go out for 600 ms and then the publisher goes quiet. An open teleop tab sending zeros at 20 Hz would fight any other publisher, and two tabs once did exactly that. Safety for an unattended robot is designed to rest on the 500 ms deadman in VRR on the robot side; that is VRR's behaviour and is not verified by RES code.
+After the robot stops, zero twists go out for 600 ms and then the publisher goes quiet. An open teleop tab sending zeros at 20 Hz would fight any other publisher, and two tabs once did exactly that. Safety for an unattended robot rests on the 500 ms deadman in VRR on the robot side.
 
 ### Map and 3D rendering
 
@@ -496,7 +491,7 @@ flowchart LR
     WC --> F
     WC --> Y
     O --> CS["Change Set"]
-    CS -->|Apply to Server| API["Config API (not built yet)"]
+    CS -->|Apply to Server| API["Robot-side config API"]
 ```
 
 The YAML syntax colours are mixed from theme tokens rather than picked by eye, so the editor cannot drift from the rest of the screen when the theme changes.

@@ -2,7 +2,7 @@
 title: "ros-follow-navigation · 화면 정의"
 summary: "LiDAR 물체 추종 스택을 조작하는 단일 Qt6 창의 화면 정의 — 영역 구성, 컨트롤별 송신 동작, 표시 상태와 색상, 갱신 주기, 빈 상태·오류 상태, 그리고 RViz 마커."
 period: 2026-07
-role: 단독 설계·구현 (Qt6 GUI·RViz 마커)
+role: 단독 설계 후 구현 (Qt6 GUI·RViz 마커)
 kind: personal
 stack: [Qt6 Widgets, QPainter, C++17, ROS 2 Humble, rclcpp, rclcpp_action, std_srvs, visualization_msgs, RViz]
 order: 402

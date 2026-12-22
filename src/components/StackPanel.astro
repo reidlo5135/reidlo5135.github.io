@@ -5,7 +5,7 @@
 // Toned to sit beside a screen or the withheld work's blueprint.
 import type { Lang } from "../i18n";
 import type { Localized, SkillIcon, StackItem, StackLayer } from "../profile";
-import { stackIcon } from "../profile";
+import { webStack } from "../web-sync";
 
 interface Props {
     readonly lang: Lang;
@@ -25,8 +25,8 @@ interface Pill {
 /** A tool keeps its name and gains its logo; a localized word is just the word. */
 function pill(item: StackItem): Pill {
     if (typeof item !== "string") return { text: item[lang] };
-    const icon: SkillIcon = stackIcon(item);
-    return "word" in icon ? { text: item } : { text: item, icon };
+    const { label, icon } = webStack(item, lang);
+    return "word" in icon ? { text: label } : { text: label, icon };
 }
 ---
 

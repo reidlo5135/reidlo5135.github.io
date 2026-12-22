@@ -180,7 +180,7 @@ flowchart LR
     end
     H -->|Open Workspace| R
     H -->|Project| P0
-    R -->|Operations| M
+    R -->|Operations| H
     P0 --> W --> WE
     P0 --> C
 ```
@@ -198,8 +198,8 @@ flowchart LR
 | `/project` | 프로젝트 | 프로젝트 쪽 모듈 카드. 카드를 골라 각 워크스페이스로 들어감 |
 | `/project/worlds` | 월드 | SLAM 지도(PGM + YAML) 올리기, 서버에 있는 지도 다시 열기, DEMO 표시가 붙은 데모 지도 열기 |
 | `/project/worlds/editor` | 월드 편집기 | 지도에 벽·물체·가상 벽과 높이를 달고, 3D로 미리 본 뒤 .glb로 생성(Bake) |
-| `/project/…` 3개 | 설정·태스크·장치 엔지니어링 | 아티팩트를 만드는 워크스페이스 |
-| `/operations/multi-robot` | 멀티 로봇 | 층 전체를 지도 하나에 |
+| `/project/…` 3개 | 설정·태스크·장치 엔지니어링 | 엔지니어링 범위와 다루는 아티팩트를 정리한 워크스페이스 |
+| `/operations/multi-robot` | 멀티 로봇 | 층 전체 관제의 범위와 쓰는 아티팩트를 정리한 워크스페이스 |
 
 - `/`와 모르는 주소는 `/home`으로 감.
 - 로봇 화면 일곱 개는 `/dashboard`처럼 로봇 없는 주소로도 열림. 그때는 마지막에 연 로봇을 씀.
@@ -371,7 +371,7 @@ stateDiagram-v2
 <figcaption>설정 · YAML — 같은 변경을 YAML로 봄. 바뀐 줄 번호에 M이 붙음.</figcaption>
 </figure>
 
-ROS 2 파라미터 파일을 폼과 YAML 두 가지로 편집하고, 바꾼 것만 묶어서 로봇 쪽 설정 API에 적용하는 화면임.
+ROS 2 파라미터 파일을 폼과 YAML 두 가지로 편집하고, 바꾼 것만 로봇 쪽 설정 API용 변경 묶음 하나로 모으는 화면임.
 
 | 영역 | 크기 | 내용 |
 |---|---|---|

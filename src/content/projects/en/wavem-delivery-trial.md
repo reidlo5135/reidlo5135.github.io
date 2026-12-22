@@ -47,7 +47,7 @@ flowchart LR
 - **Command translation.** TCP/IP control commands are turned into ROS 2 jobs.
 - **Integrated controller.** Receiving jobs, controlling how they run and reporting completion all happen in one place.
 - **Two ways in.** Outdoors it is the TCP/IP control server; for indoor tests it is MQTT. The job flow is the same.
-- **Control web app.** Built in-house with React. It shows the vehicle's GPS position and job progress live, so an operator can see the state at a glance.
+- **Control web app.** I built it with React and the Naver Maps SDK. It shows the vehicle's GPS position and job progress live, and moved a test routine built around Ubuntu scripts onto a simpler web screen.
 - **Docker.** The whole system is designed to run together under Docker.
 
 ## Flow

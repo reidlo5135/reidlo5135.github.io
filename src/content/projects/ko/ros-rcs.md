@@ -216,7 +216,7 @@ flowchart LR
 
 ### 규모
 
-0.1.8 브랜치의 마지막 커밋(2026-04-24) 기준으로 집계한 수치임.
+0.1.8 브랜치의 2026-04-24 커밋 기준으로 집계한 수치임.
 
 - **커밋** 22개, 커밋일 4일. 유형별: fix 8·feat 6·refactor 3·docs 3·perf 1·chore 1.
 - **워크스페이스** 4개 — `apps/desktop`, `apps/web`, `packages/protocol`, `packages/ui`.

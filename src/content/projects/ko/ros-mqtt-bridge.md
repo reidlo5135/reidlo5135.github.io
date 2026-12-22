@@ -2,7 +2,7 @@
 title: ros-mqtt-bridge
 summary: ROS 2 Humble에서 ROS 그래프를 주기적으로 탐색하고, 찾은 토픽과 서비스를 타입에 맞춰 MQTT와 이어주는 rclpy 노드. 토픽은 ROS 직렬화 바이트 그대로, 서비스는 request_id를 붙인 JSON 메시지로 주고받음.
 period: 2026-04
-role: 혼자 설계·구현
+role: 단독 설계 후 구현
 kind: personal
 stack: [Python, rclpy, ROS 2 Humble, rosidl_runtime_py, paho-mqtt, MQTT 3.1.1, launch_ros, ament_python, colcon]
 order: 9

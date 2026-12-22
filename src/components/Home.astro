@@ -14,14 +14,14 @@ import type { AiPractice, Career, CareerProject, Education, FlowStep, Localized,
 import { AI_FLOW, AI_PRACTICE, AI_TEAM_INTRO, CAREER, EDUCATION, PRINCIPLES, PROFILE, SIDE_FLOWS, SPEC_CHAIN, iconStack, shotSrc, shotsOf, stackIcon } from "../profile";
 import { engineeringPath } from "../engineering";
 import type { ModeSkillGroup } from "../modes";
-import { WEB_MODE, careerInOrder, sideInOrder, skillGroupsFor, summaryOf } from "../modes";
+import { WEB_MODE, careerInOrder, sideInOrder, summaryOf } from "../modes";
 import type { WorkPage } from "../projects";
 import { sideProjectsIn, slugOf, workPagesIn } from "../projects";
 import type { TestingItem, TestingLayer } from "../testing";
 import { TESTING_INTRO, TESTING_LAYERS } from "../testing";
 import AiWorkflow from "./AiWorkflow.astro";
 import type { DeployRow } from "../web-sync";
-import { ABOUT_KO, AI_INTRO, AI_SIGNATURE, DEPLOY_INTRO, DEPLOY_NOTE, DEPLOY_ROWS, WEB_KOREAN_NAMES, WEB_SKILLS_KO, webCard, webJobs, webLine, webSide, webText } from "../web-sync";
+import { ABOUT_KO, AI_INTRO, AI_SIGNATURE, DEPLOY_INTRO, DEPLOY_NOTE, DEPLOY_ROWS, WEB_KOREAN_NAMES, webCard, webJobs, webLine, webSide, webSkills, webStack, webText } from "../web-sync";
 
 interface Props {
     readonly lang: Lang;
@@ -30,7 +30,7 @@ interface Props {
 const { lang }: Props = Astro.props;
 const t = STRINGS[lang];
 // A project a work project owns stays off the research & side projects; with none left the panel goes.
-// The site is always the default mode (src/modes.ts WEB_MODE): its summary, skills' order and projects' order.
+// The site is always the default mode (src/modes.ts WEB_MODE): its summary and projects' order. The skills are src/web-sync.ts webSkills.
 const sideProjects: CollectionEntry<"projects">[] = webSide(sideInOrder(WEB_MODE, await sideProjectsIn(lang), slugOf), slugOf);
 // Every work project's page, in this language or else in Korean.
 const pageOf = await workPagesIn(lang);
@@ -102,9 +102,9 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                     {career.end !== undefined && <span>{length}</span>}
                                 </p>
                             </header>
-                            <p class="company-summary">{career.summary[lang]}</p>
+                            <p class="company-summary">{webText(career.summary)[lang]}</p>
                             <ol class="jobs">
-                                {webJobs(career.projects, lang).map((job: CareerProject) => {
+                                {webJobs(career.projects).map((job: CareerProject) => {
                                     const told = webCard(job, lang);
                                     const page: WorkPage | undefined = pageOf(job.slug);
                                     const shots: readonly Shot[] = shotsOf(job);
@@ -166,14 +166,14 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
                                                 <div class="job-foot">
                                                     <ul class="stack" aria-label={t.stack}>
                                                         {iconStack(job.stack).map((item: string) => {
-                                                            const icon: SkillIcon = stackIcon(item);
+                                                            const { label, icon } = webStack(item, lang);
                                                             return (
-                                                                <li data-tip={item}>
+                                                                <li data-tip={label}>
                                                                     {"tile" in icon ? (
-                                                                        <img class="tile" src={icon.tile} alt={item} width="28" height="28" loading="lazy" decoding="async" />
+                                                                        <img class="tile" src={icon.tile} alt={label} width="28" height="28" loading="lazy" decoding="async" />
                                                                     ) : "logo" in icon ? (
                                                                         <span class="tile drawn">
-                                                                            <img src={icon.logo} alt={item} width="16" height="16" loading="lazy" decoding="async" />
+                                                                            <img src={icon.logo} alt={label} width="16" height="16" loading="lazy" decoding="async" />
                                                                         </span>
                                                                     ) : null}
                                                                 </li>
@@ -447,7 +447,7 @@ const stays = careerInOrder(WEB_MODE, CAREER).map((career: Career) => ({
         {/* One area a row: where I stand, the work that shows it (each line opens that project), the tools. */}
         <div class="areas">
             {
-                (lang === "ko" ? WEB_SKILLS_KO : skillGroupsFor(WEB_MODE)).map((group: ModeSkillGroup) => {
+                webSkills(lang).map((group: ModeSkillGroup) => {
                     // How AI works in my engineering is under "How I work" (Gemini's plan, jmkang 12-07).
                     return (
                         <section class="area" id={`skills-${group.id}`}>

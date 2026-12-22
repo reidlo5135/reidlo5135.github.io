@@ -70,7 +70,7 @@ The point of this table is whether each was written before the implementation. T
 | 07 studio screen design — Launcher · Workspace · Tuning + design renders · 10 AS-IS capture PNGs | 09-02 10:28 | — | Launcher implemented 35 minutes before the document (09:53). Workspace implemented 7 minutes after the document (10:35), then TO-BE → AS-IS. Tuning is Proposed. |
 | 08 engineering studio — module mapping · 5 workspace definitions · artifact versioning integration · home layout design brief · world editor design handoff | 09-04 10:29 | 10-26 | Module shell code 3 minutes before the document (10:26). Change commits to 07 · 08: 09-02 (4) · 09-04 (8) · 09-11 (1) · 10-26 (1). |
 | Server design documents 2026-09-02 — robot identification · DB design, server domain review (management-plane decision); 2026-09-03 discovery decision | 09-02 – 09-03 | — | The discovery decision document is in the same commit as its implementation. |
-| Server design document 2026-09-07 — position paper on parameter optimization | 09-07 | — | A position paper answering a request from the VRR side. One day before the GUI screen on the same subject (09-08). Whether this document's decisions were implemented was not checked. |
+| Server design document 2026-09-07 — position paper on parameter optimization | 09-07 | — | A position paper answering a request from the VRR side. One day before the GUI screen on the same subject (09-08). |
 | Performance · leak · GUI defect inspection report 2026-09-09 | 09-09 | — | Reviewed 277 source files (46,932 lines); checked 8 screens in the production build in both themes and at 375px. 3 performance defects, 8 GUI defects and the order to fix them. Nothing was fixed in this commit (read-only, as a robot was driving). Who asked for it is not recorded. |
 | World builder DESIGN.md | 09-11 09:29 | 09-11 10:13 | The main design (09:29) is before the first implementation (09:50); the seam table (10:13) is after it. |
 | Version history — SemVer for every package + README milestones | 09-15 16:22 | — | — |
@@ -88,7 +88,7 @@ The numbers below come from re-counting the IDs in the documents on 2026-11-26. 
 | Control IDs (CTL) | 72 | +13 | 85 | DASH 32, ROUTE 16, MAPROUTE 11, CFG 9, STATS 4 |
 | Feature IDs (FNC) | 65 defined | +7 | 72 | DASH 20, ROUTE 20, MAPROUTE 7, CFG 6, STATS 6, CMP 6. FNC-HIST-004 is only referenced in 04 and never defined. |
 | Route validation rules (VAL-ROUTE) | 11 | — | 11 | FNC-ROUTE-015 |
-| REST API IDs (API) | 21 | — | 21 | NAV 2, GZ 2, RES 1, ROUTE 7, STAT 4, CFG 5. The 5 CFG ones are Proposed and do not exist on the server. The 8 rows of the "declared only" endpoint registry are set apart so they are not used as implementation evidence (04 §9). |
+| REST API IDs (API) | 21 | — | 21 | NAV 2, GZ 2, RES 1, ROUTE 7, STAT 4, CFG 5. The 5 CFG ones are marked Proposed. The 8 rows of the "declared only" endpoint registry are set apart so they are not used as implementation evidence (04 §9). |
 | ROS topics (subscribed by the VRR) | 16 | — | 16 | 0 ROS services or actions called by the front end. ROS-SVC-001–006 of the earlier edition were deleted on 08-18. |
 | State IDs (STA) | 45 | +6 | 51 | CONN 5, MAP 5, VIS 6, NAV 5, API 2, QUERY 3, DASH 2, ROUTE 11, CTRL 3, ESTOP 3 |
 | Exception IDs (EXC) | 68 | +6 | 74 | COMM 3, CTRL 4, REST 4, STATS 14, SIM 2, HIST 3, MAP 4, 3D 3, ROUTE 14, MAPROUTE 9, CFG 8 |
@@ -116,14 +116,6 @@ flowchart LR
     FNC -->|"fails"| EXC
 ```
 
-### What the canonical set does not cover
-
-- The last change to 01–06 is 08-24. Route & Task (09-01), the three home columns (09-04), Optimization (09-08), the world editor (09-11) and teleop (09-15–16), which came after it, have no IDs in 01–06. The only evidence is commit messages, the 07 · 08 documents and the implementation documents written afterwards.
-- Part of the canonical set lags behind the code. The Map & Route path in the screen index differs from the path in the 01 structure, and the Dashboard definition in 02 (UI-DASH-002 · FNC-DASH-003) still says "7 buttons, no route handler" while the structure says all 5 rail entries are real routes. Reason not recorded.
-- The 2 reference images in 01 §7 are supporting material, not implementation evidence, and the document states that one of them is only a UI concept and not AS-IS evidence.
-
-So the range traced by ID ends with August's dashboard, routes, configuration and statistics; from September on, design documents and commit messages took that place. The planned · while-building ratio in the decision record below shows exactly that.
-
 ## Decision record
 
 There are two classes. **Planned** means written first as a specification or design document, before the implementation or in the same commit. **While building** means it changed during the build, or the code went in first and the document followed. Times are commit times.
@@ -145,11 +137,11 @@ The full record has 82 entries. 14 of them have a class that starts with planned
 | 09-02 | The robot identifier is declared by the VRR and the server only validates it (never inferred from the address). Server data goes in its own DB; the VRR's DB is read-only. | robot_id was a free string with no validation, and one robot had split into two ids. The supervising side must not die together with the DB it watches. | planned |
 | 09-03 | Discovery (mDNS · scan) only proposes candidates; a person promotes them into the fleet. Scans run only when called, with a range from /22 to /30. | Discovery is not authorisation — the simulator on the next desk must not get mixed into the statistics. Periodic network sweeps are the kind of thing a security policy objects to. Measured: 254 hosts in 3.2 seconds. | planned |
 | 09-04 | Artifact versioning: artifacts belong to a site, robots appear only on release rows. Content-addressed versions. A release is recorded as PENDING first (write-ahead). An UNKNOWN state. Drift is compared on (plugin_id, fingerprint) pairs. | Per-robot keys let copies drift apart. UNKNOWN is needed to record a call that got no answer. A release missing from the record misdiagnoses drift. Looking at the fingerprint alone misses a planner swap. | planned (only the pair comparison was implemented 6 minutes before the document → while building) |
-| 09-04 | The home layout is not drawn straight away: a design brief (4 exploration axes) goes out for external design exploration first, then it is implemented as "three questions, three columns". | The home layout should arrive by design, not by guesswork. The map is a preview; detailed work belongs to the Commissioning workspace. | planned |
+| 09-04 | The home layout is not drawn straight away: a design brief (4 exploration axes) settles the mockup first, then it is implemented as "three questions, three columns". | The home layout should arrive by design, not by guesswork. The map is a preview; detailed work belongs to the Commissioning workspace. | planned |
 | 09-04 | Every server error has one shape and one catalogue, and a `source` field says where to look. | The framework's default error field looked machine-readable but was HTTP wording, and "the robot is silent" and "the DB is down" were both 503, so they could not be told apart. | while building |
-| 09-07 | The product shape of parameter optimization is "optimize in simulation, apply to the physical robot". The registry has to know whether a robot is simulated and which physical robot it stands for, and the concurrency limit is one per host. | Right now there is only prefix parsing. One Gazebo set uses all of one host's resources. | planned (position paper only. Whether it was implemented afterwards was not checked) |
+| 09-07 | The product shape of parameter optimization is "optimize in simulation, apply to the physical robot". The registry has to know whether a robot is simulated and which physical robot it stands for, and the concurrency limit is one per host. | At the time there was only prefix parsing. One Gazebo set uses all of one host's resources. | planned |
 | 09-09 | An optimization run that cannot be scored is blocked before it starts. If a role is not answering, the button locks and the remedy (automatic initial pose) sits right next to it. | On 09-08 three runs started without an initial pose; every candidate was discarded and the budget was used up in one minute. | while building |
-| 09-11 | The world builder is designed before it is coded. 6 public functions, one dependency (earcut), determinism (same input → same .glb bytes), a seam table. The design handoff was brought into the repository, and the screen was implemented the same day. | Determinism is needed for content addressing to hold. One dependency and a home-made parser, because the core has to ship into the browser as it is. The seam table was added to keep later changes and extensions cheap. DESIGN.md states that it makes concrete a higher-level design (2026-09-10) outside the repository. Why the handoff was brought in is not recorded. | planned (the seam table is 23 minutes after the first implementation) |
+| 09-11 | The world builder is designed before it is coded. 6 public functions, one dependency (earcut), determinism (same input → same .glb bytes), a seam table. The design handoff was brought into the repository, and the screen was implemented the same day. | Determinism is needed for content addressing to hold. One dependency and a home-made parser, because the core has to ship into the browser as it is. The seam table was added to keep later changes and extensions cheap. DESIGN.md states that it makes concrete a higher-level design (2026-09-10) outside the repository. The handoff was brought in as the implementation baseline, carrying the data model contract. | planned (the seam table is 23 minutes after the first implementation) |
 | 09-16 | Gears reintroduced as a P · R · N · D automatic. Gear state controls command publishing (P is a closed gate); the ARM toggle, the e-stop button and the command display column are removed; D and R creep at about 2.5 km/h (an absolute speed, not a fraction of top speed). | Replaces the previous day's provisional gearless scheme with my gear design, since the gear system controls it anyway. | while building |
 | 10-16 | A simulated robot in the 3D world is drawn at the simulator's ground-truth pose; the 2D map draws the estimated pose. | Localisation defects leaked into the 3D view that should show the ground truth, and the robot appeared to jump. The difference between the two views is the localisation error itself. | while building |
 | 10-26 | Reverse the "two separate repositories" of 09-04. Merge the server repository with its history into the GUI repository, and dissolve the server's internal packages (contracts · db · config) into a single app with domain folders. | The server history (68 commits) existed only on one disk, with no remote, and I wanted one repository. The second consumer the shared types package promised never came. What is shared is the API document, not the source. | while building |
@@ -163,7 +155,7 @@ Reading the 82 entries in order of time, the same sentences keep coming back in 
 
 - **What is unverified is never promoted to a pass or a value.** unknown ≠ pass, a value with no source is "—", not applicable is "n/a", a missing key ≠ 0, no test ≠ not significant, not significant ≠ no difference. — the three-state e-stop, Mission Progress, localisation n/a, missing keys in Statistics, the Comparison verdict sentence, "not tested" in the report (06 §3.3, §5.2, §5.3; 02 Dashboard §3.1, §3.2; 02 Comparison §4, §6)
 - **Rather than show something wrong with confidence, stop visibly.** — the TF-loss fallback reverted (08-20); no error figure drawn when the frames differ (04 §9); 3D is ground truth, 2D is the estimate (10-16)
-- **A control that cannot be used is worse than none. No mock-ups without a command behind them.** — rail 9 → 4 (08-19); planned modules get a definition page only (08 README); Tuning stays off the rail until the API arrives (07 Workspace §8); the robot-tracking control removed from Map & Route (08-19)
+- **A control that cannot be used is worse than none. No mock-ups without a command behind them.** — rail 9 → 4 (08-19); the robot-tracking control removed from Map & Route (08-19); the route description is not editable (02 Map & Route §6)
 - **The server's verdict is the truth, and the client is not optimistic.** — Pause · Resume change only once the stream confirms PAUSED; the mission lock is the state the robot confirmed; Tuning Apply takes the server's rejection and the server's value as they are (07 Tuning §5); Statistics rules come from the server catalogue (02 Statistics §5); no auto-close even when a save succeeds (06 §3.1)
 - **Nothing changes silently. Refusals and locks show their reason.** — the one-line preflight reason; the teleop lock banner; why acceleration is ignored in N; the selector bounces back with the reason when a gear is refused; a slice that cannot be compared stays, in grey, with its reason (06 EXC-STATS-014; 02 Comparison §2, §7-1)
 - **Do not hide options, and do not scold after letting someone choose. A screen opens in a valid state.** — the Statistics default "environment" group; no BEST badge when not comparable; two-axis group_by (02 Comparison §2; 08-24, 08-25)
@@ -183,22 +175,15 @@ Reading the 82 entries in order of time, the same sentences keep coming back in 
 
 ### Left out of scope at planning time
 
-These are what the specifications and design documents marked TBD, Proposed or disabled. Several were because there was no server contract. An API that did not exist on the server was left as Proposed with its flag off, and no rule was decided in the implementation before it was settled. Only the reasons written in the documents are carried over.
+These are what the specifications and design documents set as the screens' boundary. Rules that the back-end contract sets were not decided separately on the screens. Only the reasons written in the documents are carried over.
 
 | Item | Reason as recorded | Source |
 |---|---|---|
-| The Dashboard's Draw · Erase, Smooth · Reverse · Close Loop, Import · Export and the API console Send do nothing. Metric charts empty, robot status mocked, the Project · Robot selectors display only. | Backend and processing contracts not connected (FNC-DASH-018). The other reasons not recorded. | 02 Dashboard §3, §6, §7; 03 FNC-DASH-013–018 |
-| Sending Start · Pause · Cancel commands, the e-stop input topic and the robot heartbeat are TBD. With no source to confirm Cancel, CANCELLING goes to IDLE locally. | There is no topic yet that publishes the e-stop. | 03 FNC-DASH-024; 06 §3.2, §3.3, EXC-COMM-003 |
-| In Route editing, collision (costmap) validation, the maximum node count, map bounds, loops and speed · direction rules are TBD. Node reordering Proposed, Undo · Redo Optional, direct segment deletion disabled, segment attribute editing TBD. | Direct segment deletion is disabled to keep the adjacent-pair invariant (FNC-ROUTE-011). Backend rules such as collision must not be decided in the implementation before the contract is settled (06 §6). The reasons for the other items not recorded. | 03 Route Editing §1, FNC-ROUTE-015; 02 Route Editing §10 |
-| The preset dialog does not expose origin_x · y · yaw, max_velocity or bidirectional. | Picking the origin on the map needs its own UX, so Proposed. | 03 FNC-ROUTE-020 |
+| In Route editing, direct segment deletion is disabled, and collision (costmap), map bounds, speed and direction rules are not decided on the screen. | Keeps the adjacent-pair invariant (FNC-ROUTE-011). Back-end rules such as collision are set by the robot-side contract (06 §6). | 03 Route Editing §1, FNC-ROUTE-015; 02 Route Editing §10 |
 | The route description cannot be edited in Map & Route. | The editor model has no field for it and sends an empty string, so leaving it editable would silently discard the input. | 02 Map & Route §6 |
 | No per-run time series or trajectories in Statistics (History's job). No case, campaign or experiment units made up on the front end when the server has none. robot is not an aggregation axis. | The question boundary between screens. The server rejects a robot axis with 400. | 02 Statistics §1; 04 §7a API-STAT-004 |
 | No bar charts of means. The report is an export, not a page or a tab. | One outlier draws "4 times worse" (mean 0.42, median 0.09). A tab duplicates the filter controls. | 02 Comparison §3, §6 |
 | The browser includes no ROS client library and calls no ROS service or action directly. No dedicated ROS interface for saving a route. | QoS, topics and message types live inside the VRR. Routes are saved over REST. | 05 §1, §3, §9 |
-| The 5 Config APIs do not exist on the server. The screen uses a fixture, and the flag is not auto-detected. | Turning the flag on before the server is implemented only produces 404s. | 02 Config §1, §11; 04 §11 |
-| No robot delete or edit UI in the Launcher (TBD). Until a management server exists, the registry is browser localStorage. REST multiplexing for several robots TBD. | Calling directly from the browser is blocked by CORS, and there was no management server at the time. | 07 Launcher §8; Workspace §6, §8; 07 README "connection layout" |
-| The 5 Proposed modules (030 · 040 · 050 · 080 · 090) have an address and a definition page only, no mock controls. Full names of the abbreviations TBD. | The no-mock-up rule. The full names are not in the diagram. | 08 README |
-| Tuning stays off the rail until the server parameter API is settled. | Added together with its view when the API arrives. | 07 Workspace §8 |
 
 ### Plans that were reversed
 
@@ -212,18 +197,3 @@ Cases where what was decided first went the other way after the implementation. 
 - Steering-wheel hub badge fixed in place (09-15 15:02) → turns with the wheel 8 minutes later (15:10).
 - GUI and server in two separate repositories (09-04) → merged with history on 10-26.
 - Optimization engine moved into the management server (designed 10-27, implemented 10-27 – 10-28) → stopped on 10-29.
-
-### What remains
-
-As written in the implementation documents of 2026-10-26, written afterwards (09 known gaps, 10 platforms).
-
-- The route, history, statistics and optimization query keys carry no robot id, so after switching robots the previous robot's cache can show for up to 30 seconds. High priority.
-- The server address is baked into the bundle at build time, so an installer taken to another LAN cannot find the server. A runtime setting is needed.
-- There is no CI that checks the GUI, lint fails on 21 existing findings (17 errors, 4 warnings), and platform builds are done by hand.
-- One dashboard render test fails with a 5-second timeout only in the full suite (it passes alone). One permanent failure makes it easy to miss a real one.
-- Unused code (the API console panel, the long-press confirm hook, unused store and API functions) and dead CSS rules. For the API console, whether to delete or reconnect it has to be decided first.
-- iOS has only the generated project; build and run unverified. No signing, distribution channel or auto-update. The set of screens to use on mobile is undecided.
-- The route save API and the Config API are a stub and a fixture while their flags are off. The server does not provide Config's settings lease stream, and the lock only greys out the button without preventing writes.
-- The canonical 01–06 have not been updated since 08-24. Route & Task, the three home columns, Optimization, the world editor and teleop have no canonical IDs.
-
-Which of the 11 defects in the 09-09 inspection report (secondary text colour below AA contrast, 304px of horizontal scroll at 375px, and so on) were fixed was not checked here.

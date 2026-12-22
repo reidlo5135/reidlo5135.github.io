@@ -4,7 +4,7 @@ summary: 로봇 제어 서버(VRR · PRR, Robot Runtime API). 로봇 한 대마�
 period: 2026-08 ~
 role: 실무 프로젝트 — (주)엠엑스온 (기획·설계·구현)
 kind: work
-stack: [C++17, C#, ROS 2 Jazzy, navigation2, slam_toolbox, Gazebo, Boost.Beast, .NET 9, ASP.NET Core, PostgreSQL, MSSQL, Redis, Kafka, MQTT, Docker, Kubernetes]
+stack: [C++17, C#, ROS 2 Jazzy, navigation2, slam_toolbox, Gazebo, Boost.Beast, .NET 9, ASP.NET Core, PostgreSQL, MSSQL, Redis, Kafka, MQTT, Docker, k3s (배포는 팀 DevOps)]
 order: 13
 links: []
 tagline: ROS 2 로봇 한 대를 REST·WebSocket·MQTT API로 제공하는 로봇 런타임

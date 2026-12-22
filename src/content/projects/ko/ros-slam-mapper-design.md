@@ -2,7 +2,7 @@
 title: "ros-slam-mapper · 설계 · 알고리즘"
 summary: "패키지·노드 구성, 레이저 전처리, 거친-세밀 2단 스캔 매처, 반복 이완 포즈 그래프와 루프 클로저 정책, 점유 격자 누적을 코드 기준으로 정리한 페이지. 상태 기계·시나리오·DFD·클래스 다이어그램과 0.1.0–0.3.x 알고리즘 이력을 함께 실음."
 period: 2026-04
-role: 단독 설계·구현 (스캔 매처·포즈 그래프·점유 격자)
+role: 단독 설계 후 구현 (스캔 매처·포즈 그래프·점유 격자)
 kind: personal
 stack: [C++17, ROS 2 Humble, rclcpp, rclcpp_lifecycle, tf2_ros, sensor_msgs, nav_msgs, geometry_msgs, ament_cmake, launch_ros]
 order: 501

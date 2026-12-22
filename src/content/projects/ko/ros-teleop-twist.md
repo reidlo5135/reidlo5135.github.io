@@ -2,7 +2,7 @@
 title: ros-teleop-twist
 summary: ROS 2 Humble에서 로봇을 키보드로 조종하는 노드. rclcpp나 rclpy가 아니라 micro-ROS에서도 쓰는 C 클라이언트 라이브러리 rclc를 사용해 C로 작성했고, 터미널 키 입력을 전진·회전 속도로 바꿔 주기마다 Twist로 발행함.
 period: 2026-03
-role: 혼자 설계·구현
+role: 단독 설계 후 구현
 kind: personal
 stack: [C, rclc, rclc_parameter, rcl, ROS 2 Humble, geometry_msgs, POSIX threads, termios, ament_cmake, colcon]
 order: 6

@@ -113,7 +113,7 @@ flowchart LR
 - **SLAM과 위치 추정은 외부에서 공급받음.** `slam_toolbox`가 `/map`과 `map → odom`을, 로봇 bringup이 `odom → base_footprint`를 발행함. 스택 자체는 TF를 발행하지 않으며 코드 5곳에서 `map → base_footprint`를 0.05초 타임아웃으로 조회만 함.
 - **명령은 하향식으로 전달되고 상태는 상향식으로 회신됨.** 목표를 받은 `bt_navigator`가 `/plan_segment`로 전역 경로를 요청해 `/motion_command`로 내려보내면 `local_planner`가 전방 구간을 다듬어 `/local_plan`을 발행하고 `motion_controller`가 `/cmd_vel`을 출력함. 상태는 `/motion_status`와 `/local_plan_status`로 올라오며 명령과 상태는 동일한 `command_id`로 매칭함.
 - **복구 동작도 동일한 파이프라인을 따름.** `recovery_server`는 대기·후진·회전을 `MotionCommand`로 생성해 반환할 뿐이며, 실제 발행은 `bt_navigator`가 수행함. 미지 목표 주행 역시 `/navigate_to_pose`에 위임함.
-- **패키지 간 통신은 ROS 인터페이스로만 이루어짐.** 런타임 패키지 사이에 직접적인 C++ 링크 의존성이 없음. 공용 코드는 헤더 전용 패키지 `amr_geometry`(풋프린트 충돌 계산) 하나뿐이며 전역 플래너와 컨트롤러가 공유함.
+- **패키지 간 통신은 ROS 인터페이스로만 이루어짐.** 런타임 패키지 사이에 직접적인 C++ 링크 의존성이 없음. 공용 코드는 인터페이스 정의 `amr_msgs`와 헤더 전용 `amr_geometry`(풋프린트 충돌 계산) 둘뿐이며, `amr_geometry`는 전역 플래너와 컨트롤러가 공유함.
 - **기동은 Lifecycle 매니저가 순차 제어함.** `costmap_server` → `global_planner` → `local_planner` → `motion_controller` → `recovery_server` → `bt_navigator` → `ft_navigator` 순으로 configure와 activate를 호출하고 200ms마다 상태를 확인함. `spatial_segmenter`는 별도 매니저를 두며, `runtime_observation`은 일반 노드여서 즉시 실행됨.
 - **운영 도구는 모듈형으로 탈부착할 수 있음.** Qt 앱과 RViz 브리지는 운영자가 별도로 실행하며, MQTT 서버와 AI 명령 처리기는 launch 인자로 활성화함. 별도 운영 콘솔 [ros-rcs](/projects/ros-rcs/)와는 이 MQTT 계약으로 연동됨.
 
@@ -160,7 +160,7 @@ flowchart LR
 `amr_controller_server` 단일 프로세스 안에 두 개의 Lifecycle 노드를 배치했으며, 둘 다 100ms 주기로 동작함.
 
 - **`local_planner`** — 전역 경로에서 로봇 전방 구간을 잘라 다듬음. 중복 점을 제거하고 보간하며, 시야가 트인 지점은 건너뛰고 모서리를 완만하게 라운딩함. 다듬은 경로에서 충돌이 감지되면 보정 전 경로로 폴백함. 상태 판정은 4가지 결정 코드(정상, 목표 근처 막힘, 전역 경로 재생성 필요, 완전히 막힘)로 반환함.
-- **`motion_controller`** — 전방 목표점을 선택해 추종하는 Pure Pursuit 방식을 기반으로 곡률·목표 접근·장애물 거리에 따른 RPP(Regulated Pure Pursuit) 감속을 적용함. 최종 속도는 PID 제어와 가감속 제한을 거쳐 `/cmd_vel`로 발행함. 정면 20° 부채꼴 반경 0.22m 이내에 스캔 점이 3개 이상 감지되면 즉시 정지하며, 4초 동안 이동 거리가 3cm 미만이면 정체(Stuck) 상태로 판단함.
+- **`motion_controller`** — 전방 목표점을 향한 헤딩 오차에 비례해 조향하고 곡률·목표 접근·장애물 거리에 따른 RPP(Regulated Pure Pursuit) 감속을 적용함. 최종 속도는 PID 제어와 가감속 제한을 거쳐 `/cmd_vel`로 발행함. 정면 20° 부채꼴 반경 0.22m 이내에 장애물이 잡히면 선속도를 0으로 낮추고, 스캔 점 3개 이상인 주기가 3번 이어지면 막힘으로 판정하며, 4초 동안 이동 거리가 3cm 미만이면 정체(Stuck) 상태로 판단함.
 
 navigation2의 `controller_server`나 RPP 플러그인은 사용하지 않음.
 
@@ -180,7 +180,7 @@ navigation2의 `controller_server`나 RPP 플러그인은 사용하지 않음.
 
 ### 런타임 관측과 로그
 
-`amr_runtime_observation`은 명령·상태·액션 토픽을 200ms마다 취합해 현재 상태를 `tracking`, `goal_approach`, `recovery_required`, `motion_blocked` 등으로 판정하고 JSON 요약 및 상태 변화 이벤트를 발행함. 모든 코어 노드는 `AMR_LOG schema=v1` 단일 행 포맷으로 구조화 로그를 남기며, 로그 필터링 스크립트와 3가지 rosbag 녹화 프로필(토픽 6개·14개·전체)을 제공함.
+`amr_runtime_observation`은 명령·상태·액션 토픽을 200ms마다 취합해 현재 상태를 `tracking`, `goal_approach`, `recovery_required`, `motion_blocked` 등으로 판정하고 JSON 요약 및 상태 변화 이벤트를 발행함. 모든 코어 노드는 `AMR_LOG schema=v1` 단일 행 포맷으로 구조화 로그를 남기며, 로그 필터링 스크립트와 3가지 rosbag 녹화 프로필(토픽 6개·12개·전체)을 제공함.
 
 ### 운영 도구와 연동
 
@@ -236,7 +236,7 @@ flowchart LR
 - **04-02 · 0.15.0** — 내부 SLAM 매퍼를 분리하고 외부 [ros-slam-mapper](/projects/ros-slam-mapper/) 토픽 구독으로 전환
 - **04-10 ~ 14 · 0.15.1 ~ 0.15.4** — 웹 운영 앱을 제거하고 운영 화면을 [ros-rcs](/projects/ros-rcs/)로 분리
 - **06-30 · 0.19.0** — 외부 `slam_toolbox` 계약으로 전환. `amr_map_server`와 `amr_localization`을 제거하고 포즈는 TF로만 조회
-- **07-09 ~ 15 · 0.19.5** — 공간 분할 오버레이, 미지 목표 주행 안정화 (마지막 커밋)
+- **07-09 ~ 15 · 0.19.5** — 공간 분할 오버레이, 미지 목표 주행 안정화
 
 <details>
 <summary>전체 타임라인 (16개 항목)</summary>
@@ -258,7 +258,7 @@ flowchart LR
 | 06-30 | 0.19.0 | 외부 `slam_toolbox` 계약으로 전환. `amr_map_server`와 `amr_localization`을 제거하고 포즈는 TF로만 조회 |
 | 07-01 ~ 03 | 0.19.1 ~ 0.19.3 | 축 정렬 직선 경로 생성, RPP 방식 속도 제어, 전 패키지 Doxygen 주석 정비, `amr_mcp_server` 및 AI 패널 |
 | 07-07 | 0.19.4 | 미지 목표 내비게이터 `amr_frontier_navigator` |
-| 07-09 ~ 15 | 0.19.5 | 공간 분할 오버레이, 미지 목표 주행 안정화 (마지막 커밋) |
+| 07-09 ~ 15 | 0.19.5 | 공간 분할 오버레이, 미지 목표 주행 안정화 |
 
 0.13.x, 0.15.8, 0.17.3은 분기 브랜치로만 남아 현재 HEAD의 조상 커밋에는 포함되지 않음.
 

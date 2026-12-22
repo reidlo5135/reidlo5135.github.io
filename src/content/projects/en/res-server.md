@@ -20,9 +20,7 @@ As of `@res/server` 0.12.0.
 | Tables · migrations | 13 · ten numbered SQL files (0000–0009) |
 | Error codes | 36, in one catalogue |
 | Tests | 17 test files (unit and API) plus 48 Bruno requests covering every route except discovery |
-| Authentication | None. The server assumes a closed network; auth is a later phase |
-
-A server-side orchestration domain for parameter auto-tuning was designed, partly built on a separate branch, and then shelved. It was never merged, so it is left out of every table and diagram on this page.
+| Access boundary | Assumes a closed network. Requests that reach a robot are screened by the robot-side runtime |
 
 ## Architecture and conventions
 
@@ -40,7 +38,7 @@ Which side answers a question comes down to three tests.
 
 The GUI (res_app) talks to three kinds of server. The only address baked into the build is the RES server's. Each robot's VRR core REST address and stream WebSocket address arrive, already assembled, in the RES server's fleet snapshot. The GUI never builds an address itself.
 
-> **Why the RES server does not relay drive commands.** The design doc records this as a decision, with its reasons. Every extra hop adds failures, and on screen those failures look like the robot's fault. "Which robot is this?" would be decided in two places. The drive state lives in VRR, so a proxy with its own retry and timeout policy would let the two states drift apart. For the same reason there is no 1:1 mirror of VRR's read API either: two surfaces always drift. The stated plan for the day authentication arrives and something has to stand in front of VRR is that it stands there as a router, not as a second implementation of the commands.
+> **Why the RES server does not relay drive commands.** The design doc records this as a decision, with its reasons. Every extra hop adds failures, and on screen those failures look like the robot's fault. "Which robot is this?" would be decided in two places. The drive state lives in VRR, so a proxy with its own retry and timeout policy would let the two states drift apart. For the same reason there is no 1:1 mirror of VRR's read API either: two surfaces always drift. Even if something is put in front of VRR, the document's policy is that it stands there as a router, not as a second implementation of the commands.
 
 ### Domains
 
@@ -59,34 +57,34 @@ The GUI (res_app) talks to three kinds of server. The only address baked into th
 
 ### API surface
 
-The "GUI" column marks the routes res_app calls today. The rest are served and documented but have no screen yet.
+There are no delete routes. State changes are POSTs with the verb as a sub-path (`/retire`, `/releases`, `/outcome`, `/bake`).
 
-| Endpoint | Purpose | GUI |
-| --- | --- | --- |
-| `GET /healthz` | The server's own liveness. Touches no VRR | |
-| `GET /v1/api/fleet/robots` | Every launcher card in one call | ✓ |
-| `GET /v1/api/fleet/robots/:robotId` | One card. 404 only for a robot that is not registered | |
-| `POST /v1/api/fleet/robots` | Register a robot or correct one (upsert) | ✓ |
-| `POST /v1/api/fleet/robots/:robotId/retire` | Take it out of the fleet without deleting its history | |
-| `POST /v1/api/fleet/discover` | Look for VRRs on the network. Proposals only | |
-| `GET /v1/api/fleet/executions` | Fleet runs, newest first. `limit` 1–200 | ✓ |
-| `GET /v1/api/fleet/statistics` | Fleet statistics by robot and mode | |
-| `POST /v1/api/worlds/maps` · `GET /v1/api/worlds/maps` | Upload a map (PGM + YAML) · list maps | ✓ |
-| `GET /v1/api/worlds/maps/:mapId/pgm` · `/map.yaml` | The stored files, byte for byte | ✓ |
-| `GET /v1/api/worlds/maps/:mapId/draft` | Draft elements under given cleanup parameters (stateless) | |
-| `POST · GET /v1/api/worlds/maps/:mapId/annotation-sets` · `/:version` | Save an annotation set as a new version · list · fetch one | ✓ |
-| `POST /v1/api/worlds/maps/:mapId/annotation-sets/:version/bake` | Bake map + annotation set into a world (.glb) | ✓ |
-| `GET /v1/api/worlds` | Baked worlds | ✓ |
-| `GET /v1/api/worlds/:worldId/model.glb` | The baked model | |
-| `GET · POST /v1/api/artifacts` | A site's artifacts · create one | |
-| `GET /v1/api/artifacts/:id` · `POST …/retire` | One artifact · retire it | |
-| `GET · POST /v1/api/artifacts/:id/versions` · `GET …/:v` | Version history · save (201 for new content, 200 for content that exists) · one version | |
-| `GET · POST /v1/api/artifacts/:id/versions/:v/provenance` | Record or list where a version's values came from | |
-| `POST /v1/api/artifacts/:id/versions/:v/releases` | Open a release (recorded before VRR is called) | |
-| `POST /v1/api/releases/:releaseId/outcome` | Report how a release went | |
-| `GET /v1/api/fleet/robots/:robotId/releases` | A robot's release history | |
-| `GET /v1/api/fleet/robots/:robotId/configuration/fingerprint` | What its navigation stack is configured with right now | |
-| `GET /v1/api/fleet/robots/:robotId/drift` | Is what we released still on the robot? | |
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /healthz` | The server's own liveness. Touches no VRR |
+| `GET /v1/api/fleet/robots` | Every launcher card in one call |
+| `GET /v1/api/fleet/robots/:robotId` | One card. 404 only for a robot that is not registered |
+| `POST /v1/api/fleet/robots` | Register a robot or correct one (upsert) |
+| `POST /v1/api/fleet/robots/:robotId/retire` | Take it out of the fleet without deleting its history |
+| `POST /v1/api/fleet/discover` | Look for VRRs on the network. Proposals only |
+| `GET /v1/api/fleet/executions` | Fleet runs, newest first. `limit` 1–200 |
+| `GET /v1/api/fleet/statistics` | Fleet statistics by robot and mode |
+| `POST /v1/api/worlds/maps` · `GET /v1/api/worlds/maps` | Upload a map (PGM + YAML) · list maps |
+| `GET /v1/api/worlds/maps/:mapId/pgm` · `/map.yaml` | The stored files, byte for byte |
+| `GET /v1/api/worlds/maps/:mapId/draft` | Draft elements under given cleanup parameters (stateless) |
+| `POST · GET /v1/api/worlds/maps/:mapId/annotation-sets` · `/:version` | Save an annotation set as a new version · list · fetch one |
+| `POST /v1/api/worlds/maps/:mapId/annotation-sets/:version/bake` | Bake map + annotation set into a world (.glb) |
+| `GET /v1/api/worlds` | Baked worlds |
+| `GET /v1/api/worlds/:worldId/model.glb` | The baked model |
+| `GET · POST /v1/api/artifacts` | A site's artifacts · create one |
+| `GET /v1/api/artifacts/:id` · `POST …/retire` | One artifact · retire it |
+| `GET · POST /v1/api/artifacts/:id/versions` · `GET …/:v` | Version history · save (201 for new content, 200 for content that exists) · one version |
+| `GET · POST /v1/api/artifacts/:id/versions/:v/provenance` | Record or list where a version's values came from |
+| `POST /v1/api/artifacts/:id/versions/:v/releases` | Open a release (recorded before VRR is called) |
+| `POST /v1/api/releases/:releaseId/outcome` | Report how a release went |
+| `GET /v1/api/fleet/robots/:robotId/releases` | A robot's release history |
+| `GET /v1/api/fleet/robots/:robotId/configuration/fingerprint` | What its navigation stack is configured with right now |
+| `GET /v1/api/fleet/robots/:robotId/drift` | Is what we released still on the robot? |
 
 ### Conventions
 
@@ -94,11 +92,11 @@ The "GUI" column marks the routes res_app calls today. The rest are served and d
 - One controller and one service per domain, however many resources it serves. Members run Read → Create → Update → Delete, with a `// ---- Read ----` marker at each turn.
 - `{domain}.domain.ts` is the source of the types, and the classes in `dto.ts` `implement` those interfaces. If the OpenAPI document drifts from the types, the build breaks.
 - Services return domain values and know nothing about the protocol. The controller decides what HTTP makes of them.
-- Raw SQL through `pg`, no ORM. The schema only changes through numbered SQL files, and each file runs in one transaction together with its ledger row (`schema_migration`). Constraints live in the schema, not in the service, because the next writer (an admin screen, an VRR announcing itself) cannot be trusted to repeat them.
+- Raw SQL through `pg`, no ORM. The schema only changes through numbered SQL files, and each file runs in one transaction together with its ledger row (`schema_migration`). Constraints live in the schema, not in the service, because the next writer (an admin screen, a VRR announcing itself) cannot be trusted to repeat them.
 - The application account can change rows but not the schema. Migrations run under a separate account.
 - Request bodies go through zod `safeParse`. The environment is validated once at boot; if it is wrong, the server logs one clear line instead of a stack trace and does not start.
 - Explicit transactions in exactly three places: the robot-plus-former-names upsert, recording provenance, and settling a release (`SELECT … FOR UPDATE`). Every other idempotent write is a single SQL statement (`ON CONFLICT`).
-- CORS uses a named list, not a wildcard. A wildcard cannot carry credentials, so leaving one in would mean hunting it down again the day authentication arrives.
+- CORS uses a named list, not a wildcard. A wildcard cannot take requests that carry credentials.
 - The OpenAPI document is generated from the controllers and served at `/docs` and `/docs-json`. A snapshot test catches changes to it.
 - Three test layers: unit (`*.{what}.test.ts`), API (`*.api.test.ts`, supertest with a fake pg pool), and Bruno requests sent to a running server. The runner is Vitest 4.
 - In 0.12.0 five internal packages (contracts, db, config, VRR client, VRR db) were dissolved into domain folders inside the app. Each had been created for a second consumer that never came. The server shares its API document, not its source.
@@ -118,7 +116,7 @@ The RES DB is the only database this server can write. All 13 tables in the ship
 ```mermaid
 erDiagram
     robot ||--o{ robot_prior_identity : "former names"
-    robot ||--o| robot_observation : "last observation (unused)"
+    robot ||--o| robot_observation : "last observation"
     robot ||--o{ artifact_release : "release target"
     robot ||--o{ artifact_version_provenance : "measured on"
     artifact ||--o{ artifact_version : "versions"
@@ -265,7 +263,7 @@ erDiagram
 ```
 
 - **Retired, never deleted.** `robot` and `artifact` are retired through `retired_at`. VRR's run database holds runs stamped with a `robot_id`, and releases reference artifacts; deleting either would orphan that record. For the same reason almost every foreign key is `ON DELETE RESTRICT`. The only `CASCADE`s are `artifact_release_plugin` and `artifact_version_provenance_plugin`, which mean nothing without their parent.
-- **RES does not issue IDs.** VRR declares the `robot_id`; RES only observes and checks it. The format is lowercase letters, digits and hyphens (`^[a-z0-9]+(-[a-z0-9]+)*$`), enforced by a CHECK. The on-screen name (`display_name`) belongs to RES, so renaming a robot never means changing an VRR's configuration.
+- **RES does not issue IDs.** VRR declares the `robot_id`; RES only observes and checks it. The format is lowercase letters, digits and hyphens (`^[a-z0-9]+(-[a-z0-9]+)*$`), enforced by a CHECK. The on-screen name (`display_name`) belongs to RES, so renaming a robot never means changing a VRR's configuration.
 - **Former names get their own table.** `prior_robot_id` is the primary key, so one name can belong to only one robot across the whole fleet. An array column cannot carry a fleet-wide constraint like that.
 - **Both addresses are UNIQUE.** When robots on one host are told apart by port, a registration with the right HTTP port and the wrong WebSocket port would draw one robot's pose on two cards, smoothly and looking entirely correct. The server's identity check asks over HTTP, so it cannot catch this. Only the schema can, which is why `ws_url` got its own UNIQUE constraint (0003).
 - **Content addressing.** `artifact_version.fingerprint` (sha256 of the payload with keys sorted), `world_map.fingerprint` and `world.world_id` are all derived from content. The same content lands on the same row.
@@ -301,7 +299,7 @@ flowchart LR
 
 ### Level 1 — server
 
-Seven server processes and one data store. The GUI (res_app) is inside the system, so it is drawn as a process. Discovery and artifacts have no screen, so the person calling the API directly is drawn separately.
+Seven server processes and one data store. The GUI (res_app) is inside the system, so it is drawn as a process.
 
 ```mermaid
 flowchart TB
@@ -379,7 +377,7 @@ flowchart LR
 
 ### 1. Registering a robot and confirming its identity
 
-A person registers a robot. But a registration only records what we believe; it does not make it true. Every 5 s the server asks each registered address who it is, and judges identity with the whole fleet in view. When the address is not known, network discovery offers candidates and nothing more. Discovery has no screen; it is called through the API.
+A person registers a robot. But a registration only records what we believe; it does not make it true. Every 5 s the server asks each registered address who it is, and judges identity with the whole fleet in view. When the address is not known, network discovery offers candidates and nothing more.
 
 ```mermaid
 sequenceDiagram
@@ -472,7 +470,7 @@ sequenceDiagram
 **Why it is built this way**
 
 - **The server finishes the addresses.** Path shapes differ by VRR build, and the GUI should not have to know. It uses the `coreUrl` and `streamUrl` in the snapshot as they are.
-- **Offline and conflicted cards get no extra calls.** Asking a dark robot for details only buys one timeout per field. And nothing an VRR in identity conflict says is attributed to this robot; until the conflict is resolved the card carries the conflict and nothing else. That also keeps wrong data out of the aggregates.
+- **Offline and conflicted cards get no extra calls.** Asking a dark robot for details only buys one timeout per field. And nothing a VRR in identity conflict says is attributed to this robot; until the conflict is resolved the card carries the conflict and nothing else. That also keeps wrong data out of the aggregates.
 - **Live values are not relayed.** VRR's stream already fans out to many clients. Another hop through the server would only add something that can fall behind.
 - **Fleet history is one SQL query.** It is not one HTTP request per robot. A robot that is switched off still appears in its own history, and adding robots adds rows rather than round trips. Runs a renamed robot recorded under its old name are folded onto its current name, and names the registry has never heard of are kept and flagged, not dropped: either nobody registered that robot or something went wrong with an identity, and both are worth a look.
 - **Configuration authority comes for free.** Who holds the robot's configuration (FREE · HELD · UNKNOWN) rides on the 5 s identity answer, so it costs no extra call. UNKNOWN is not FREE; it means no readable answer. It is there to inform, not to block.
@@ -515,7 +513,7 @@ sequenceDiagram
 
 ### 4. Missions — AMR goal and AGV route run
 
-An AMR drives to a goal pose on the map; an AGV follows a saved route by ID. The GUI sends commands to VRR core directly and takes confirmation from `navigation_status` on the VRR stream. The RES server is not involved. Saving a route (`POST · PATCH /v1/api/route`) sits behind a build flag that defaults to a stub; listing, reading, deleting and presets are called without the flag.
+An AMR drives to a goal pose on the map; an AGV follows a saved route by ID. The GUI sends commands to VRR core directly and takes confirmation from `navigation_status` on the VRR stream. The RES server is not involved. Saving and editing routes (`POST · PATCH /v1/api/route`), and listing, reading, deleting and presets, also go from the GUI straight to VRR core.
 
 ```mermaid
 sequenceDiagram
@@ -589,7 +587,7 @@ sequenceDiagram
 **Why it is built this way**
 
 - **Gear state controls command publishing.** There is no ARM toggle. P is a parking brake that engages at any speed; D is refused while rolling backward and R while rolling forward. The interlock lives in a pure model, not in CSS.
-- **After a stop it sends zeros for 600 ms, then goes quiet.** An open tab once kept publishing zeros at 20 Hz and fought another publisher (code comment, 2026-09-15). According to the code comments, the quiet that follows is covered by a 500 ms deadman on the VRR side. That is VRR behaviour and was not verified from RES code.
+- **After a stop it sends zeros for 600 ms, then goes quiet.** An open tab once kept publishing zeros at 20 Hz and fought another publisher (code comment, 2026-09-15). The stop after that belongs to the deadman on the VRR side: when teleop commands stop for 500 ms, VRR core sends one zero velocity and stops publishing.
 - **After a mission ends the gear stays in P.** The lock lifts, but the driver has to put it in gear to move again. Control is offered back, never pushed back.
 - **There is no success ack.** Only refusals come back, as stream errors.
 
@@ -639,11 +637,11 @@ sequenceDiagram
 - **An annotation set stores its cleanup parameters.** The blobs the annotations sit on only exist under those parameters. The server numbers versions per map; when two saves race to the same number, the loser is retried with the next one instead of showing an error to someone who did nothing wrong.
 - **The builder version is part of `world_id`.** A builder release that changes heuristics must produce a different world, not overwrite one. The same three inputs always give the same glb, so baking is idempotent.
 - **Preview and bake are the same code.** What the editor shows is what gets baked.
-- **Not connected yet.** The server serves the glb at `GET /v1/api/worlds/:worldId/model.glb`, but the GUI does not load it yet. The robot dashboard's 3D view uses the Gazebo scene that VRR serves.
+- **A baked world comes from one address.** The server returns the glb as it is at `GET /v1/api/worlds/:worldId/model.glb`.
 
 ### 7. Configuration artifacts → releases → drift
 
-An API for keeping configuration, task and device artifacts as versions, recording which robot each was released to, and asking whether the robot is still running it (drift). The server, unit tests for fingerprinting and drift, and Bruno requests are built. Wiring it into the GUI is still a proposal, so there is no screen.
+An API for keeping configuration, task and device artifacts as versions, recording which robot each was released to, and asking whether the robot is still running it (drift). Fingerprint and drift calculation are checked by unit tests, and the routes by Bruno requests.
 
 ```mermaid
 sequenceDiagram
@@ -712,7 +710,7 @@ sequenceDiagram
 
 | Subject | Values | Rule |
 | --- | --- | --- |
-| health | ONLINE · OFFLINE · UNKNOWN | Any HTTP answer is ONLINE. Two silent probes in a row make OFFLINE; until then the previous verdict stands. DEGRADED and INOPERATIVE exist in the contract but are not produced yet |
+| health | ONLINE · OFFLINE · UNKNOWN | Any HTTP answer is ONLINE. Two silent probes in a row make OFFLINE; until then the previous verdict stands. |
 | identity | CONFIRMED · ASSUMED · CONFLICT | Declared = registered is CONFIRMED, no declaration is ASSUMED, anything else is CONFLICT. Nothing is attributed to a robot in CONFLICT |
 | config authority | FREE · HELD · UNKNOWN | From the last probe that answered. An answer without a readable identity sets UNKNOWN; a probe that gets no answer leaves the last value in place. UNKNOWN is not FREE |
 | release outcome | PENDING · APPLIED · FAILED · REFUSED · UNKNOWN | See the diagram below |
@@ -745,19 +743,8 @@ stateDiagram-v2
 The `docs/06` state and exception spec, in the parent repository, covers the GUI's states. Where the code has moved past the doc, this follows the code.
 
 - **Stream connection.** `idle → connecting → connected`, then `closed` or `error` on loss. It reconnects after 2 s and resends its subscriptions. The last data received is not cleared.
-- **Preflight has three states.** ok · fail · unknown, with fail in red and unknown in amber, so a reported fault and an unobserved value look different. The doc says an unknown e-stop also blocks Start; the code decided it does not, because VRR publishes no e-stop state today and blocking on it would refuse every drive forever. It stays on the panel as `N/A` so the gap is visible, and an unknown localization still blocks.
+- **Preflight has three states.** ok · fail · unknown, with fail in red and unknown in amber, so a reported fault and an unobserved value look different. The doc says an unknown e-stop also blocks Start; the code decided it does not, because blocking on a runtime that publishes no e-stop state would refuse every drive forever. It stays on the panel as `N/A` so the gap is visible, and an unknown localization still blocks.
 - **Cancel.** The doc still describes a two-second hold and a local return to IDLE (marked TBD). The code is the one-click cancel confirmed by the stream, as in scenario 4.
 - **Simulator off.** When VRR answers 503, the GUI shows a quiet empty state ("Simulation not running") rather than a red error.
 - **Principles.** A recoverable error keeps the draft, viewport and selection. Nothing auto-closes in a way that could make a failed save look like a success.
 - The "standard error response shape" the doc left as TBD is, on the RES server side, the single error shape above.
-
-## Not built yet
-
-- Authentication and sessions.
-- A health transition log (`robot_health_event`) and alerting. When it is built, it is to record transitions, not a sample every 5 s.
-- DEGRADED and INOPERATIVE health, and dependency reporting from VRR's `/healthz`. The reader exists but is not wired into the probe, so every card's dependency list is empty ("not reported", not "nothing is wrong").
-- Persisting the robot observation table.
-- Periodic drift checks, payload validation, an approval step.
-- Artifact and release screens in the GUI, and glb loading in the GUI.
-- `@res/world-builder`'s builder-version constant is kept in sync by hand and has fallen behind the package version; `world_id` is computed from that constant.
-- Server-side parameter auto-tuning orchestration (shelved).

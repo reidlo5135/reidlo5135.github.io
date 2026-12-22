@@ -2,7 +2,7 @@
 title: ros-slam-mapper
 summary: ROS 2 Humble에서 2D LiDAR와 휠 오도메트리로 점유 격자 지도를 그리는 SLAM 매퍼. 스캔 매칭 프론트엔드와 포즈 그래프 백엔드를 외부 SLAM 라이브러리 없이 C++17로 짰고, AMR 내비게이션 스택에서 떼어 내 따로 다듬었음.
 period: 2026-04
-role: 혼자 설계·구현
+role: 단독 설계 후 구현
 kind: personal
 stack: [ROS 2 Humble, C++17, rclcpp, rclcpp_lifecycle, tf2_ros, nav_msgs, sensor_msgs, ament_cmake, colcon, launch_ros]
 order: 5

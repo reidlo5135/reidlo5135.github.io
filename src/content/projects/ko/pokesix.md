@@ -2,7 +2,7 @@
 title: PokeSix
 summary: 포켓몬 세대별 정주행 보조 도구 — 도감·파티 분석·아이템·세이브 뷰어. Qt 6 데스크톱 앱으로 시작해 멀티 플랫폼 React로 다시 만들었음.
 period: 2026-09 ~
-role: 혼자 설계·구현
+role: 단독 설계 후 구현
 kind: personal
 stack: [TypeScript, React, Vite, Electron, Capacitor, Vitest, Qt 6, C++20]
 order: 11

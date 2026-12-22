@@ -87,9 +87,9 @@ A result is not only sent on success. When a run is aborted or hits an error, th
 ### Aligning GPS with SLAM
 
 - Built a node that maps GPS (global) coordinates onto SLAM (local) coordinates.
-- Added reference-point setup, relative error correction and time-series synchronisation to improve position accuracy.
+- Matched the two coordinate systems with a rotation angle from the longitude and latitude of the two ends of the map's bottom edge, and metres per pixel for each axis from two reference points.
 
-The converter on this vehicle is the `UGV/Foxy/Dev` branch of the `gps_slam_conversion` repository. It takes `/ublox/fix` and publishes `/gps_to_slam`, takes `/robot_pose` and publishes `/slam_to_gps`, and offers a `/gps_slam_converter/conversion` service for converting many points at once. The branch holds one site configuration, `ugv_seongnam_params.yaml`, with its launch file; I committed it on 2024-05-27, at `setup.py` version 0.2.1. The conversion algorithm and calibration are written up on the page of the other project the converter was first built for, [ros-gps-slam-conversion](/projects/ros-gps-slam-conversion/) (in Korean).
+The converter on this vehicle is the `UGV/Foxy/Dev` branch of the `gps_slam_conversion` repository. It takes `/ublox/fix` and publishes `/gps_to_slam`, takes `/robot_pose` and publishes `/slam_to_gps`, and offers a `/gps_slam_converter/conversion` service for converting many points at once. The branch holds the vehicle site's configuration YAML with its launch file; I committed it on 2024-05-27, at `setup.py` version 0.2.1. The conversion algorithm and calibration are written up on the page of the other project the converter was first built for, [ros-gps-slam-conversion](/projects/ros-gps-slam-conversion/) (in Korean).
 
 ### Driving control node
 

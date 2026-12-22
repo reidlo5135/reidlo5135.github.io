@@ -2,7 +2,7 @@
 title: "ros-teleop-twist · 설계"
 summary: "키보드 원격 조종 노드 teleop_twist_rclc의 내부 설계. 파일과 모듈, 세 스레드와 공유 상태, rclc 객체 생성 순서, 파라미터 읽기, 터미널 화면, 속도 계산, 상태와 종료 경로를 코드 기준으로 정리함."
 period: 2026-03
-role: 단독 설계·구현 (스레드 모델·rclc 노드·터미널 UI)
+role: 단독 설계 후 구현 (스레드 모델·rclc 노드·터미널 UI)
 kind: personal
 stack: [C, ROS 2 Humble, rcl, rclc, rclc_parameter, rcl_yaml_param_parser, geometry_msgs, POSIX threads, termios, ament_cmake]
 order: 601

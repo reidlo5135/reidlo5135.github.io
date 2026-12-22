@@ -2,7 +2,7 @@
 title: ros-follow-navigation
 summary: LiDAR의 LaserScan 하나만으로 주변 물체를 찾고, 고른 물체를 정한 거리만큼 떨어져 따라가는 ROS 2 Humble 패키지 묶음. navigation2·SLAM·지도 없이 스캔마다 반응하는 국소 추종 주행임.
 period: 2026-07
-role: 혼자 설계·구현
+role: 단독 설계 후 구현
 kind: personal
 stack: [ROS 2 Humble, C++17, rclcpp, rclcpp_action, Qt 6 Widgets, ament_cmake, colcon, GoogleTest, Python launch, TurtleBot3 Burger]
 order: 4
