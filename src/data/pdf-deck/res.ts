@@ -388,8 +388,8 @@ export const slides: GroupSlides = {
                 tone: "note",
                 title: { ko: "GUI 자동 시험 1,600여 건 · Vitest + Testing Library", en: "Some 1,600 GUI tests · Vitest and Testing Library" },
                 body: {
-                    ko: "163파일 · 27,353줄, 스트림 끊김 · 재연결은 가짜 WebSocket · 가짜 타이머로 시험",
-                    en: "163 files, 27,353 lines; stream drops and reconnects tested on a fake WebSocket and timers",
+                    ko: "163파일 · 27,353줄, 스트림 끊김 · 재연결은 모의 WebSocket · 모의 타이머로 시험",
+                    en: "163 files, 27,353 lines; stream drops and reconnects tested on a mock WebSocket and timers",
                 },
             },
         ],

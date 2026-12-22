@@ -116,11 +116,11 @@ export const MODE_OVERRIDES: Readonly<Record<Mode, ModeOverrides>> = {
         // The robot runtime (VRR · PRR), the C++17 AMR navigation stack, SocketCAN vehicle control on real vehicles,
         // then the engineering tools (jmkang 12-10), in the order the projects are told. Every line from
         // src/profile.ts and the project pages: robot-runtime.md, ros-amr-navigation.md (32,639 lines, tests
-        // excluded, designed alone, built with ChatGPT Codex), ros-vehicle-control.md (the CAN manager: team codebase, so "작성", never "단독").
+        // excluded, designed alone, then built), ros-vehicle-control.md (the CAN manager: team codebase, so "작성", never "단독").
         summary: [
             { ko: "로봇 런타임·내비게이션·차량 제어를 개발하는 {years} 소프트웨어 엔지니어입니다.", en: "I am a software engineer in {years}, focused on robot runtimes, navigation and vehicle control." },
             { ko: "C++·ROS 2 기반 시뮬레이션 런타임과 C# .NET 기반 실물용 런타임을 설계하고, REST·WebSocket·MQTT로 로봇 제어와 데이터를 연결합니다.", en: "I design simulation runtimes in C++ and ROS 2 and physical-robot runtimes in C# and .NET, exposing control and data through REST, WebSocket and MQTT." },
-            { ko: "Nav2에 의존하지 않는 AMR 내비게이션 스택을 단독 설계하고 ChatGPT Codex와 협업해 구현했습니다. 골프 카트에서는 SocketCAN 통신과 UART 입력 처리를 맡아 골프장 실차 주행 시험까지 수행했습니다.", en: "I designed an AMR navigation stack independent of Nav2 and implemented it with ChatGPT Codex. On a golf cart, I built SocketCAN communication and UART input handling and carried out driving trials on the course." },
+            { ko: "Nav2에 의존하지 않는 AMR 내비게이션 스택을 단독 설계한 뒤 구현했습니다. 골프 카트에서는 SocketCAN 통신과 UART 입력 처리를 맡아 골프장 실차 주행 시험까지 수행했습니다.", en: "I designed an AMR navigation stack independent of Nav2, then implemented it. On a golf cart, I built SocketCAN communication and UART input handling and carried out driving trials on the course." },
             { ko: "React·Three.js로 엔지니어링·관제·원격 운전 도구를 만들고, 명세와 자동 테스트, 시뮬레이터 참값 비교로 결과를 검증합니다.", en: "I also build engineering, monitoring and teleoperation tools in React and Three.js, verifying the work with specifications, automated tests and comparisons against simulator ground truth." },
         ],
         skills: {

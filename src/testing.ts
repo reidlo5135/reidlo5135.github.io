@@ -48,8 +48,8 @@ export const TESTING_LAYERS: readonly TestingLayer[] = [
             {
                 project: { ko: "H/W Abstraction C++ SDK", en: "H/W Abstraction C++ SDK" },
                 text: {
-                    ko: "GoogleTest 598건, 드라이브 · I/O · IMU 시뮬레이터와 가짜 장치, 프로세스 강제 종료 시험, 경고를 오류로 다루는 엄격 컴파일",
-                    en: "598 GoogleTest tests: drive, I/O and IMU simulators and fake devices, process-kill tests, warnings compiled as errors",
+                    ko: "GoogleTest 598건, 드라이브 · I/O · IMU 시뮬레이터 시험과 프로세스 강제 종료 시험, 경고를 오류로 다루는 엄격 컴파일",
+                    en: "598 GoogleTest tests, with drive, I/O and IMU simulators and process-kill tests among them; warnings compiled as errors",
                 },
                 slug: "robot-runtime",
             },
@@ -114,8 +114,8 @@ export const TESTING_LAYERS: readonly TestingLayer[] = [
             {
                 project: { ko: "RES 관리 서버 (NestJS)", en: "RES management server (NestJS)" },
                 text: {
-                    ko: "Vitest 91건 · supertest API 시험(가짜 DB 풀), OpenAPI 스냅샷 계약 시험, Bruno 요청 48개(40개 단언)",
-                    en: "91 Vitest tests with supertest API tests on a fake DB pool, an OpenAPI snapshot contract test, 48 Bruno requests (40 asserting)",
+                    ko: "Vitest 91건 · supertest API 시험(모의 DB 풀), OpenAPI 스냅샷 계약 시험, Bruno 요청 48개(40개 단언)",
+                    en: "91 Vitest tests with supertest API tests on a mock DB pool, an OpenAPI snapshot contract test, 48 Bruno requests (40 asserting)",
                 },
                 slug: "res",
             },
@@ -146,12 +146,12 @@ export const TESTING_LAYERS: readonly TestingLayer[] = [
             {
                 project: { ko: "RES GUI", en: "RES GUI" },
                 text: {
-                    ko: "Vitest + Testing Library 163파일 · 27,353줄 · 1,600여 건, 가짜 WebSocket · 가짜 타이머로 실시간 스트림 시험, 테스트 코드까지 TypeScript strict 타입 검사",
-                    en: "Vitest and Testing Library: 163 files, 27,353 lines, some 1,600 cases; live streams on a fake WebSocket and fake timers; strict TypeScript over the tests too",
+                    ko: "Vitest + Testing Library 163파일 · 27,353줄 · 1,600여 건, 모의 WebSocket · 모의 타이머로 실시간 스트림 시험, 테스트 코드까지 TypeScript strict 타입 검사",
+                    en: "Vitest and Testing Library: 163 files, 27,353 lines, some 1,600 cases; live streams on a mock WebSocket and mock timers; strict TypeScript over the tests too",
                 },
                 brief: {
-                    ko: "Vitest + Testing Library 1,600여 건 · 163파일 · 27,353줄, 가짜 WebSocket · 타이머로 스트림 시험",
-                    en: "Vitest and Testing Library: some 1,600 cases, 163 files, 27,353 lines; streams on a fake WebSocket and timers",
+                    ko: "Vitest + Testing Library 1,600여 건 · 163파일 · 27,353줄, 모의 WebSocket · 타이머로 스트림 시험",
+                    en: "Vitest and Testing Library: some 1,600 cases, 163 files, 27,353 lines; streams on a mock WebSocket and timers",
                 },
                 slug: "res",
             },

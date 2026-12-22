@@ -246,13 +246,6 @@ const PRR_STORE: string = "MSSQL 8테이블 DDL·TVP 1종·Stored Procedure 4종
  */
 const WEB_LINES: ReadonlyMap<string, Localized> = new Map<string, Localized>([
     [
-        "GoogleTest 598건, 드라이브 · I/O · IMU 시뮬레이터와 가짜 장치, 프로세스 강제 종료 시험, 경고를 오류로 다루는 엄격 컴파일",
-        {
-            ko: "GoogleTest 598건(드라이브 · I/O · IMU 시뮬레이터 기반), 프로세스 강제 종료 시험, 경고를 오류로 다루는 엄격 컴파일",
-            en: "598 GoogleTest tests on simulated drives, I/O and IMU, process-kill tests, warnings compiled as errors",
-        },
-    ],
-    [
         "React·TypeScript·Three.js 실시간 2D/3D 화면, NestJS·PostgreSQL과 C# .NET 9·ASP.NET Core·MSSQL API 서버, C++17·ROS 2 로봇 런타임, 차량 운행 데이터 ETL을 설계·개발합니다.",
         {
             ko: "React·TypeScript·Three.js 기반 실시간 2D/3D 화면과 NestJS·PostgreSQL API 서버, C++17·ROS 2 로봇 런타임과 운행 데이터 ETL을 개발합니다. C#·ASP.NET Core에서는 API 계약·공통 타입과 MSSQL 스키마·TVP·Stored Procedure를 작성하고 시험으로 검증했습니다.",

@@ -98,7 +98,7 @@ tab: 서버 설계
 - 트랜잭션은 꼭 필요한 세 곳에만 직접 사용: 로봇과 이전 이름 upsert, 출처(provenance) 기록, 릴리스 결과 확정(`SELECT … FOR UPDATE`). 나머지 멱등 처리는 SQL 한 문장(`ON CONFLICT`)으로 끝냄.
 - CORS는 와일드카드가 아니라 허용 목록임. 와일드카드로는 자격 증명을 실은 요청을 받을 수 없음.
 - OpenAPI 문서는 컨트롤러에서 생성해 `/docs`, `/docs-json`으로 냄. 스냅샷 테스트가 문서 변화를 잡음.
-- 테스트는 세 층임: 단위(`*.{what}.test.ts`), API(`*.api.test.ts`, supertest와 가짜 pg 풀), 실제 서버에 보내는 Bruno 요청 모음. 러너는 Vitest 4.
+- 테스트는 세 층임: 단위(`*.{what}.test.ts`), API(`*.api.test.ts`, supertest와 모의 pg 풀), 실제 서버에 보내는 Bruno 요청 모음. 러너는 Vitest 4.
 - 0.12.0에서 내부 패키지 다섯 개(계약, DB, 설정, VRR 클라이언트, VRR DB)를 앱 안의 도메인 폴더로 녹였음. 각 패키지는 두 번째 사용자를 위해 만든 것이었는데 그 사용자가 오지 않았음. 서버는 소스가 아니라 API 문서를 공유함.
 
 ### 메모리에 두는 상태

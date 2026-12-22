@@ -40,9 +40,9 @@ const kpi = (value: string, scope: string): Kpi => ({ value: ko(value), scope: k
 //            drive records, never "completed" (19,214 finished)
 //   4,750    evaluation audit ②: trials of 567 automatic tuning runs over four navigation2 controllers,
 //            2026-09-08~11-10 (final). No per-controller split here
-//   598    src/testing.ts: H/W Abstraction C++ SDK GoogleTest inventory, including fake devices and process-kill tests.
+//   598    src/testing.ts: H/W Abstraction C++ SDK GoogleTest inventory, simulator and process-kill tests among them.
 //          The 44% → 7% observation stays in the detailed portfolio only: cohort sizes/conditions are unverified.
-//   32,639   ros-amr-navigation.md:5, :20, :274 (C++, tests excluded, designed alone, built with ChatGPT Codex)
+//   32,639   ros-amr-navigation.md:5, :20, :274 (C++, tests excluded, designed alone, then built)
 //   p95 4.6 cm  evaluation audit ④ · res.md:187 · src/testing.ts: the on-screen pose error (3D; 2D 6.3 cm) of two
 //            simulated robots over one lap (~47 m) against the simulator's truth, recomputed with the screen's
 //            placement rule - two robots, never six (default only: the robotics mode uses drive/tuning records and SDK tests)
@@ -56,7 +56,7 @@ const KPIS: ResumeData["kpis"] = {
     robotics: [
         kpi("20,422건", "시뮬레이션 로봇 7대 주행 기록, 2026.08–11, 완주 19,214건"),
         kpi("4,750회", "컨트롤러 4종 · 최적화 실행 567회 내 시도(trial), 2026.09–11"),
-        kpi("598건", "H/W Abstraction C++ SDK GoogleTest, 가짜 장치·강제 종료 시험"),
+        kpi("598건", "H/W Abstraction C++ SDK GoogleTest, 시뮬레이터·강제 종료 시험"),
         kpi("6대 동시 주행", "시뮬레이션 · 로봇별 컨테이너·월드 격리, RTF 중앙값 1.009"),
     ],
 };
@@ -80,19 +80,19 @@ export const RESUME: ResumeData = {
             area: "robotics",
             items: ["C++17", "C", "ROS 2 (Foxy · Humble · Jazzy)", "rclc", "navigation2", "slam_toolbox", "BehaviorTree.CPP", "CMake", "SocketCAN", "UART", "epoll", "Gazebo", "GoogleTest"],
         },
-        { area: "ai", items: ["Docker", "Kubernetes (k3s)", "Linux (Ubuntu)", "Git", "Claude Code", "ChatGPT Codex", "GitHub Copilot", "MCP", "Ollama"] },
+        { area: "ai", items: ["Docker", "Kubernetes (k3s)", "Linux (Ubuntu)", "Git", "MCP", "Ollama"] },
     ],
     projects: [
         {
             slug: "res",
             bullets: [
-                // res.md:5 (단독 기획·설계, Claude Code 협업 구현 - "단독" goes with planning and design only, and the
-                // collaboration stays on the project's own line: the robotics summary does not name Claude Code) ·
+                // res.md:5 (단독 기획·설계 후 구현 - "단독" goes with planning and design only; no AI tool on a project's
+                // line or among the chips, jmkang 12-22) ·
                 // res-planning.md:69 (8종 ID) · src/testing.ts and the test audit (1,600여 건: 1,611 it/test + 6 it.each) ·
                 // res.md:24-26 (73편: 설계·구현 문서, not "ID spec") · res.md:272 (27,353줄, 163 files). Design, then the
-                // AI's build, then what holds it; the line count last (the plan's P1-2).
+                // build, then what holds it; the line count last (the plan's P1-2).
                 line(
-                    "단독 기획·설계 후 Claude Code와 협업 구현, 8종 ID 명세와 GUI 자동 테스트 1,600여 건으로 품질 검증",
+                    "단독 기획·설계 후 구현, 8종 ID 명세와 GUI 자동 테스트 1,600여 건으로 품질 검증",
                     "설계·구현 문서 73편, GUI 테스트 코드 27,353줄(Vitest·Testing Library 163파일)",
                 ),
                 // res-client.md:510, :524 · res.md:178 · res.md:202 (973건) · profile.ts RES shot (1,519회) · res.md:187 and
@@ -144,10 +144,10 @@ export const RESUME: ResumeData = {
             slug: "ros-amr-navigation",
             bullets: [
                 // The modules first, the line count after (the plan's P1-2): ros-amr-navigation.md:3, :70-71, :156, :167-171
-                // (costmap · 8-way A* · BT · recovery), :5 (단독 설계 · ChatGPT Codex 협업 구현, jmkang 12-10), :20-25, :274
+                // (costmap · 8-way A* · BT · recovery), :5 (단독 설계 후 구현), :20-25, :274
                 // (32,639줄 · 17개), :3, :46, :131-134 (SLAM and localization left to slam_toolbox)
                 line(
-                    "Nav2에 의존하지 않는 자체 내비게이션 스택(코스트맵·A*·BT·복구·모션 제어) 단독 설계·ChatGPT Codex 협업 구현",
+                    "Nav2에 의존하지 않는 자체 내비게이션 스택(코스트맵·A*·BT·복구·모션 제어) 단독 설계 후 구현",
                     "C++17 32,639줄(테스트 제외)·17개 패키지, SLAM·위치 추정은 slam_toolbox",
                 ),
                 // ros-amr-navigation.md:171 · :278 (28 = 9 + 19)

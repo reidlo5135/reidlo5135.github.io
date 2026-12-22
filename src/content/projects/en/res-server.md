@@ -98,7 +98,7 @@ There are no delete routes. State changes are POSTs with the verb as a sub-path 
 - Explicit transactions in exactly three places: the robot-plus-former-names upsert, recording provenance, and settling a release (`SELECT … FOR UPDATE`). Every other idempotent write is a single SQL statement (`ON CONFLICT`).
 - CORS uses a named list, not a wildcard. A wildcard cannot take requests that carry credentials.
 - The OpenAPI document is generated from the controllers and served at `/docs` and `/docs-json`. A snapshot test catches changes to it.
-- Three test layers: unit (`*.{what}.test.ts`), API (`*.api.test.ts`, supertest with a fake pg pool), and Bruno requests sent to a running server. The runner is Vitest 4.
+- Three test layers: unit (`*.{what}.test.ts`), API (`*.api.test.ts`, supertest with a mock pg pool), and Bruno requests sent to a running server. The runner is Vitest 4.
 - In 0.12.0 five internal packages (contracts, db, config, VRR client, VRR db) were dissolved into domain folders inside the app. Each had been created for a second consumer that never came. The server shares its API document, not its source.
 
 ### State kept in memory

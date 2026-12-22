@@ -9,7 +9,7 @@ export const slides: GroupSlides = {
     // AI_PRACTICE (문서 기반 의사결정, 외부 영향 작업의 단계별 승인, 근거 기반 검증);
     // src/content/projects/ko/res-planning.md "기획 산출물" (정본 6종, 8종 ID; the counts table: 기능 ID 72,
     // 예외 ID 74), "결정 기록" (82건), "화면 설계 — Claude Design 브리프에서 구현까지" (불변 조건);
-    // res.md frontmatter kpis (GUI 테스트 코드 27,353줄); ros-amr-navigation.md frontmatter (단독 설계 · ChatGPT Codex 협업 구현,
+    // res.md frontmatter kpis (GUI 테스트 코드 27,353줄); ros-amr-navigation.md frontmatter (단독 설계 후 구현,
     // C++ 32,639줄, 테스트 제외); ros-vehicle-control.md frontmatter (can_manager 작성, 1,707줄).
     "exec-method": {
         layout: "two",
@@ -119,7 +119,7 @@ export const slides: GroupSlides = {
                 tone: "note",
                 title: { ko: "바탕은 로우레벨 로봇 코드", en: "On top of low-level robot code" },
                 body: {
-                    ko: "ros-amr-navigation C++ 32,639줄(테스트 제외) 단독 설계 · ChatGPT Codex 협업 구현 · SocketCAN can_manager 1,707줄 작성",
+                    ko: "ros-amr-navigation C++ 32,639줄(테스트 제외) 단독 설계 후 구현 · SocketCAN can_manager 1,707줄 작성",
                     en: "ros-amr-navigation: 32,639 lines of C++ (tests excluded) · SocketCAN can_manager: 1,707 lines",
                 },
             },
@@ -245,16 +245,16 @@ export const slides: GroupSlides = {
                 ],
             },
             // What each product is: the summary and role lines of ros-amr-navigation.md, ros-rcs.md, res.md and
-            // robot-runtime.md (frontmatter, lines 3 and 5 of each). The role first, and the Claude Code collaboration
-            // (RES, the runtime) left to p03's AI lines (round 2, 12-10); AMR and RCS name ChatGPT Codex on the card,
-            // without which they would read as built alone (jmkang 12-10: both built with Codex, not Claude Code).
+            // robot-runtime.md (frontmatter, lines 3 and 5 of each). The role first, and no AI
+            // tool on a project's own card (jmkang 12-23): which tool built what is told once, in p03's AI lines. "단독" goes
+            // with the design only, so the tag says "단독 설계 후 구현".
             {
                 kind: "cards",
                 columns: 4,
                 items: submissionCases([
                     {
                         slug: "ros-amr-navigation",
-                        tag: { ko: "단독 설계 · ChatGPT Codex 협업 구현", en: "Designed alone · built with ChatGPT Codex" },
+                        tag: { ko: "단독 설계 후 구현", en: "Designed alone, then built" },
                         title: { ko: "AMR 내비게이션 스택", en: "AMR navigation stack" },
                         body: {
                             ko: "코스트맵·전역/지역 플래너·BT 내비게이터·복구·모션 제어를 C++17로 자체 구성",
@@ -263,7 +263,7 @@ export const slides: GroupSlides = {
                     },
                     {
                         slug: "ros-rcs",
-                        tag: { ko: "단독 설계 · ChatGPT Codex 협업 구현", en: "Designed alone · built with ChatGPT Codex" },
+                        tag: { ko: "단독 설계 후 구현", en: "Designed alone, then built" },
                         title: { ko: "RCS 운영 콘솔", en: "RCS operations console" },
                         body: {
                             ko: "MQTT 브로커에 WebSocket 직결, 지도·경로·LiDAR·TF 3D 시각화와 주행 명령",
